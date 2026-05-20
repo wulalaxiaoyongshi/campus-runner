@@ -1,0 +1,40 @@
+.welcome-card {
+  margin-bottom: 24rpx;
+}
+
+.desc {
+  margin-top: 16rpx;
+  color: #666666;
+  font-size: 28rpx;
+}
+
+.user-box {
+  margin-top: 32rpx;
+  padding: 24rpx;
+  border-radius: 16rpx;
+  background-color: #f7f8fa;
+}
+
+.user-name,
+.user-status,
+.runner-status {
+  margin-bottom: 12rpx;
+  color: #333333;
+  font-size: 26rpx;
+}
+
+.module-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  margin-bottom: 20rpx;
+}
+
+.module-item {
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #eeeeee;
+  color: #333333;
+}
+
+.module-item:last-child {
+  border-bottom: none;
+}

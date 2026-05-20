@@ -1,0 +1,61 @@
+<view class="container">
+  <view class="card user-card" wx:if="{{userInfo}}">
+    <view class="avatar-placeholder">
+      {{userInfo.nickname ? userInfo.nickname.substring(0, 1) : '微'}}
+    </view>
+
+    <view class="info">
+      <view class="nickname">{{userInfo.nickname || '微信用户'}}</view>
+      <view class="sub-info">用户ID：{{userInfo.userId}}</view>
+    </view>
+  </view>
+
+  <view class="card info-card" wx:if="{{userInfo}}">
+    <view class="row">
+      <text class="label">手机号</text>
+      <text class="value">{{userInfo.phone || '未填写'}}</text>
+    </view>
+
+    <view class="row">
+      <text class="label">真实姓名</text>
+      <text class="value">{{userInfo.realName || '未填写'}}</text>
+    </view>
+
+    <view class="row">
+      <text class="label">学号</text>
+      <text class="value">{{userInfo.studentNo || '未填写'}}</text>
+    </view>
+
+    <view class="row">
+      <text class="label">学院</text>
+      <text class="value">{{userInfo.college || '未填写'}}</text>
+    </view>
+
+    <view class="row">
+      <text class="label">性别</text>
+      <text class="value">{{userInfo.gender}}</text>
+    </view>
+
+    <view class="row">
+      <text class="label">用户状态</text>
+      <text class="value">{{userInfo.userStatus}}</text>
+    </view>
+
+    <view class="row">
+      <text class="label">跑腿员状态</text>
+      <text class="value">{{userInfo.runnerStatus}}</text>
+    </view>
+  </view>
+
+  <view class="btn-row">
+  <button class="secondary-btn" bindtap="goEditProfile">
+    修改个人信息
+  </button>
+</view>
+
+<view class="btn-row">
+  <button class="danger-btn" bindtap="handleLogout">
+    退出登录
+  </button>
+</view>
+</view>

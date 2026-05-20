@@ -1,0 +1,22 @@
+<view class="container">
+  <view class="card welcome-card">
+    <view class="page-title">校园跑跑</view>
+    <view class="desc">欢迎使用校园跑腿服务平台</view>
+
+    <view class="user-box" wx:if="{{userInfo}}">
+      <view class="user-name">当前用户：{{userInfo.nickname || '微信用户'}}</view>
+      <view class="user-status">用户状态：{{userInfo.userStatus}}</view>
+      <view class="runner-status">跑腿员状态：{{userInfo.runnerStatus}}</view>
+    </view>
+  </view>
+
+  <view class="card module-card">
+    <view class="module-title">后续功能入口</view>
+
+    <view class="module-item">发布跑腿订单</view>
+    <view class="module-item">接单大厅</view>
+    <view class="module-item">我的订单</view>
+    <view class="module-item">我的钱包</view>
+    <view class="module-item">跑腿员申请</view>
+  </view>
+</view>

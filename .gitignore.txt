@@ -1,0 +1,30 @@
+# ====================
+# Java / Spring Boot
+# ====================
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+
+# ====================
+# Vue / Node.js
+# ====================
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# ====================
+# 微信小程序
+# ====================
+project.private.config.json
+
+# ====================
+# 开发工具 (IDEA / VS Code)
+# ====================
+.idea/
+*.iml
+.vscode/
+.DS_Store
