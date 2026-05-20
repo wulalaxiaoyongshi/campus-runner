@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.campus.runner.modules.admin.mapper.AdminUserMapper">
+
+    <!--
+        AdminUser 显式映射。
+
+        为什么要写 resultMap：
+        1. 不依赖 map-underscore-to-camel-case 是否开启。
+        2. 字段和 Java 属性对应关系更清楚。
+        3. 后续排查 SQL 映射问题更方便。
+    -->
+    <resultMap id="AdminUserResultMap" type="com.campus.runner.modules.admin.entity.AdminUser">
+        <id column="id" property="id"/>
+
+        <result column="school_id" property="schoolId"/>
+        <result column="campus_id" property="campusId"/>
+        <result column="username" property="username"/>
+        <result column="password" property="password"/>
+        <result column="real_name" property="realName"/>
+        <result column="phone" property="phone"/>
+        <result column="email" property="email"/>
+        <result column="admin_status" property="adminStatus"/>
+        <result column="super_admin_flag" property="superAdminFlag"/>
+        <result column="last_login_time" property="lastLoginTime"/>
+        <result column="last_login_ip" property="lastLoginIp"/>
+        <result column="remark" property="remark"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="create_user" property="createUser"/>
+        <result column="update_user" property="updateUser"/>
+        <result column="deleted" property="deleted"/>
+    </resultMap>
+
+    <!--
+        admin_user 基础字段。
+
+        注意：
+        你的表中密码字段是 password。
+        不要写 password_hash。
+    -->
+    <sql id="AdminUserBaseColumns">
+        id,
+        school_id,
+        campus_id,
+        username,
+        password,
+        real_name,
+        phone,
+        email,
+        admin_status,
+        super_admin_flag,
+        last_login_time,
+        last_login_ip,
+        remark,
+        create_time,
+        update_time,
+        create_user,
+        update_user,
+        deleted
+    </sql>
+
+    <!--
+        根据用户名查询管理员。
+
+        使用场景：
+        管理端账号密码登录。
+
+        企业级注意：
+        1. username 应该有唯一索引。
+        2. 必须过滤 deleted = 0。
+        3. 这里不直接过滤 admin_status，因为禁用账号也要能查出来，然后在 Service 中给出“账号已禁用”提示。
+    -->
+    <select id="selectByUsername" resultMap="AdminUserResultMap">
+        SELECT
+        <include refid="AdminUserBaseColumns"/>
+        FROM admin_user
+        WHERE username = #{username}
+        AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!--
+        根据管理员 ID 查询角色编码。
+
+        表关系：
+        admin_user.id = admin_user_role.admin_user_id
+        admin_user_role.role_id = admin_role.id
+
+        过滤条件：
+        1. admin_user_role.deleted = 0
+        2. admin_role.deleted = 0
+        3. admin_role.role_status = 1
+    -->
+    <select id="selectRoleCodesByAdminId" resultType="java.lang.String">
+        SELECT DISTINCT
+        ar.role_code
+        FROM admin_user_role aur
+        INNER JOIN admin_role ar
+        ON aur.role_id = ar.id
+        WHERE aur.admin_user_id = #{adminId}
+        AND aur.deleted = 0
+        AND ar.deleted = 0
+        AND ar.role_status = 1
+        AND ar.role_code IS NOT NULL
+        AND ar.role_code != ''
+        ORDER BY ar.sort_no ASC, ar.id ASC
+    </select>
+
+    <!--
+        根据管理员 ID 查询权限编码。
+
+        表关系：
+        admin_user.id = admin_user_role.admin_user_id
+        admin_user_role.role_id = admin_role.id
+        admin_role.id = admin_role_permission.role_id
+        admin_role_permission.permission_id = admin_permission.id
+
+        过滤条件：
+        1. 用户角色关系未删除
+        2. 角色未删除且启用
+        3. 角色权限关系未删除
+        4. 权限未删除且启用
+
+        注意：
+        permission_type 可以是菜单、按钮、接口。
+        这里统一查询 permission_code。
+        后续你可以根据 permission_type 扩展菜单树接口。
+    -->
+    <select id="selectPermissionCodesByAdminId" resultType="java.lang.String">
+        SELECT DISTINCT
+        ap.permission_code
+        FROM admin_user_role aur
+        INNER JOIN admin_role ar
+        ON aur.role_id = ar.id
+        INNER JOIN admin_role_permission arp
+        ON ar.id = arp.role_id
+        INNER JOIN admin_permission ap
+        ON arp.permission_id = ap.id
+        WHERE aur.admin_user_id = #{adminId}
+        AND aur.deleted = 0
+        AND ar.deleted = 0
+        AND ar.role_status = 1
+        AND arp.deleted = 0
+        AND ap.deleted = 0
+        AND ap.permission_status = 1
+        AND ap.permission_code IS NOT NULL
+        AND ap.permission_code != ''
+        ORDER BY ap.sort_no ASC, ap.id ASC
+    </select>
+
+    <!--
+        更新管理员最后登录信息。
+
+        使用场景：
+        管理员登录成功后调用。
+
+        更新字段：
+        1. last_login_time
+        2. last_login_ip
+        3. update_time
+
+        注意：
+        这里不更新 update_user。
+        因为登录行为不属于管理员手动修改资料，update_user 可以保持原值。
+    -->
+    <update id="updateLastLoginInfo">
+        UPDATE admin_user
+        SET last_login_time = #{lastLoginTime},
+        last_login_ip = #{lastLoginIp},
+        update_time = NOW()
+        WHERE id = #{adminUserId}
+        AND deleted = 0
+    </update>
+
+</mapper>

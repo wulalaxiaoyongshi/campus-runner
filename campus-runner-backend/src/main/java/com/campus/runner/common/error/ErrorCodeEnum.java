@@ -1,0 +1,73 @@
+package com.campus.runner.common.error;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+/**
+ * 全局错误码枚举。
+ *
+ * 说明：
+ * 1. 这里先放系统通用错误码。
+ * 2. 后续订单、钱包、提现等模块可以继续追加模块级错误码。
+ */
+@Getter
+@AllArgsConstructor
+public enum ErrorCodeEnum implements ErrorCode {
+
+    SUCCESS(200, "success"),
+
+    PARAM_ERROR(10001, "参数校验失败"),
+    REQUEST_BODY_ERROR(10002, "请求体格式错误"),
+    TOO_MANY_REQUESTS(10003, "请求过于频繁"),
+    IDEMPOTENT_REPEAT(10004, "幂等请求重复"),
+    DATA_NOT_FOUND(10005, "数据不存在"),
+    DATA_EXISTS(10006, "数据已存在"),
+
+    UNAUTHORIZED(20001, "未登录"),
+    TOKEN_EXPIRED(20002, "token 已失效"),
+    FORBIDDEN(20003, "无权限"),
+    TOKEN_INVALID(20004, "token 无效"),
+
+    LOGIN_TOO_FREQUENT(21001, "登录请求过于频繁，请稍后再试"),
+    ACCOUNT_TEMP_LOCKED(21002, "账号已临时锁定，请稍后再试"),
+    CAPTCHA_REQUIRED(21003, "请输入验证码"),
+    CAPTCHA_ERROR(21004, "验证码错误或已过期"),
+
+    WECHAT_LOGIN_FAILED(22001, "微信登录失败"),
+    WECHAT_OPENID_EMPTY(22002, "微信 openid 为空"),
+    APP_USER_DISABLED(22003, "用户已被禁用"),
+    APP_USER_NOT_FOUND(22004, "小程序用户不存在"),
+    WECHAT_CODE_EMPTY(22005, "微信登录 code 不能为空"),
+    WECHAT_CODE_EXPIRED(22006, "微信登录 code 已过期"),
+    WECHAT_SERVICE_ERROR(22007, "微信服务调用异常"),
+    APP_USER_CREATE_FAILED(22008, "小程序用户创建失败"),
+
+    USER_NOT_FOUND(30001, "用户不存在"),
+    USER_DISABLED(30002, "用户已被禁用"),
+
+    RUNNER_NOT_CERTIFIED(31001, "跑腿员未认证"),
+    RUNNER_AUDITING(31002, "跑腿员审核中"),
+    RUNNER_FROZEN(31003, "跑腿员已被冻结"),
+
+    ORDER_NOT_FOUND(40001, "订单不存在"),
+    ORDER_NOT_BELONG_TO_USER(40002, "订单不属于当前用户"),
+    ORDER_STATUS_NOT_ALLOWED(40003, "订单状态不允许当前操作"),
+    ORDER_ACCEPTED_BY_OTHERS(40004, "订单已被其他跑腿员接走"),
+    RUNNER_CANNOT_ACCEPT_SELF_ORDER(40005, "跑腿员不能接自己的订单"),
+    ORDER_TIME_NOT_ALLOWED(40006, "当前时间不允许发布该类型订单"),
+
+
+    WX_CODE_INVALID(41001, "微信登录凭证无效或已过期"),
+    WX_SERVICE_ERROR(41002, "微信服务调用失败"),
+    WX_OPENID_EMPTY(41003, "微信 openid 获取失败"),
+
+    WALLET_NOT_FOUND(51001, "钱包不存在"),
+    WALLET_BALANCE_NOT_ENOUGH(51002, "钱包余额不足"),
+    WALLET_FROZEN(51003, "钱包已被冻结"),
+    WALLET_INIT_FAILED(51004, "钱包初始化失败"),
+
+    SYSTEM_ERROR(99999, "系统异常");
+
+    private final Integer code;
+    private final String message;
+}

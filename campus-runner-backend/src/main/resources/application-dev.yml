@@ -1,0 +1,86 @@
+# =========================================================
+# 校园跑跑后端开发环境配置 application-dev.yml
+# 作用：
+# 1. 放本地开发环境专用配置。
+# 2. 包括 MySQL、Redis、开发日志、SQL 打印。
+# 3. 这里的账号密码可以按你的 Docker 容器实际情况修改。
+# =========================================================
+
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+    # 连接信息走环境变量，避免把真实账号密码提交到仓库。
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:campus_runner}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+
+    username: ${MYSQL_USERNAME:campus_runner}
+    password: ${MYSQL_PASSWORD:}
+
+    # Spring Boot 默认连接池是 HikariCP。
+    # 这些是开发环境比较稳的连接池参数。
+    hikari:
+      pool-name: CampusRunnerHikariPool
+      minimum-idle: 5
+      maximum-pool-size: 20
+      idle-timeout: 30000
+      max-lifetime: 1800000
+      connection-timeout: 30000
+
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+      timeout: ${REDIS_TIMEOUT:3000ms}
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 2
+          max-wait: 3000ms
+
+# =========================================================
+# MyBatis-Plus 开发环境配置
+# 说明：
+# 开发阶段打开 SQL 日志，方便你学习和排查。
+# 生产环境不要使用 stdout 打印 SQL，否则日志太多且可能泄露敏感信息。
+# =========================================================
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+management:
+  endpoint:
+    health:
+      show-details: always
+
+# =========================================================
+# 日志配置
+# =========================================================
+logging:
+  level:
+    root: info
+    com.campus.runner: debug
+    com.campus.runner.modules.*.mapper: debug
+  file:
+    name: logs/campus-runner-backend-dev.log
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [%X{traceId:-}] %logger{36} - %msg%n"
+
+# =========================================================
+# 开发环境业务开关
+# =========================================================
+campus-runner:
+  mock:
+    # 第一版使用模拟支付。
+    payment-enabled: true
+  dev:
+    # 开发环境允许输出更详细错误信息。
+    show-detail-error: true

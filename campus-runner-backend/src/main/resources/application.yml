@@ -1,0 +1,164 @@
+# =========================================================
+# 校园跑跑后端公共配置 application.yml
+# 作用：
+# 1. 放所有环境都通用的配置。
+# 2. 指定当前激活 dev 开发环境。
+# 3. 不在这里写数据库密码、Redis 密码等环境敏感配置。
+#
+# 注意：
+# 你的 Controller 路径已经设计为 /app-api/v1/** 和 /admin-api/v1/**，
+# 所以这里不要配置 server.servlet.context-path，否则路径会多一层。
+# =========================================================
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+      enabled: true
+  compression:
+    enabled: true
+    mime-types: application/json,application/xml,text/html,text/xml,text/plain,text/css,application/javascript
+    min-response-size: 2KB
+
+spring:
+  application:
+    name: campus-runner-backend
+  profiles:
+    # 必须显式指定环境，避免生产环境误带开发配置启动。
+    # 本地启动：SPRING_PROFILES_ACTIVE=dev
+    # 生产启动：SPRING_PROFILES_ACTIVE=prod
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  jackson:
+    # 统一后端 JSON 时间格式，避免前端拿到 UTC 时间或数组格式。
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+  servlet:
+    multipart:
+      # 单个文件最大大小，学生证、投诉图片、送达凭证第一版 10MB 足够。
+      max-file-size: 10MB
+      # 单次请求最大大小，多图上传时需要比单文件大。
+      max-request-size: 30MB
+# =========================================================
+# Springdoc OpenAPI 配置
+# 访问地址：
+# 1. Swagger UI: http://localhost:8080/swagger-ui.html
+# 2. OpenAPI JSON: http://localhost:8080/v3/api-docs
+# =========================================================
+springdoc:
+  api-docs:
+    enabled: ${SPRINGDOC_ENABLED:true}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${SPRINGDOC_ENABLED:true}
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  group-configs:
+    - group: app-api
+      display-name: 小程序端接口
+      paths-to-match:
+        - /app-api/v1/**
+    - group: admin-api
+      display-name: 管理后台接口
+      paths-to-match:
+        - /admin-api/v1/**
+
+# =========================================================
+# MyBatis-Plus 公共配置
+# 说明：
+# 1. mapper-locations 指向 resources/mapper/**/*.xml。
+# 2. type-aliases-package 扫描所有业务模块 entity。
+# 3. 逻辑删除字段统一使用 deleted。
+# =========================================================
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.campus.runner.modules.*.entity
+  global-config:
+    banner: false
+    db-config:
+      # 如果你的 v1.1 数据库主键是 BIGINT AUTO_INCREMENT，这里使用 auto。
+      id-type: auto
+      logic-delete-field: deleted
+      logic-not-delete-value: 0
+      logic-delete-value: UNIX_TIMESTAMP()
+  configuration:
+    map-underscore-to-camel-case: true
+
+# =========================================================
+# Actuator 健康检查
+# 生产环境只暴露 health/info，readiness/liveness 给容器探针使用。
+# =========================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
+# =========================================================
+# 管理端和小程序端路径约定
+# 这里只做说明，代码中不直接读取。
+# =========================================================
+campus-runner:
+  api:
+    app-prefix: /app-api/v1
+    admin-prefix: /admin-api/v1
+  upload:
+    # 本地开发文件存储目录。
+    # 后续接入 OSS 时，再改为对象存储。
+    local-path: ./uploads
+  security:
+    # 第一版先预留 token 名称，后续接入 Sa-Token 时会用。
+    token-name: Authorization
+    admin-login:
+      # 同一个账号最大连续失败次数
+      max-account-fail-count: 5
+      # 同一个账号锁定时间，单位秒，1800 = 30分钟
+      account-lock-seconds: 1800
+      # 同一个IP在统计窗口内最大失败次数
+      max-ip-fail-count: 10
+      # IP锁定时间，单位秒，300 = 5分钟
+      ip-lock-seconds: 300
+      # 失败次数统计窗口，单位秒，900 = 15分钟
+      fail-window-seconds: 900
+      # 是否启用验证码校验，第一版先 false
+      captcha-enabled: false
+
+sa-token:
+  # token 名称。前端请求头用 Authorization。
+  token-name: Authorization
+  # token 有效期，单位秒。
+  # 这里设置 7 天：7 * 24 * 60 * 60 = 604800。
+  timeout: 604800
+  # 临时有效期，单位秒。
+  # 用户长时间不操作超过 2 小时，需要重新登录。
+  active-timeout: 7200
+  # 是否允许同一账号多地同时登录。
+  # 第一版建议 false：同一账号后登录会顶掉旧登录。
+  is-concurrent: false
+  # 多人登录同一账号时是否共用一个 token。
+  # false 表示每次登录生成新 token。
+  is-share: false
+  # 是否从 cookie 中读取 token。
+  # 前后端分离项目建议 false。
+  is-read-cookie: false
+  # 是否从请求头读取 token。
+  is-read-header: true
+  # 是否从请求参数读取 token。
+  # 上线环境建议 false，避免 token 出现在 URL 日志中。
+  is-read-body: false
+  # token 前缀。前端传 Bearer xxxxxx。
+  token-prefix: Bearer
+  # 是否打印 Sa-Token 操作日志，开发环境可以打开。
+  is-log: true
+
