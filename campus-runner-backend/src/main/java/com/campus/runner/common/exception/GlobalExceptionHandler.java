@@ -7,6 +7,7 @@ import com.campus.runner.common.error.ErrorCodeEnum;
 import com.campus.runner.common.result.Result;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -122,5 +123,21 @@ public class GlobalExceptionHandler {
     public Result<Void> handleException(Exception ex) {
         log.error("系统异常", ex);
         return Result.fail(ErrorCodeEnum.SYSTEM_ERROR);
+    }
+    /**
+     * 处理数据库唯一键冲突异常。
+     *
+     * 典型场景：
+     * 1. 用户名重复。
+     * 2. 角色编码重复。
+     * 3. 重复绑定同一个角色。
+     *
+     * 说明：
+     * Service 层会先做业务校验，数据库唯一索引用于并发兜底。
+     */
+    @ExceptionHandler(DuplicateKeyException.class)
+    public Result<Void> handleDuplicateKeyException(DuplicateKeyException ex) {
+        log.warn("数据库唯一键冲突", ex);
+        return Result.fail(ErrorCodeEnum.DATA_EXISTS, "数据已存在，请检查唯一字段");
     }
 }

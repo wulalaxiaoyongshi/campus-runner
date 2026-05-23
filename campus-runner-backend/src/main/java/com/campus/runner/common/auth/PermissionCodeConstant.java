@@ -62,6 +62,24 @@ public final class PermissionCodeConstant {
          * 后面 AdminPermissionController 会用到。
          */
         public static final String PERMISSION_CACHE_CLEAR = "permission:cache:clear";
+
+        /**
+         * Admin RBAC：后台管理员、角色、权限管理。
+         *
+         * 注意：
+         * 这些权限码必须和 admin_permission.permission_code 完全一致。
+         */
+        public static final String ADMIN_LIST = "admin:list";
+        public static final String ADMIN_CREATE = "admin:create";
+        public static final String ADMIN_STATUS = "admin:status";
+        public static final String ADMIN_ROLE_UPDATE = "admin:role:update";
+
+        public static final String ROLE_LIST = "role:list";
+        public static final String ROLE_CREATE = "role:create";
+
+        public static final String PERMISSION_LIST = "permission:list";
+
+        public static final String ROLE_PERMISSION_UPDATE = "role:permission:update";
     }
 
     /**

@@ -2,11 +2,13 @@ package com.campus.runner.modules.wallet.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.campus.runner.modules.wallet.entity.WalletAccount;
+import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 /**
  * 钱包账户 Mapper。
  */
+@Mapper
 public interface WalletAccountMapper extends BaseMapper<WalletAccount> {
 
     /**

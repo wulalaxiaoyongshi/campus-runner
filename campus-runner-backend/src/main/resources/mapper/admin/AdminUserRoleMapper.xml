@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.campus.runner.modules.admin.mapper.AdminUserRoleMapper">
+
+    <!--
+        批量插入管理员角色关联。
+
+        业务含义：
+        1. 新增管理员时批量绑定角色。
+        2. 必须和 admin_user 插入放在同一个事务内。
+        3. deleted 固定写 0，表示未删除。
+    -->
+    <insert id="batchInsert">
+        INSERT INTO admin_user_role
+        (
+        admin_user_id,
+        role_id,
+        create_time,
+        update_time,
+        create_user,
+        update_user,
+        deleted
+        )
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.adminUserId},
+            #{item.roleId},
+            #{item.createTime},
+            #{item.updateTime},
+            #{item.createUser},
+            #{item.updateUser},
+            0
+            )
+        </foreach>
+    </insert>
+
+    <!--
+        逻辑删除旧绑定。
+
+        这里不使用 UNIX_TIMESTAMP()，而是 deleted = id。
+        原因：
+        你的唯一索引是 admin_user_id + role_id + deleted。
+        如果短时间内反复分配角色，UNIX_TIMESTAMP() 可能在同一秒产生相同 deleted 值，导致唯一索引冲突。
+        deleted = id 可以天然保证唯一。
+    -->
+    <update id="logicalDeleteByAdminUserId">
+        UPDATE admin_user_role
+        SET deleted = id,
+        update_time = NOW(),
+        update_user = #{operatorId}
+        WHERE admin_user_id = #{adminUserId}
+        AND deleted = 0
+    </update>
+
+    <select id="selectAdminIdsByRoleId" resultType="java.lang.Long">
+        SELECT DISTINCT admin_user_id
+        FROM admin_user_role
+        WHERE role_id = #{roleId}
+        AND deleted = 0
+    </select>
+</mapper>

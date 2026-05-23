@@ -112,6 +112,38 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
       }
     ]
   },
+  {
+    path: '/system-manage',
+    component: Layout,
+    redirect: '/system-manage/admins',
+    name: 'SystemManage',
+    meta: {
+      title: '系统管理',
+      icon: 'ep:setting'
+    },
+    children: [
+      {
+        path: 'admins',
+        name: 'RbacAdminManage',
+        component: () => import('@/views/AdminRbac/AdminManage/index.vue'),
+        meta: {
+          title: '管理员管理',
+          icon: 'ep:user-filled',
+          permission: 'admin:list'
+        }
+      },
+      {
+        path: 'roles',
+        name: 'RbacRoleManage',
+        component: () => import('@/views/AdminRbac/RoleManage/index.vue'),
+        meta: {
+          title: '角色权限',
+          icon: 'ep:lock',
+          permission: 'role:list'
+        }
+      }
+    ]
+  },
 
   /**
    * 模板自带多级菜单示例。

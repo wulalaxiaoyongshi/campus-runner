@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.campus.runner.modules.admin.mapper.AdminRbacMapper">
+
+    <!--
+        AdminVO 映射。
+
+        作用：
+        1. 把 admin_user 表字段映射成接口文档中的 AdminVO 字段。
+        2. id 映射为 adminId。
+        3. phone 使用 SQL 脱敏后映射到 phone。
+    -->
+    <resultMap id="AdminVOMap" type="com.campus.runner.modules.admin.vo.AdminVO">
+        <id property="adminId" column="admin_id"/>
+        <result property="username" column="username"/>
+        <result property="realName" column="real_name"/>
+        <result property="phone" column="phone"/>
+        <result property="adminStatus" column="admin_status"/>
+        <result property="superAdminFlag" column="super_admin_flag"/>
+    </resultMap>
+
+    <!--
+        管理员分页查询公共 WHERE 条件。
+
+        企业级注意点：
+        1. deleted = 0 只查询未删除管理员。
+        2. username 支持模糊查询。
+        3. adminStatus 只在前端传入时参与查询。
+    -->
+    <sql id="AdminPageWhere">
+        au.deleted = 0
+
+        <if test="query.username != null and query.username != ''">
+            AND au.username LIKE CONCAT('%', #{query.username}, '%')
+        </if>
+
+        <if test="query.adminStatus != null">
+            AND au.admin_status = #{query.adminStatus}
+        </if>
+    </sql>
+
+    <!--
+        统计管理员分页总数。
+    -->
+    <select id="countAdminPage" resultType="java.lang.Long">
+        SELECT COUNT(1)
+        FROM admin_user au
+        WHERE
+        <include refid="AdminPageWhere"/>
+    </select>
+
+    <!--
+        分页查询管理员列表。
+
+        字段说明：
+        1. au.id AS admin_id：接口文档字段叫 adminId，不叫 id。
+        2. phone 使用 CONCAT + SUBSTRING 做脱敏。
+        3. password 永远不能查询出来返回给前端。
+        4. ORDER BY au.id DESC 保证分页顺序稳定。
+    -->
+    <select id="selectAdminPage" resultMap="AdminVOMap">
+        SELECT
+        au.id AS admin_id,
+        au.username,
+        au.real_name,
+        CASE
+        WHEN au.phone IS NULL OR au.phone = '' THEN NULL
+        WHEN LENGTH(au.phone) = 11 THEN CONCAT(SUBSTRING(au.phone, 1, 3), '****', SUBSTRING(au.phone, 8, 4))
+        ELSE au.phone
+        END AS phone,
+        au.admin_status,
+        au.super_admin_flag
+        FROM admin_user au
+        WHERE
+        <include refid="AdminPageWhere"/>
+        ORDER BY au.id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+</mapper>

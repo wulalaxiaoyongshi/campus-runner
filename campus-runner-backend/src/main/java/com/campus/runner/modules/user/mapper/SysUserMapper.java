@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.campus.runner.modules.user.dto.AdminUserPageQueryDTO;
 import com.campus.runner.modules.user.entity.SysUser;
 import com.campus.runner.modules.user.vo.AdminUserPageVO;
+import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDateTime;
@@ -12,6 +13,7 @@ import java.util.List;
 /**
  * 小程序用户 Mapper。
  */
+@Mapper
 public interface SysUserMapper extends BaseMapper<SysUser> {
 
     /**

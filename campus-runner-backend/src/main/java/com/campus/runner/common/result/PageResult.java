@@ -56,4 +56,24 @@ public class PageResult<T> {
                 .pageSize(pageSize)
                 .build();
     }
+
+    /**
+     * 创建空分页结果。
+     *
+     * 业务含义：
+     * 查询不到数据时，返回空 records，而不是返回 null。
+     *
+     * @param pageNo 当前页
+     * @param pageSize 每页数量
+     * @param <T> 记录类型
+     * @return 空分页结果
+     */
+    public static <T> PageResult<T> empty(Long pageNo, Long pageSize) {
+        return PageResult.<T>builder()
+                .records(java.util.Collections.emptyList())
+                .total(0L)
+                .pageNo(pageNo)
+                .pageSize(pageSize)
+                .build();
+    }
 }

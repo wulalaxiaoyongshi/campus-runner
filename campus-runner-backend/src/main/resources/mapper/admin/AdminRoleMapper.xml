@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.campus.runner.modules.admin.mapper.AdminRoleMapper">
+
+    <!--
+        AdminRole 显式映射。
+    -->
+    <resultMap id="AdminRoleResultMap" type="com.campus.runner.modules.admin.entity.AdminRole">
+        <id column="id" property="id"/>
+        <result column="role_code" property="roleCode"/>
+        <result column="role_name" property="roleName"/>
+        <result column="role_status" property="roleStatus"/>
+        <result column="sort_no" property="sortNo"/>
+        <result column="remark" property="remark"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="create_user" property="createUser"/>
+        <result column="update_user" property="updateUser"/>
+        <result column="deleted" property="deleted"/>
+    </resultMap>
+
+    <resultMap id="RoleVOMap" type="com.campus.runner.modules.admin.vo.RoleVO">
+        <id column="role_id" property="roleId"/>
+        <result column="role_code" property="roleCode"/>
+        <result column="role_name" property="roleName"/>
+        <result column="role_status" property="roleStatus"/>
+    </resultMap>
+
+    <!--
+        根据角色 ID 列表查询启用角色。
+
+        企业级注意：
+        1. deleted = 0：只能绑定未删除角色。
+        2. role_status = 1：只能绑定启用角色。
+        3. roleIds 为空时，Service 层不会调用该 SQL。
+    -->
+    <select id="selectEnabledRolesByIds" resultMap="AdminRoleResultMap">
+        SELECT
+        id,
+        role_code,
+        role_name,
+        role_status,
+        sort_no,
+        remark,
+        create_time,
+        update_time,
+        create_user,
+        update_user,
+        deleted
+        FROM admin_role
+        WHERE deleted = 0
+        AND role_status = 1
+        AND id IN
+        <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">
+            #{roleId}
+        </foreach>
+        ORDER BY sort_no ASC, id ASC
+    </select>
+
+    <select id="selectRoleList" resultMap="RoleVOMap">
+        SELECT
+        id AS role_id,
+        role_code,
+        role_name,
+        role_status
+        FROM admin_role
+        WHERE deleted = 0
+        ORDER BY sort_no ASC, id ASC
+    </select>
+
+    <select id="selectByRoleCode" resultMap="AdminRoleResultMap">
+        SELECT
+        id,
+        role_code,
+        role_name,
+        role_status,
+        sort_no,
+        remark,
+        create_time,
+        update_time,
+        create_user,
+        update_user,
+        deleted
+        FROM admin_role
+        WHERE role_code = #{roleCode}
+        AND deleted = 0
+        LIMIT 1
+    </select>
+
+</mapper>
