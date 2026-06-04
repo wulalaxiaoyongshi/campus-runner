@@ -8,11 +8,13 @@
 const auth = require('../../utils/auth')
 const storage = require('../../utils/storage')
 const userService = require('../../services/user')
+const fileService = require('../../services/file')
 const validator = require('../../utils/validator')
 
 Page({
   data: {
     loading: false,
+    avatarUploading: false,
 
     form: {
       nickname: '',
@@ -81,19 +83,13 @@ Page({
   },
 
   getGenderIndex(gender) {
-    const index = this.data.genderOptions.findIndex(item => item.value === gender)
+    const index = this.data.genderOptions.findIndex((item) => item.value === gender)
     return index >= 0 ? index : 0
   },
 
   onInputNickname(event) {
     this.setData({
       'form.nickname': event.detail.value
-    })
-  },
-
-  onInputAvatarUrl(event) {
-    this.setData({
-      'form.avatarUrl': event.detail.value
     })
   },
 
@@ -131,6 +127,76 @@ Page({
     })
   },
 
+  /**
+   * 选择头像。
+   *
+   * 用户点击头像后，从相册或相机选择图片，然后自动上传。
+   */
+  chooseAvatar() {
+    if (this.data.avatarUploading) {
+      return
+    }
+
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sourceType: ['album', 'camera'],
+      sizeType: ['compressed'],
+      success: async (res) => {
+        const tempFile = res.tempFiles && res.tempFiles[0]
+
+        if (!tempFile || !tempFile.tempFilePath) {
+          wx.showToast({
+            title: '未选择图片',
+            icon: 'none'
+          })
+          return
+        }
+
+        await this.uploadAvatar(tempFile.tempFilePath)
+      }
+    })
+  },
+
+  /**
+   * 上传头像。
+   */
+  async uploadAvatar(filePath) {
+    this.setData({
+      avatarUploading: true
+    })
+
+    wx.showLoading({
+      title: '头像上传中'
+    })
+
+    try {
+      const result = await fileService.uploadAvatar(filePath)
+
+      this.setData({
+        'form.avatarUrl': result.avatarUrl
+      })
+
+      wx.showToast({
+        title: '头像上传成功',
+        icon: 'success'
+      })
+    } catch (error) {
+      console.error('头像上传失败：', error)
+
+      wx.showToast({
+        title: error.message || '头像上传失败',
+        icon: 'none'
+      })
+    } finally {
+      wx.hideLoading()
+
+      this.setData({
+        avatarUploading: false
+      })
+    }
+  },
+
   validateForm(form) {
     if (form.phone && !validator.isMobile(form.phone)) {
       wx.showToast({
@@ -166,7 +232,7 @@ Page({
   },
 
   async handleSubmit() {
-    if (this.data.loading) {
+    if (this.data.loading || this.data.avatarUploading) {
       return
     }
 

@@ -5,7 +5,7 @@ import com.campus.runner.common.auth.StpKit;
 import com.campus.runner.common.result.PageResult;
 import com.campus.runner.common.result.Result;
 import com.campus.runner.modules.file.dto.AdminFilePageQueryDTO;
-import com.campus.runner.modules.file.service.FileResourceService;
+import com.campus.runner.modules.file.storage.FileResourceService;
 import com.campus.runner.modules.file.vo.FilePreviewResource;
 import com.campus.runner.modules.file.vo.FileVO;
 import jakarta.validation.Valid;

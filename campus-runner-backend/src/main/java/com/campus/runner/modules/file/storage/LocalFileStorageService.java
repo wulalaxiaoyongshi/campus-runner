@@ -22,10 +22,13 @@ import java.util.UUID;
 /**
  * 本地磁盘文件存储实现。
  *
- * 第一版使用该实现。
+ * 第一版使用本地磁盘。
  *
  * 文件保存结构示例：
- * ./uploads/app/2026/05/23/sha8-uuid.jpg
+ * ./uploads/app/2026/06/04/sha8-uuid.jpg
+ *
+ * 公开访问 URL 示例：
+ * /uploads/app/2026/06/04/sha8-uuid.jpg
  */
 @Slf4j
 @Service
@@ -72,8 +75,7 @@ public class LocalFileStorageService implements FileStorageService {
             Path targetPath = targetDir.resolve(storedName).normalize();
 
             /*
-             * 安全校验：
-             * 防止通过文件名构造 ../ 路径穿越。
+             * 防止路径穿越。
              */
             if (!targetPath.startsWith(rootPath)) {
                 throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "文件路径不合法");
@@ -83,10 +85,16 @@ public class LocalFileStorageService implements FileStorageService {
 
             String fileKey = relativeDir.resolve(storedName).toString().replace("\\", "/");
 
+            /*
+             * 这里必须生成 fileUrl。
+             * 之前这里是 null，导致头像上传后小程序拿不到公开头像地址。
+             */
+            String fileUrl = buildPublicFileUrl(fileKey);
+
             return new StoredFile(
                     fileKey,
                     targetPath.toString(),
-                    null,
+                    fileUrl,
                     null,
                     FileStorageTypeEnum.LOCAL.getCode()
             );
@@ -129,5 +137,33 @@ public class LocalFileStorageService implements FileStorageService {
         } catch (Exception ex) {
             log.warn("删除本地文件失败，filePath={}", storedFile.getFilePath(), ex);
         }
+    }
+
+    /**
+     * 构建公开访问 URL。
+     *
+     * fileKey:
+     * app/2026/06/04/a.jpg
+     *
+     * publicAccessPrefix:
+     * /uploads
+     *
+     * result:
+     * /uploads/app/2026/06/04/a.jpg
+     */
+    private String buildPublicFileUrl(String fileKey) {
+        String prefix = fileUploadProperties.getPublicAccessPrefix();
+
+        if (!StringUtils.hasText(prefix)) {
+            prefix = "/uploads";
+        }
+
+        prefix = prefix.trim();
+
+        if (prefix.endsWith("/")) {
+            return prefix + fileKey;
+        }
+
+        return prefix + "/" + fileKey;
     }
 }

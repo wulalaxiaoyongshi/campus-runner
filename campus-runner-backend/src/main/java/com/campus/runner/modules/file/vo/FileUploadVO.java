@@ -7,6 +7,10 @@ import lombok.Data;
  *
  * 对应接口：
  * POST /app-api/v1/files
+ *
+ * 说明：
+ * 1. 私有文件主要使用 previewUrl，需要登录鉴权。
+ * 2. 公开文件主要使用 fileUrl，例如头像。
  */
 @Data
 public class FileUploadVO {
@@ -37,14 +41,34 @@ public class FileUploadVO {
     private Long fileSize;
 
     /**
-     * 业务类型。
+     * 业务类型：
+     * 1 学生证照片
+     * 2 投诉证据
+     * 3 取件凭证
+     * 4 送达凭证
+     * 5 其他
      */
     private Integer bizType;
 
     /**
-     * 预览地址。
+     * 访问级别：
+     * 1 私有
+     * 2 公开
+     */
+    private Integer accessLevel;
+
+    /**
+     * 公开访问 URL。
      *
-     * 小程序端使用这个地址预览文件。
+     * 头像必须使用 fileUrl。
+     * 因为微信小程序 image 标签不能携带 Authorization 请求头。
+     */
+    private String fileUrl;
+
+    /**
+     * 鉴权预览地址。
+     *
+     * 学生证、投诉证据、取件凭证、送达凭证等私有文件使用 previewUrl。
      */
     private String previewUrl;
 }

@@ -18,7 +18,7 @@ import com.campus.runner.modules.file.enums.FileBizTypeEnum;
 import com.campus.runner.modules.file.enums.FileStatusEnum;
 import com.campus.runner.modules.file.enums.FileUploaderTypeEnum;
 import com.campus.runner.modules.file.mapper.FileResourceMapper;
-import com.campus.runner.modules.file.service.FileResourceService;
+import com.campus.runner.modules.file.storage.FileResourceService;
 import com.campus.runner.modules.file.storage.FileStorageService;
 import com.campus.runner.modules.file.storage.StoredFile;
 import com.campus.runner.modules.file.vo.FilePreviewResource;
@@ -45,17 +45,12 @@ import java.util.Locale;
 
 /**
  * 文件资源业务实现类。
- *
- * 设计目标：
- * 1. App 上传文件。
- * 2. App 鉴权预览文件。
- * 3. Admin 分页查询文件。
- * 4. Admin 鉴权预览文件。
- * 5. 存储层可替换，本地磁盘、OSS、COS、MinIO 不影响 Controller。
  */
 @Service
 @RequiredArgsConstructor
 public class FileResourceServiceImpl implements FileResourceService {
+
+    private static final Integer FILE_BIZ_TYPE_OTHER = 5;
 
     private final FileResourceMapper fileResourceMapper;
     private final SysUserMapper sysUserMapper;
@@ -65,31 +60,17 @@ public class FileResourceServiceImpl implements FileResourceService {
 
     /**
      * 小程序上传文件。
-     *
-     * 业务流程：
-     * 1. 校验 App 登录态。
-     * 2. 校验当前用户是否存在且启用。
-     * 3. 校验文件不能为空。
-     * 4. 校验文件大小。
-     * 5. 校验业务类型。
-     * 6. 校验扩展名白名单。
-     * 7. 计算 SHA-256。
-     * 8. 同用户、同业务类型、同 SHA-256、未绑定且未过期文件命中时，直接返回已有文件，减少重复上传。
-     * 9. 写入本地磁盘。
-     * 10. 写入 file_resource 表。
-     *
-     * 注意：
-     * 文件写入磁盘不是数据库事务资源。
-     * 所以如果数据库插入失败，需要手动删除刚写入的文件。
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public FileUploadVO uploadAppFile(MultipartFile file, Integer bizType) {
+    public FileUploadVO uploadAppFile(MultipartFile file, Integer bizType, Integer accessLevel) {
         Long appUserId = getCurrentAppUserId();
-        SysUser currentUser = getEnabledAppUser(appUserId);
+        getEnabledAppUser(appUserId);
 
         validateFile(file);
         validateBizType(bizType);
+
+        Integer finalAccessLevel = resolveAccessLevel(bizType, accessLevel);
 
         String originalName = normalizeOriginalName(file.getOriginalFilename());
         String fileExt = getFileExt(originalName);
@@ -105,7 +86,8 @@ public class FileResourceServiceImpl implements FileResourceService {
                 appUserId,
                 FileUploaderTypeEnum.APP_USER.getCode(),
                 bizType,
-                sha256
+                sha256,
+                finalAccessLevel
         );
 
         if (reusableFile != null) {
@@ -135,16 +117,28 @@ public class FileResourceServiceImpl implements FileResourceService {
             fileResource.setFileSha256(sha256);
             fileResource.setStorageType(storedFile.getStorageType());
             fileResource.setBucketName(storedFile.getBucketName());
-            fileResource.setFileUrl(storedFile.getFileUrl());
+
+            /*
+             * 私有文件不暴露 fileUrl。
+             * 公开文件，例如头像，必须保存 fileUrl。
+             */
+            fileResource.setFileUrl(buildPublicFileUrlForSave(finalAccessLevel, storedFile));
+
             fileResource.setFilePath(storedFile.getFilePath());
             fileResource.setMimeType(mimeType);
             fileResource.setFileSize((long) bytes.length);
             fileResource.setBizType(bizType);
             fileResource.setUploaderId(appUserId);
             fileResource.setUploaderType(FileUploaderTypeEnum.APP_USER.getCode());
-            fileResource.setAccessLevel(resolveAccessLevel(bizType));
+            fileResource.setAccessLevel(finalAccessLevel);
             fileResource.setBindStatus(FileBindStatusEnum.UNBOUND.getCode());
-            fileResource.setExpireTime(now.plusDays(fileUploadProperties.getTemporaryExpireDays()));
+
+            if (FileAccessLevelEnum.PUBLIC.getCode().equals(finalAccessLevel)) {
+                fileResource.setExpireTime(null);
+            } else {
+                fileResource.setExpireTime(now.plusDays(fileUploadProperties.getTemporaryExpireDays()));
+            }
+
             fileResource.setFileStatus(FileStatusEnum.NORMAL.getCode());
             fileResource.setCreateTime(now);
             fileResource.setUpdateTime(now);
@@ -166,15 +160,6 @@ public class FileResourceServiceImpl implements FileResourceService {
 
     /**
      * 小程序预览文件。
-     *
-     * 第一版访问规则：
-     * 1. 必须 App 登录。
-     * 2. 文件必须存在、正常、未删除。
-     * 3. 私有文件仅允许上传人本人访问。
-     * 4. 公开文件允许已登录 App 用户访问。
-     *
-     * 后续订单、投诉、跑腿员申请绑定文件后，
-     * 可以在这里扩展“订单发布人、接单跑腿员、投诉相关用户可访问”。
      */
     @Override
     public FilePreviewResource previewAppFile(Long fileId) {
@@ -271,9 +256,6 @@ public class FileResourceServiceImpl implements FileResourceService {
 
     /**
      * 后台预览文件。
-     *
-     * 后台权限在 Controller 中通过 Sa-Token 校验。
-     * Service 层只负责校验管理员状态和文件状态。
      */
     @Override
     public FilePreviewResource previewAdminFile(Long fileId) {
@@ -316,7 +298,8 @@ public class FileResourceServiceImpl implements FileResourceService {
     private FileResource findReusableUnboundFile(Long uploaderId,
                                                  Integer uploaderType,
                                                  Integer bizType,
-                                                 String sha256) {
+                                                 String sha256,
+                                                 Integer accessLevel) {
         if (!StringUtils.hasText(sha256)) {
             return null;
         }
@@ -326,6 +309,7 @@ public class FileResourceServiceImpl implements FileResourceService {
         queryWrapper.eq(FileResource::getUploaderType, uploaderType);
         queryWrapper.eq(FileResource::getBizType, bizType);
         queryWrapper.eq(FileResource::getFileSha256, sha256);
+        queryWrapper.eq(FileResource::getAccessLevel, accessLevel);
         queryWrapper.eq(FileResource::getBindStatus, FileBindStatusEnum.UNBOUND.getCode());
         queryWrapper.eq(FileResource::getFileStatus, FileStatusEnum.NORMAL.getCode());
         queryWrapper.and(wrapper -> wrapper
@@ -370,12 +354,33 @@ public class FileResourceServiceImpl implements FileResourceService {
         }
     }
 
+    private Integer resolveAccessLevel(Integer bizType, Integer requestAccessLevel) {
+        if (requestAccessLevel == null) {
+            return FileAccessLevelEnum.PRIVATE.getCode();
+        }
+
+        if (FileAccessLevelEnum.PRIVATE.getCode().equals(requestAccessLevel)) {
+            return FileAccessLevelEnum.PRIVATE.getCode();
+        }
+
+        if (FileAccessLevelEnum.PUBLIC.getCode().equals(requestAccessLevel)) {
+            if (!FILE_BIZ_TYPE_OTHER.equals(bizType)) {
+                throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "该业务类型不允许上传公开文件");
+            }
+
+            return FileAccessLevelEnum.PUBLIC.getCode();
+        }
+
+        throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "文件访问级别不合法");
+    }
+
     private void validateFileExt(String fileExt) {
         if (!StringUtils.hasText(fileExt)) {
             throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "文件扩展名不能为空");
         }
 
         List<String> allowedExtensions = fileUploadProperties.getAllowedExtensions();
+
         if (CollectionUtils.isEmpty(allowedExtensions)) {
             throw new BusinessException(ErrorCodeEnum.SYSTEM_ERROR, "文件上传白名单未配置");
         }
@@ -418,6 +423,7 @@ public class FileResourceServiceImpl implements FileResourceService {
 
     private String getFileExt(String originalName) {
         int dotIndex = originalName.lastIndexOf(".");
+
         if (dotIndex < 0 || dotIndex == originalName.length() - 1) {
             throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "文件必须包含扩展名");
         }
@@ -454,14 +460,6 @@ public class FileResourceServiceImpl implements FileResourceService {
         return "application/octet-stream";
     }
 
-    private Integer resolveAccessLevel(Integer bizType) {
-        /*
-         * 第一版上传的学生证、投诉证据、取件凭证、送达凭证都按私有文件处理。
-         * 后续如头像、公告图片等可根据 bizType 调整为 PUBLIC。
-         */
-        return FileAccessLevelEnum.PRIVATE.getCode();
-    }
-
     private void checkFileNotExpired(FileResource fileResource) {
         if (FileBindStatusEnum.UNBOUND.getCode().equals(fileResource.getBindStatus())
                 && fileResource.getExpireTime() != null
@@ -472,6 +470,7 @@ public class FileResourceServiceImpl implements FileResourceService {
 
     private Long getCurrentAppUserId() {
         Object loginId = StpKit.APP.getLoginId();
+
         if (loginId == null) {
             throw new BusinessException(ErrorCodeEnum.UNAUTHORIZED, "未登录或登录已失效");
         }
@@ -495,6 +494,7 @@ public class FileResourceServiceImpl implements FileResourceService {
 
     private AdminUser getCurrentEnabledAdmin() {
         Object loginId = StpKit.ADMIN.getLoginId();
+
         if (loginId == null) {
             throw new BusinessException(ErrorCodeEnum.UNAUTHORIZED, "未登录或登录已失效");
         }
@@ -502,6 +502,7 @@ public class FileResourceServiceImpl implements FileResourceService {
         Long adminId = Long.valueOf(loginId.toString());
 
         AdminUser adminUser = adminUserMapper.selectById(adminId);
+
         if (adminUser == null || isDeleted(adminUser.getDeleted())) {
             throw new BusinessException(ErrorCodeEnum.FORBIDDEN, "管理员不存在");
         }
@@ -521,7 +522,14 @@ public class FileResourceServiceImpl implements FileResourceService {
         vo.setMimeType(fileResource.getMimeType());
         vo.setFileSize(fileResource.getFileSize());
         vo.setBizType(fileResource.getBizType());
+        vo.setAccessLevel(fileResource.getAccessLevel());
+
+        if (FileAccessLevelEnum.PUBLIC.getCode().equals(fileResource.getAccessLevel())) {
+            vo.setFileUrl(buildPublicFileUrlForResponse(fileResource));
+        }
+
         vo.setPreviewUrl("/app-api/v1/files/" + fileResource.getId() + "/preview");
+
         return vo;
     }
 
@@ -540,7 +548,72 @@ public class FileResourceServiceImpl implements FileResourceService {
         vo.setFileStatus(fileResource.getFileStatus());
         vo.setCreateTime(fileResource.getCreateTime());
         vo.setPreviewUrl("/admin-api/v1/files/" + fileResource.getId() + "/preview");
+
         return vo;
+    }
+
+    /**
+     * 保存数据库时构建 fileUrl。
+     *
+     * 私有文件返回 null。
+     * 公开文件优先使用存储层返回的 URL。
+     * 如果存储层没有返回，则根据 fileKey 兜底生成 /uploads/**。
+     */
+    private String buildPublicFileUrlForSave(Integer accessLevel, StoredFile storedFile) {
+        if (!FileAccessLevelEnum.PUBLIC.getCode().equals(accessLevel)) {
+            return null;
+        }
+
+        if (storedFile == null) {
+            return null;
+        }
+
+        if (StringUtils.hasText(storedFile.getFileUrl())) {
+            return storedFile.getFileUrl();
+        }
+
+        return buildPublicFileUrlByFileKey(storedFile.getFileKey());
+    }
+
+    /**
+     * 返回给前端时构建 fileUrl。
+     *
+     * 兼容历史数据：
+     * 之前上传的公开文件可能 file_url 为空。
+     */
+    private String buildPublicFileUrlForResponse(FileResource fileResource) {
+        if (fileResource == null) {
+            return null;
+        }
+
+        if (StringUtils.hasText(fileResource.getFileUrl())) {
+            return fileResource.getFileUrl();
+        }
+
+        return buildPublicFileUrlByFileKey(fileResource.getFileKey());
+    }
+
+    /**
+     * 根据 fileKey 构建公开 URL。
+     */
+    private String buildPublicFileUrlByFileKey(String fileKey) {
+        if (!StringUtils.hasText(fileKey)) {
+            return null;
+        }
+
+        String prefix = fileUploadProperties.getPublicAccessPrefix();
+
+        if (!StringUtils.hasText(prefix)) {
+            prefix = "/uploads";
+        }
+
+        prefix = prefix.trim();
+
+        if (prefix.endsWith("/")) {
+            return prefix + fileKey;
+        }
+
+        return prefix + "/" + fileKey;
     }
 
     private boolean isDeleted(Long deleted) {

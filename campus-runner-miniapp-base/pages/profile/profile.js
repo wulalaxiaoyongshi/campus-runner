@@ -3,16 +3,18 @@
  *
  * 功能：
  * 1. 查询当前用户信息。
- * 2. 跳转修改资料页面。
- * 3. 跑腿员申请入口。
- * 4. 跑腿员状态入口。
- * 5. 退出登录。
+ * 2. 展示用户头像。
+ * 3. 跳转修改资料页面。
+ * 4. 跑腿员申请入口。
+ * 5. 跑腿员状态入口。
+ * 6. 退出登录。
  */
 
 const auth = require('../../utils/auth')
 const storage = require('../../utils/storage')
 const userService = require('../../services/user')
 const authService = require('../../services/auth')
+const { BASE_URL } = require('../../constants/api')
 const { getRunnerStatusText, canApplyRunner } = require('../../constants/runner')
 
 Page({
@@ -39,13 +41,18 @@ Page({
     try {
       const userInfo = await userService.getCurrentUser()
 
+      const normalizedUserInfo = {
+        ...userInfo,
+        avatarUrl: this.normalizeAvatarUrl(userInfo.avatarUrl)
+      }
+
       this.setData({
-        userInfo,
+        userInfo: normalizedUserInfo,
         runnerStatusText: getRunnerStatusText(userInfo.runnerStatus),
         runnerActionText: this.buildRunnerActionText(userInfo.runnerStatus)
       })
 
-      storage.setUserInfo(userInfo)
+      storage.setUserInfo(normalizedUserInfo)
     } catch (error) {
       console.error('加载当前用户失败：', error)
     } finally {
@@ -53,6 +60,35 @@ Page({
         loading: false
       })
     }
+  },
+
+  /**
+   * 标准化头像地址。
+   *
+   * 后端可能返回：
+   * 1. https://xxx.com/uploads/a.jpg
+   * 2. http://localhost:8080/uploads/a.jpg
+   * 3. /uploads/a.jpg
+   * 4. uploads/a.jpg
+   *
+   * 小程序 image 需要完整可访问地址。
+   */
+  normalizeAvatarUrl(avatarUrl) {
+    if (!avatarUrl) {
+      return ''
+    }
+
+    if (avatarUrl.indexOf('http://') === 0 || avatarUrl.indexOf('https://') === 0) {
+      return avatarUrl
+    }
+
+    const apiOrigin = BASE_URL.replace(/\/app-api\/v1\/?$/, '')
+
+    if (avatarUrl.indexOf('/') === 0) {
+      return apiOrigin + avatarUrl
+    }
+
+    return apiOrigin + '/' + avatarUrl
   },
 
   buildRunnerActionText(runnerStatus) {

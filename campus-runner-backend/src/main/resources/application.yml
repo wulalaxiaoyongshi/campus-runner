@@ -118,6 +118,7 @@ campus-runner:
     # 本地开发文件存储目录。
     # 后续接入 OSS 时，再改为对象存储。
     local-path: ./uploads
+    public-access-prefix: /uploads
     # 单文件业务层限制，单位字节，10MB。
     # Spring multipart 已经限制一次，这里 Service 再防御一次。
     max-file-size-bytes: 10485760

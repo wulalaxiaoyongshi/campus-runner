@@ -32,6 +32,40 @@
   color: #1f2329;
 }
 
+.avatar-upload-box {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 50%;
+  background-color: #f7f8fa;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar-img {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 50%;
+}
+
+.avatar-empty {
+  width: 160rpx;
+  height: 160rpx;
+  line-height: 160rpx;
+  text-align: center;
+  border-radius: 50%;
+  background-color: #e8f3ff;
+  color: #1989fa;
+  font-size: 26rpx;
+}
+
+.avatar-tip {
+  margin-top: 12rpx;
+  color: #999999;
+  font-size: 24rpx;
+}
+
 .submit-btn {
   margin-top: 32rpx;
 }

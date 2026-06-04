@@ -1,7 +1,16 @@
 <view class="container">
   <view class="card user-card" wx:if="{{userInfo}}">
-    <view class="avatar-placeholder">
-      {{userInfo.nickname ? userInfo.nickname.substring(0, 1) : '微'}}
+    <view class="avatar-box">
+      <image
+        wx:if="{{userInfo.avatarUrl}}"
+        class="avatar-img"
+        src="{{userInfo.avatarUrl}}"
+        mode="aspectFill"
+      />
+
+      <view wx:else class="avatar-placeholder">
+        {{userInfo.nickname ? userInfo.nickname.substring(0, 1) : '微'}}
+      </view>
     </view>
 
     <view class="info">

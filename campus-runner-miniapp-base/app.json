@@ -4,7 +4,6 @@
     "pages/index/index",
     "pages/profile/profile",
     "pages/profile-edit/profile-edit",
-    "pages/file-demo/file-demo",
     "pages/location/location",
     "pages/notice/notice",
     "pages/notice-detail/notice-detail",

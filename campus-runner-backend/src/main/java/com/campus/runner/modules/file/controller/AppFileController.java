@@ -2,7 +2,7 @@ package com.campus.runner.modules.file.controller;
 
 import com.campus.runner.common.auth.StpKit;
 import com.campus.runner.common.result.Result;
-import com.campus.runner.modules.file.service.FileResourceService;
+import com.campus.runner.modules.file.storage.FileResourceService;
 import com.campus.runner.modules.file.vo.FilePreviewResource;
 import com.campus.runner.modules.file.vo.FileUploadVO;
 import jakarta.validation.constraints.Positive;
@@ -40,31 +40,25 @@ public class AppFileController {
      * multipart/form-data
      *
      * 参数：
-     * file    上传文件
-     * bizType 业务类型
+     * file        上传文件
+     * bizType     业务类型
+     * accessLevel 访问级别，可选：1私有，2公开
      *
-     * @param file 上传文件
-     * @param bizType 业务类型
-     * @return 文件上传结果
+     * 头像上传：
+     * bizType = 5
+     * accessLevel = 2
      */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Result<FileUploadVO> uploadFile(@RequestPart("file") MultipartFile file,
-                                           @RequestParam("bizType") Integer bizType) {
+                                           @RequestParam("bizType") Integer bizType,
+                                           @RequestParam(value = "accessLevel", required = false) Integer accessLevel) {
         StpKit.APP.checkLogin();
 
-        return Result.success(fileResourceService.uploadAppFile(file, bizType));
+        return Result.success(fileResourceService.uploadAppFile(file, bizType, accessLevel));
     }
 
     /**
      * 小程序预览文件。
-     *
-     * 业务规则：
-     * 1. 必须 App 登录。
-     * 2. 私有文件只允许上传人本人访问。
-     * 3. 返回文件二进制流，不包 Result。
-     *
-     * @param fileId 文件 ID
-     * @return 文件流
      */
     @GetMapping("/{fileId}/preview")
     public ResponseEntity<Resource> previewFile(@PathVariable @Positive(message = "文件ID必须大于0") Long fileId) {

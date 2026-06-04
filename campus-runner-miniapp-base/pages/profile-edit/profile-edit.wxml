@@ -1,6 +1,27 @@
 <view class="container">
   <view class="card form-card">
     <view class="form-item">
+      <view class="label">头像</view>
+
+      <view class="avatar-upload-box" bindtap="chooseAvatar">
+        <image
+          wx:if="{{form.avatarUrl}}"
+          class="avatar-img"
+          src="{{form.avatarUrl}}"
+          mode="aspectFill"
+        />
+
+        <view wx:else class="avatar-empty">
+          选择头像
+        </view>
+      </view>
+
+      <view class="avatar-tip">
+        点击头像选择图片并自动上传
+      </view>
+    </view>
+
+    <view class="form-item">
       <view class="label">昵称</view>
       <input
         class="input"
@@ -8,17 +29,6 @@
         placeholder="请输入昵称"
         maxlength="64"
         bindinput="onInputNickname"
-      />
-    </view>
-
-    <view class="form-item">
-      <view class="label">头像 URL</view>
-      <input
-        class="input"
-        value="{{form.avatarUrl}}"
-        placeholder="请输入头像 URL"
-        maxlength="512"
-        bindinput="onInputAvatarUrl"
       />
     </view>
 
@@ -84,12 +94,13 @@
   </view>
 
   <view class="btn-row">
-  <button
-    class="primary-btn"
-    loading="{{loading}}"
-    bindtap="handleSubmit"
-  >
-    保存
-  </button>
-</view>
+    <button
+      class="primary-btn"
+      loading="{{loading}}"
+      disabled="{{loading || avatarUploading}}"
+      bindtap="handleSubmit"
+    >
+      {{avatarUploading ? '头像上传中...' : '保存'}}
+    </button>
+  </view>
 </view>

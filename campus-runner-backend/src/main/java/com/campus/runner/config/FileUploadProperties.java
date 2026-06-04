@@ -13,15 +13,6 @@ import java.util.List;
  *
  * 配置前缀：
  * campus-runner.upload
- *
- * 作用：
- * 1. 管理本地磁盘上传目录。
- * 2. 管理单文件大小限制。
- * 3. 管理允许上传的扩展名。
- * 4. 管理临时文件过期时间。
- *
- * 第一版使用本地磁盘存储。
- * 后续接入 OSS/COS/MinIO 时，不需要改 Controller，只需要新增 Storage 实现。
  */
 @Data
 @Component
@@ -30,25 +21,28 @@ public class FileUploadProperties {
 
     /**
      * 本地文件存储根目录。
-     *
-     * 示例：
-     * ./uploads
-     * D:/campus-runner/uploads
-     * /data/campus-runner/uploads
      */
     private String localPath = "./uploads";
 
     /**
-     * 单文件最大大小，单位字节。
+     * 本地文件公开访问前缀。
      *
-     * 默认 10MB。
+     * 本地开发：
+     * /uploads
+     *
+     * 生产环境：
+     * 可以换成 OSS 域名或 CDN 域名，例如：
+     * https://cdn.xxx.com/uploads
+     */
+    private String publicAccessPrefix = "/uploads";
+
+    /**
+     * 单文件最大大小，单位字节。
      */
     private Long maxFileSizeBytes = 10 * 1024 * 1024L;
 
     /**
      * 临时文件过期天数。
-     *
-     * 上传后未绑定业务的数据，后续可以由定时任务清理。
      */
     private Integer temporaryExpireDays = 7;
 
