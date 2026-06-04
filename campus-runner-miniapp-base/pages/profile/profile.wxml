@@ -43,19 +43,38 @@
 
     <view class="row">
       <text class="label">跑腿员状态</text>
-      <text class="value">{{userInfo.runnerStatus}}</text>
+      <text class="value">{{runnerStatusText}}</text>
+    </view>
+  </view>
+
+  <view class="card runner-card" wx:if="{{userInfo}}">
+    <view class="runner-title">跑腿员认证</view>
+    <view class="runner-desc">
+      成为跑腿员后，可以在接单大厅接单并获得跑腿收入。
+    </view>
+
+    <view class="btn-row">
+      <button class="primary-btn" bindtap="goRunnerAction">
+        {{runnerActionText}}
+      </button>
+    </view>
+
+    <view class="btn-row">
+      <button class="secondary-btn" bindtap="goRunnerStatus">
+        查看认证状态
+      </button>
     </view>
   </view>
 
   <view class="btn-row">
-  <button class="secondary-btn" bindtap="goEditProfile">
-    修改个人信息
-  </button>
-</view>
+    <button class="secondary-btn" bindtap="goEditProfile">
+      修改个人信息
+    </button>
+  </view>
 
-<view class="btn-row">
-  <button class="danger-btn" bindtap="handleLogout">
-    退出登录
-  </button>
-</view>
+  <view class="btn-row">
+    <button class="danger-btn" bindtap="handleLogout">
+      退出登录
+    </button>
+  </view>
 </view>

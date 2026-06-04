@@ -1,0 +1,35 @@
+<view class="container">
+  <view class="page-title">文件上传</view>
+
+  <view class="card form-card">
+    <view class="form-item">
+      <view class="form-label">业务类型</view>
+      <picker
+        mode="selector"
+        range="{{bizTypeOptions}}"
+        range-key="label"
+        bindchange="onBizTypeChange"
+      >
+        <view class="picker-value">
+          当前类型：{{bizTypeOptions[bizType - 1].label}}
+        </view>
+      </picker>
+    </view>
+
+    <view class="form-item">
+      <view class="form-label">上传文件</view>
+
+      <file-uploader
+        biz-type="{{bizType}}"
+        max-count="{{3}}"
+        value="{{fileList}}"
+        bind:change="onFileChange"
+        bind:uploaded="onFileUploaded"
+      />
+    </view>
+  </view>
+
+  <view class="btn-row">
+    <button class="primary-btn" bindtap="submit">确认使用这些文件</button>
+  </view>
+</view>

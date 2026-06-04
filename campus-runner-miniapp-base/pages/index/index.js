@@ -2,20 +2,41 @@
  * 首页。
  *
  * 功能：
- * 1. 检查是否登录。
- * 2. 登录后加载当前用户信息。
+ * 1. 加载当前学校校区信息。
+ * 2. 加载启用分类列表。
+ * 3. 检查是否登录。
+ * 4. 登录后加载当前用户信息。
+ * 5. 提供文件上传测试入口。
  */
 
 const auth = require('../../utils/auth')
 const userService = require('../../services/user')
+const campusService = require('../../services/campus')
+const categoryService = require('../../services/category')
 const storage = require('../../utils/storage')
 
 Page({
   data: {
-    userInfo: null
+    userInfo: null,
+
+    campusInfo: null,
+    campusLoading: false,
+
+    categoryList: [],
+    categoryLoading: false
   },
 
   onShow() {
+    /**
+     * 这两个接口都不需要登录。
+     */
+    this.loadCurrentCampus()
+    this.loadCategoryList()
+
+    /**
+     * 你当前首页仍然保持必须登录。
+     * 如果后续想让未登录用户也能看首页，可以把 requireLogin 去掉。
+     */
     if (!auth.requireLogin()) {
       return
     }
@@ -23,6 +44,67 @@ Page({
     this.loadCurrentUser()
   },
 
+  /**
+   * 加载当前学校校区信息。
+   */
+  async loadCurrentCampus() {
+    this.setData({
+      campusLoading: true
+    })
+
+    try {
+      const campusInfo = await campusService.getCurrentCampus()
+
+      this.setData({
+        campusInfo
+      })
+    } catch (error) {
+      console.error('首页加载当前学校校区失败：', error)
+    } finally {
+      this.setData({
+        campusLoading: false
+      })
+    }
+  },
+
+  /**
+   * 加载启用分类列表。
+   */
+  async loadCategoryList() {
+    this.setData({
+      categoryLoading: true
+    })
+
+    try {
+      const list = await categoryService.getEnabledCategories()
+
+      const categoryList = (list || []).map((item) => {
+        return {
+          ...item,
+          feeText: this.formatFeeRange(item.minFee, item.maxFee)
+        }
+      })
+
+      this.setData({
+        categoryList
+      })
+    } catch (error) {
+      console.error('首页加载分类列表失败：', error)
+
+      wx.showToast({
+        title: '分类加载失败',
+        icon: 'none'
+      })
+    } finally {
+      this.setData({
+        categoryLoading: false
+      })
+    }
+  },
+
+  /**
+   * 加载当前登录用户信息。
+   */
   async loadCurrentUser() {
     try {
       const userInfo = await userService.getCurrentUser()
@@ -35,5 +117,76 @@ Page({
     } catch (error) {
       console.error('首页加载当前用户失败：', error)
     }
+  },
+
+  /**
+   * 格式化费用区间。
+   */
+  formatFeeRange(minFee, maxFee) {
+    const min = Number(minFee || 0).toFixed(2)
+    const max = Number(maxFee || 0).toFixed(2)
+    return `¥${min} - ¥${max}`
+  },
+
+  /**
+   * 点击分类。
+   *
+   * 当前订单发布页面还没写，所以先提示。
+   * 后续你写发布订单页面时，可以在这里跳转并带 categoryId。
+   */
+  handleCategoryTap(event) {
+    const category = event.currentTarget.dataset.category
+
+    if (!category) {
+      return
+    }
+
+    wx.showToast({
+      title: `选择了${category.categoryName}`,
+      icon: 'none'
+    })
+
+    /**
+     * 后续发布订单页面写好后，改成：
+     *
+     * wx.navigateTo({
+     *   url: `/pages/order-create/order-create?categoryId=${category.categoryId}`
+     * })
+     */
+  },
+
+  /**
+   * 跳转到文件上传测试页面。
+   */
+  goFileDemo() {
+    wx.navigateTo({
+      url: '/pages/file-demo/file-demo'
+    })
+  },
+  /**
+   * 跳转公告中心。
+   */
+  goNotice() {
+    wx.navigateTo({
+      url: '/pages/notice/notice'
+    })
+  },
+  goLocation() {
+    wx.navigateTo({
+      url: '/pages/location/location'
+    })
+  },
+  /**
+ * 跳转我的地址。
+ */
+  goAddress() {
+   wx.navigateTo({
+     url: '/pages/address/address'
+   })
+  },
+  goRunnerStatus() {
+    wx.navigateTo({
+      url: '/pages/runner-status/runner-status'
+    })
   }
 })

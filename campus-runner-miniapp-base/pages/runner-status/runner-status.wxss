@@ -1,0 +1,75 @@
+.page-header {
+  margin-bottom: 24rpx;
+}
+
+.page-desc {
+  margin-top: 12rpx;
+  color: #666666;
+  font-size: 26rpx;
+  line-height: 1.6;
+}
+
+.loading-card {
+  color: #666666;
+  text-align: center;
+}
+
+.status-card {
+  margin-bottom: 24rpx;
+  background: linear-gradient(135deg, #1989fa, #4dabf7);
+  color: #ffffff;
+}
+
+.status-main {
+  text-align: center;
+}
+
+.status-title {
+  font-size: 44rpx;
+  font-weight: 700;
+}
+
+.status-subtitle {
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  opacity: 0.9;
+}
+
+.info-card {
+  margin-top: 24rpx;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #eeeeee;
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.label {
+  width: 180rpx;
+  color: #666666;
+  font-size: 28rpx;
+}
+
+.value {
+  flex: 1;
+  color: #323233;
+  font-size: 28rpx;
+  text-align: right;
+  word-break: break-all;
+}
+
+.reason-row {
+  align-items: flex-start;
+}
+
+.reason {
+  color: #ee0a24;
+  line-height: 1.6;
+}

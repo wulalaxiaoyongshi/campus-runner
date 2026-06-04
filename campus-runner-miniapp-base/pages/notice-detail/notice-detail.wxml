@@ -1,0 +1,39 @@
+<view class="container">
+  <view wx:if="{{loading}}" class="card loading-card">
+    正在加载公告详情...
+  </view>
+
+  <view wx:elif="{{loaded && !notice}}" class="card empty-card">
+    <view class="empty-title">公告不存在</view>
+    <view class="empty-desc">该公告可能已下线或不存在</view>
+
+    <view class="btn-row">
+      <button class="secondary-btn" bindtap="handleRetry">重新加载</button>
+    </view>
+
+    <view class="btn-row">
+      <button class="primary-btn" bindtap="handleBack">返回</button>
+    </view>
+  </view>
+
+  <view wx:else class="card detail-card">
+    <view class="detail-type-row">
+      <view class="detail-type">{{notice.typeName}}</view>
+      <view wx:if="{{notice.topFlag === 1}}" class="detail-top">置顶</view>
+    </view>
+
+    <view class="detail-title">
+      {{notice.noticeTitle}}
+    </view>
+
+    <view class="detail-meta">
+      发布时间：{{notice.publishTimeText || '刚刚发布'}}
+    </view>
+
+    <view class="detail-divider"></view>
+
+    <view class="detail-content">
+      <text class="detail-content-text">{{notice.contentText}}</text>
+    </view>
+  </view>
+</view>

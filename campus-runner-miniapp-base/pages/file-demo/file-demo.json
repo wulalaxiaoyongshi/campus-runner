@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "文件上传",
+  "usingComponents": {
+    "file-uploader": "/components/file-uploader/index"
+  }
+}

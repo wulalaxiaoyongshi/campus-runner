@@ -1,0 +1,76 @@
+.form-card {
+  margin-bottom: 32rpx;
+}
+
+.form-title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #1f2329;
+  margin-bottom: 32rpx;
+}
+
+.form-item {
+  margin-bottom: 32rpx;
+}
+
+.form-label {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333333;
+  margin-bottom: 14rpx;
+}
+
+.form-desc {
+  margin-top: 6rpx;
+  font-size: 24rpx;
+  color: #999999;
+}
+
+.form-input {
+  width: 100%;
+  height: 88rpx;
+  padding: 0 24rpx;
+  border-radius: 16rpx;
+  background-color: #f7f8fa;
+  font-size: 28rpx;
+  color: #333333;
+}
+
+.form-textarea {
+  width: 100%;
+  min-height: 180rpx;
+  padding: 20rpx 24rpx;
+  border-radius: 16rpx;
+  background-color: #f7f8fa;
+  font-size: 28rpx;
+  color: #333333;
+  line-height: 42rpx;
+}
+
+.word-count {
+  text-align: right;
+  font-size: 24rpx;
+  color: #999999;
+  margin-top: 8rpx;
+}
+
+.picker-value {
+  width: 100%;
+  min-height: 88rpx;
+  line-height: 88rpx;
+  padding: 0 24rpx;
+  border-radius: 16rpx;
+  background-color: #f7f8fa;
+  font-size: 28rpx;
+  color: #333333;
+}
+
+.placeholder {
+  color: #999999;
+}
+
+.switch-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}

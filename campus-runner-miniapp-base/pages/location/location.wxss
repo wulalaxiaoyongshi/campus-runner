@@ -1,0 +1,119 @@
+.page-header {
+  margin-bottom: 24rpx;
+}
+
+.page-desc {
+  margin-top: 12rpx;
+  color: #666666;
+  font-size: 26rpx;
+  line-height: 40rpx;
+}
+
+.loading-card,
+.empty-card {
+  text-align: center;
+  color: #666666;
+  font-size: 28rpx;
+}
+
+.empty-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #333333;
+}
+
+.empty-desc {
+  margin-top: 12rpx;
+  color: #999999;
+  font-size: 26rpx;
+  line-height: 40rpx;
+}
+
+.location-group {
+  margin-bottom: 24rpx;
+}
+
+.group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 20rpx;
+  border-bottom: 1rpx solid #eeeeee;
+}
+
+.group-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1989fa;
+}
+
+.group-count {
+  color: #999999;
+  font-size: 24rpx;
+}
+
+.location-item {
+  border-bottom: 1rpx solid #eeeeee;
+}
+
+.location-item:last-child {
+  border-bottom: none;
+}
+
+.location-content {
+  padding-top: 24rpx;
+  padding-bottom: 24rpx;
+}
+
+.location-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.location-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.location-name {
+  color: #333333;
+  font-size: 30rpx;
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.tree-prefix {
+  color: #999999;
+}
+
+.location-code {
+  margin-top: 6rpx;
+  color: #999999;
+  font-size: 22rpx;
+  word-break: break-all;
+}
+
+.child-tag {
+  margin-left: 16rpx;
+  padding: 4rpx 12rpx;
+  border-radius: 999rpx;
+  background-color: #f0f7ff;
+  color: #1989fa;
+  font-size: 22rpx;
+  white-space: nowrap;
+}
+
+.location-detail {
+  margin-top: 12rpx;
+  color: #666666;
+  font-size: 26rpx;
+  line-height: 38rpx;
+}
+
+.location-time {
+  margin-top: 8rpx;
+  color: #1989fa;
+  font-size: 24rpx;
+  line-height: 36rpx;
+}

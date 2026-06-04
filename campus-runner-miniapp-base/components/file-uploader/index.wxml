@@ -1,0 +1,64 @@
+<view class="file-uploader">
+  <view class="file-list" wx:if="{{files.length > 0}}">
+    <view
+      class="file-item"
+      wx:for="{{files}}"
+      wx:key="tempId"
+    >
+      <view class="file-main" bindtap="previewFile" data-index="{{index}}">
+        <view class="file-icon">
+          {{item.fileExt === 'pdf' ? 'PDF' : '图'}}
+        </view>
+
+        <view class="file-info">
+          <view class="file-name">
+            {{item.originalName || '未知文件'}}
+          </view>
+
+          <view class="file-meta">
+            {{item.fileExt || '-'}} · {{item.fileSizeText || ''}}
+          </view>
+
+          <view class="progress-wrap" wx:if="{{item.uploading}}">
+            <progress percent="{{item.progress}}" stroke-width="4" active />
+            <text class="progress-text">{{item.progress}}%</text>
+          </view>
+        </view>
+      </view>
+
+      <view
+        class="file-remove"
+        wx:if="{{!disabled}}"
+        bindtap="removeFile"
+        data-index="{{index}}"
+      >
+        删除
+      </view>
+    </view>
+  </view>
+
+  <view class="upload-actions" wx:if="{{!disabled && files.length < maxCount}}">
+    <button
+      class="upload-btn"
+      loading="{{uploading}}"
+      disabled="{{uploading}}"
+      bindtap="chooseImage"
+    >
+      选择图片
+    </button>
+
+    <button
+      wx:if="{{showPdf}}"
+      class="upload-btn outline"
+      loading="{{uploading}}"
+      disabled="{{uploading}}"
+      bindtap="choosePdf"
+    >
+      选择PDF
+    </button>
+  </view>
+
+  <view class="upload-tip">
+    支持 jpg、jpeg、png、webp、pdf，单个文件不超过 10MB
+  </view>
+</view>

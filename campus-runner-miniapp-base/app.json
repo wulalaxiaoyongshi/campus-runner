@@ -3,7 +3,15 @@
     "pages/login/login",
     "pages/index/index",
     "pages/profile/profile",
-    "pages/profile-edit/profile-edit"
+    "pages/profile-edit/profile-edit",
+    "pages/file-demo/file-demo",
+    "pages/location/location",
+    "pages/notice/notice",
+    "pages/notice-detail/notice-detail",
+    "pages/runner-apply/runner-apply",
+    "pages/runner-status/runner-status",
+    "pages/address/address",
+    "pages/address-edit/address-edit"
   ],
   "window": {
     "navigationBarTitleText": "校园跑跑",

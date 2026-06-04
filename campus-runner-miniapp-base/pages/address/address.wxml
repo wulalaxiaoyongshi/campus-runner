@@ -1,0 +1,80 @@
+<view class="container">
+  <view class="page-header">
+    <view class="page-title">我的地址</view>
+    <view class="page-desc">管理你的常用收货地址、宿舍地址和校园地点</view>
+  </view>
+
+  <view class="btn-row top-btn-row">
+    <button class="primary-btn" bindtap="handleAdd">新增地址</button>
+  </view>
+
+  <view wx:if="{{loading}}" class="card loading-card">
+    正在加载地址...
+  </view>
+
+  <view wx:elif="{{loaded && addressList.length === 0}}" class="card empty-card">
+    <view class="empty-title">暂无地址</view>
+    <view class="empty-desc">你还没有添加常用地址</view>
+
+    <view class="btn-row">
+      <button class="secondary-btn" bindtap="handleAdd">立即新增</button>
+    </view>
+
+    <view class="btn-row">
+      <button class="secondary-btn" bindtap="handleRetry">重新加载</button>
+    </view>
+  </view>
+
+  <block wx:else>
+    <view
+      wx:for="{{addressList}}"
+      wx:key="addressId"
+      wx:for-item="item"
+      class="card address-card"
+    >
+      <view class="address-header">
+        <view class="contact-info">
+          <text class="contact-name">{{item.contactName}}</text>
+          <text class="contact-phone">{{item.contactPhone}}</text>
+        </view>
+
+        <view wx:if="{{item.defaultFlag === 1}}" class="default-tag">默认</view>
+      </view>
+
+      <view class="location-line">
+        {{item.locationName}}
+      </view>
+
+      <view class="detail-line">
+        {{item.addressDetail}}
+      </view>
+
+      <view class="action-row">
+        <button
+          wx:if="{{item.defaultFlag !== 1}}"
+          class="text-btn"
+          data-id="{{item.addressId}}"
+          bindtap="handleSetDefault"
+        >
+          设为默认
+        </button>
+
+        <button
+          class="text-btn"
+          data-address="{{item}}"
+          bindtap="handleEdit"
+        >
+          编辑
+        </button>
+
+        <button
+          class="text-btn danger-text"
+          data-id="{{item.addressId}}"
+          bindtap="handleDelete"
+        >
+          删除
+        </button>
+      </view>
+    </view>
+  </block>
+</view>
