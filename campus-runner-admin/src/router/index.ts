@@ -1,7 +1,7 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import type { App } from 'vue'
-import { Layout, getParentLayout } from '@/utils/routerHelper'
+import { Layout } from '@/utils/routerHelper'
 import { useI18n } from '@/hooks/web/useI18n'
 
 const { t } = useI18n()
@@ -141,71 +141,85 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
           icon: 'ep:lock',
           permission: 'role:list'
         }
-      }
-    ]
-  },
-
-  /**
-   * 模板自带多级菜单示例。
-   *
-   * 当前阶段可以保留，方便对比模板结构。
-   * 等校园跑跑后台功能逐步完善后，可以删除这个 Level 菜单。
-   */
-  {
-    path: '/level',
-    component: Layout,
-    redirect: '/level/menu1/menu1-1/menu1-1-1',
-    name: 'Level',
-    meta: {
-      title: t('router.level'),
-      icon: 'carbon:skill-level-advanced'
-    },
-    children: [
-      {
-        path: 'menu1',
-        name: 'Menu1',
-        component: getParentLayout(),
-        redirect: '/level/menu1/menu1-1/menu1-1-1',
-        meta: {
-          title: t('router.menu1')
-        },
-        children: [
-          {
-            path: 'menu1-1',
-            name: 'Menu11',
-            component: getParentLayout(),
-            redirect: '/level/menu1/menu1-1/menu1-1-1',
-            meta: {
-              title: t('router.menu11'),
-              alwaysShow: true
-            },
-            children: [
-              {
-                path: 'menu1-1-1',
-                name: 'Menu111',
-                component: () => import('@/views/Level/Menu111.vue'),
-                meta: {
-                  title: t('router.menu111')
-                }
-              }
-            ]
-          },
-          {
-            path: 'menu1-2',
-            name: 'Menu12',
-            component: () => import('@/views/Level/Menu12.vue'),
-            meta: {
-              title: t('router.menu12')
-            }
-          }
-        ]
       },
       {
-        path: 'menu2',
-        name: 'Menu2',
-        component: () => import('@/views/Level/Menu2.vue'),
+        path: 'files',
+        name: 'AdminFileManage',
+        component: () => import('@/views/AdminFile/index.vue'),
         meta: {
-          title: t('router.menu2')
+          title: '文件管理',
+          icon: 'ep:folder-opened',
+          permission: 'file:list'
+        }
+      },
+      {
+        path: 'organization',
+        name: 'AdminOrganizationManage',
+        component: () => import('@/views/AdminOrganization/index.vue'),
+        meta: {
+          title: '学校校区',
+          icon: 'ep:office-building',
+          permission: 'school:list'
+        }
+      },
+      {
+        path: 'applications',
+        name: 'AdminRunnerApplicationManage',
+        component: () => import('@/views/AdminRunnerApplication/index.vue'),
+        meta: {
+          title: '跑腿员申请',
+          icon: 'ep:document-checked',
+          permission: 'runner-application:list'
+        }
+      },
+      {
+        path: 'runners',
+        name: 'AdminRunnerManage',
+        component: () => import('@/views/AdminRunner/index.vue'),
+        meta: {
+          title: '跑腿员列表',
+          icon: 'ep:user',
+          permission: 'runner:list'
+        }
+      },
+      {
+        path: 'categories',
+        name: 'AdminCategoryManage',
+        component: () => import('@/views/AdminCategory/index.vue'),
+        meta: {
+          title: '分类管理',
+          icon: 'ep:grid',
+          permission: 'category:list'
+        }
+      },
+      {
+        path: 'locations',
+        name: 'AdminLocationManage',
+        component: () => import('@/views/AdminLocation/index.vue'),
+        meta: {
+          title: '地点管理',
+          icon: 'ep:location',
+          permission: 'location:list'
+        }
+      },
+      {
+        path: 'system-configs',
+        name: 'AdminSystemConfigManage',
+        component: () => import('@/views/AdminSystemConfig/index.vue'),
+        meta: {
+          title: '系统配置',
+          icon: 'ep:setting',
+          permission: 'system-config:list'
+        }
+      },
+      {
+        path: 'notices',
+        name: 'AdminNoticeManage',
+        component: () => import('@/views/AdminNotice/index.vue'),
+        meta: {
+          title: '公告管理',
+          icon: 'ep:bell',
+          permission: 'notice:list'
         }
       }
     ]
