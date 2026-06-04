@@ -1,5 +1,6 @@
 package com.campus.runner.modules.user.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.campus.runner.common.auth.StpKit;
 import com.campus.runner.common.error.ErrorCodeEnum;
 import com.campus.runner.common.exception.BusinessException;
@@ -30,6 +31,7 @@ import java.util.List;
  * 2. 修改状态必须加事务。
  * 3. 用户状态只能是 0 或 1。
  * 4. 后台只能修改 user_status，不能直接修改 runner_status。
+ * 5. 跑腿员最新申请使用 MyBatis-Plus Wrapper 查询，不依赖自定义 Mapper 方法。
  */
 @Service
 @RequiredArgsConstructor
@@ -72,7 +74,17 @@ public class AdminUserServiceImpl implements AdminUserService {
 
         SysUser user = getExistingUser(userId);
 
-        RunnerApplication latestApplication = runnerApplicationMapper.selectLatestByUserId(userId);
+        /*
+         * 原来的写法：
+         * runnerApplicationMapper.selectLatestByUserId(userId)
+         *
+         * 现在 RunnerApplicationMapper 按我之前给你的写法只继承 BaseMapper，
+         * 所以这里改成 MyBatis-Plus LambdaQueryWrapper 查询最新一条申请。
+         *
+         * 业务逻辑不变：
+         * 仍然是查询该用户最新的一条跑腿员申请。
+         */
+        RunnerApplication latestApplication = getLatestRunnerApplication(userId);
 
         WalletAccount walletAccount = walletAccountMapper.selectByUserId(userId);
 
@@ -90,17 +102,25 @@ public class AdminUserServiceImpl implements AdminUserService {
     @Transactional(rollbackFor = Exception.class)
     public AdminUserDetailVO updateUserStatus(Long userId, AdminUserStatusUpdateDTO updateDTO) {
         validateUserId(userId);
+
+        if (updateDTO == null) {
+            throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "请求参数不能为空");
+        }
+
         validateUserStatus(updateDTO.getUserStatus());
 
         SysUser user = getExistingUser(userId);
-        //接口的幂等性设计。状态没变，就直接返回现有数据，
-        // 坚决不执行数据库的 UPDATE 操作，极大节省了数据库 I/O 开销
+
+        /*
+         * 接口幂等性设计：
+         * 状态没变，直接返回现有数据，不执行 UPDATE。
+         */
         if (updateDTO.getUserStatus().equals(user.getUserStatus())) {
             return getUserDetail(userId);
         }
 
         Long currentAdminId = Long.valueOf(StpKit.ADMIN.getLoginId().toString());
-        //防止脏数据（空格）
+
         String remark = StringUtils.hasText(updateDTO.getRemark())
                 ? updateDTO.getRemark().trim()
                 : null;
@@ -120,9 +140,39 @@ public class AdminUserServiceImpl implements AdminUserService {
     }
 
     /**
+     * 查询用户最新一条跑腿员申请。
+     *
+     * 作用：
+     * 1. 替代旧的 runnerApplicationMapper.selectLatestByUserId(userId)。
+     * 2. 不需要 XML。
+     * 3. 不需要在 RunnerApplicationMapper 里额外声明方法。
+     *
+     * 排序规则：
+     * 1. create_time 倒序。
+     * 2. id 倒序兜底。
+     *
+     * @param userId 用户 ID
+     * @return 最新跑腿员申请，没有则返回 null
+     */
+    private RunnerApplication getLatestRunnerApplication(Long userId) {
+        LambdaQueryWrapper<RunnerApplication> queryWrapper = new LambdaQueryWrapper<>();
+
+        queryWrapper.eq(RunnerApplication::getUserId, userId);
+        queryWrapper.orderByDesc(RunnerApplication::getCreateTime);
+        queryWrapper.orderByDesc(RunnerApplication::getId);
+        queryWrapper.last("LIMIT 1");
+
+        return runnerApplicationMapper.selectOne(queryWrapper);
+    }
+
+    /**
      * 标准化分页查询参数。
      */
     private void normalizePageQuery(AdminUserPageQueryDTO queryDTO) {
+        if (queryDTO == null) {
+            throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "查询参数不能为空");
+        }
+
         queryDTO.setNickname(trimToNull(queryDTO.getNickname()));
         queryDTO.setPhone(trimToNull(queryDTO.getPhone()));
         queryDTO.setRealName(trimToNull(queryDTO.getRealName()));

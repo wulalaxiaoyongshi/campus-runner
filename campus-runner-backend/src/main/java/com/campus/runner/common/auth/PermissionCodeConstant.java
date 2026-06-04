@@ -80,6 +80,218 @@ public final class PermissionCodeConstant {
         public static final String PERMISSION_LIST = "permission:list";
 
         public static final String ROLE_PERMISSION_UPDATE = "role:permission:update";
+
+        /**
+         * 后台文件列表。
+         *
+         * 对应接口：
+         * GET /admin-api/v1/files
+         */
+        public static final String FILE_LIST = "file:list";
+
+        /**
+         * 后台文件预览。
+         *
+         * 对应接口：
+         * GET /admin-api/v1/files/{fileId}/preview
+         */
+        public static final String FILE_PREVIEW = "file:preview";
+
+        /**
+         * 学校列表。
+         *
+         * 对应接口：
+         * GET /admin-api/v1/schools
+         */
+        public static final String SCHOOL_LIST = "school:list";
+
+        /**
+         * 修改学校。
+         *
+         * 对应接口：
+         * PUT /admin-api/v1/schools/{schoolId}
+         */
+        public static final String SCHOOL_UPDATE = "school:update";
+
+        /**
+         * 校区列表。
+         *
+         * 对应接口：
+         * GET /admin-api/v1/campuses
+         */
+        public static final String CAMPUS_LIST = "campus:list";
+
+        /**
+         * 修改校区。
+         *
+         * 对应接口：
+         * PUT /admin-api/v1/campuses/{campusId}
+         */
+        public static final String CAMPUS_UPDATE = "campus:update";
+        /**
+         * 分类列表。
+         *
+         * 对应接口：
+         * GET /admin-api/v1/categories
+         */
+        public static final String CATEGORY_LIST = "category:list";
+
+        /**
+         * 新增分类。
+         *
+         * 对应接口：
+         * POST /admin-api/v1/categories
+         */
+        public static final String CATEGORY_CREATE = "category:create";
+
+        /**
+         * 修改分类。
+         *
+         * 对应接口：
+         * PUT /admin-api/v1/categories/{categoryId}
+         */
+        public static final String CATEGORY_UPDATE = "category:update";
+
+        /**
+         * 删除分类。
+         *
+         * 对应接口：
+         * DELETE /admin-api/v1/categories/{categoryId}
+         */
+        public static final String CATEGORY_DELETE = "category:delete";
+
+        /**
+         * 启用或禁用分类。
+         *
+         * 对应接口：
+         * PATCH /admin-api/v1/categories/{categoryId}/status
+         */
+        public static final String CATEGORY_STATUS = "category:status";
+
+        /**
+         * 地点列表。
+         *
+         * 对应接口：
+         * GET /admin-api/v1/locations
+         */
+        public static final String LOCATION_LIST = "location:list";
+
+        /**
+         * 新增地点。
+         *
+         * 对应接口：
+         * POST /admin-api/v1/locations
+         */
+        public static final String LOCATION_CREATE = "location:create";
+
+        /**
+         * 修改地点。
+         *
+         * 对应接口：
+         * PUT /admin-api/v1/locations/{locationId}
+         */
+        public static final String LOCATION_UPDATE = "location:update";
+
+        /**
+         * 删除地点。
+         *
+         * 对应接口：
+         * DELETE /admin-api/v1/locations/{locationId}
+         */
+        public static final String LOCATION_DELETE = "location:delete";
+
+        /**
+         * 启用或禁用地点。
+         *
+         * 对应接口：
+         * PATCH /admin-api/v1/locations/{locationId}/status
+         */
+        public static final String LOCATION_STATUS = "location:status";
+        /**
+         * 系统配置列表。
+         *
+         * 对应接口：
+         * GET /admin-api/v1/system-configs
+         */
+        public static final String SYSTEM_CONFIG_LIST = "system-config:list";
+
+        /**
+         * 系统配置详情。
+         *
+         * 对应接口：
+         * GET /admin-api/v1/system-configs/{configKey}
+         */
+        public static final String SYSTEM_CONFIG_DETAIL = "system-config:detail";
+
+        /**
+         * 修改系统配置。
+         *
+         * 对应接口：
+         * PUT /admin-api/v1/system-configs/{configKey}
+         */
+        public static final String SYSTEM_CONFIG_UPDATE = "system-config:update";
+
+        /**
+         * 系统配置历史。
+         *
+         * 对应接口：
+         * GET /admin-api/v1/system-configs/{configKey}/histories
+         */
+        public static final String SYSTEM_CONFIG_HISTORY = "system-config:history";
+        /**
+         * 公告列表。
+         */
+        public static final String NOTICE_LIST = "notice:list";
+
+        /**
+         * 新增公告。
+         */
+        public static final String NOTICE_CREATE = "notice:create";
+
+        /**
+         * 修改公告。
+         */
+        public static final String NOTICE_UPDATE = "notice:update";
+
+        /**
+         * 删除公告。
+         */
+        public static final String NOTICE_DELETE = "notice:delete";
+
+        /**
+         * 发布公告。
+         */
+        public static final String NOTICE_PUBLISH = "notice:publish";
+
+        /**
+         * 下线公告。
+         */
+        public static final String NOTICE_OFFLINE = "notice:offline";
+
+        /**
+         * 跑腿员申请列表。
+         */
+        public static final String RUNNER_APPLICATION_LIST = "runner-application:list";
+
+        /**
+         * 跑腿员申请详情。
+         */
+        public static final String RUNNER_APPLICATION_DETAIL = "runner-application:detail";
+
+        /**
+         * 审核通过跑腿员申请。
+         */
+        public static final String RUNNER_APPLICATION_APPROVE = "runner-application:approve";
+
+        /**
+         * 审核拒绝跑腿员申请。
+         */
+        public static final String RUNNER_APPLICATION_REJECT = "runner-application:reject";
+
+        /**
+         * 冻结或解冻跑腿员。
+         */
+        public static final String RUNNER_STATUS = "runner:status";
     }
 
     /**

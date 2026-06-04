@@ -3,16 +3,21 @@ package com.campus.runner.modules.runner.entity;
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
  * 跑腿员申请实体。
  *
- * 对应数据库表：runner_application
+ * 对应数据库表：runner_application。
  */
 @Data
 @TableName("runner_application")
-public class RunnerApplication {
+public class RunnerApplication implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     @TableId(value = "id", type = IdType.AUTO)
     private Long id;
@@ -21,14 +26,8 @@ public class RunnerApplication {
 
     private Long campusId;
 
-    /**
-     * 申请单号。
-     */
     private String applicationNo;
 
-    /**
-     * 申请用户 ID。
-     */
     private Long userId;
 
     private String realName;
@@ -43,9 +42,6 @@ public class RunnerApplication {
 
     private String dormLocationName;
 
-    /**
-     * 学生证照片文件 ID。
-     */
     private Long studentCardFileId;
 
     /**
@@ -53,9 +49,6 @@ public class RunnerApplication {
      */
     private Integer auditStatus;
 
-    /**
-     * 审核管理员 ID。
-     */
     private Long auditUser;
 
     private LocalDateTime auditTime;
@@ -64,6 +57,9 @@ public class RunnerApplication {
 
     /**
      * 乐观锁版本号。
+     *
+     * 这里不依赖 MyBatis-Plus 乐观锁插件，
+     * 审核时用 where version = oldVersion 手动控制并发。
      */
     private Integer version;
 
@@ -79,6 +75,6 @@ public class RunnerApplication {
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private Long updateUser;
 
-    @TableLogic
+    @TableLogic(value = "0", delval = "UNIX_TIMESTAMP()")
     private Long deleted;
 }

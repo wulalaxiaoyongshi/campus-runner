@@ -113,10 +113,28 @@ campus-runner:
   api:
     app-prefix: /app-api/v1
     admin-prefix: /admin-api/v1
+
   upload:
     # 本地开发文件存储目录。
     # 后续接入 OSS 时，再改为对象存储。
     local-path: ./uploads
+    # 单文件业务层限制，单位字节，10MB。
+    # Spring multipart 已经限制一次，这里 Service 再防御一次。
+    max-file-size-bytes: 10485760
+    # 临时未绑定文件过期天数。
+    # 上传后如果一直没有被跑腿员申请、投诉、订单凭证等业务绑定，后续可定时清理。
+    temporary-expire-days: 7
+    # 允许上传的扩展名。
+    allowed-extensions:
+      - jpg
+      - jpeg
+      - png
+      - webp
+      - pdf
+  organization:
+    default-school-id: 1
+    default-campus-id: 1
+
   security:
     # 第一版先预留 token 名称，后续接入 Sa-Token 时会用。
     token-name: Authorization
