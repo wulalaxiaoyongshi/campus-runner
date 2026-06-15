@@ -43,6 +43,25 @@ public final class PermissionCodeConstant {
         public static final String ORDER_LIST = "order:list";
         public static final String ORDER_DETAIL = "order:detail";
         public static final String ORDER_INTERVENE = "order:intervene";
+        /**
+         * 订单状态日志查看。
+         */
+        public static final String ORDER_STATUS_LOG = "order:status-log";
+
+        /**
+         * 管理员强制取消订单。
+         */
+        public static final String ORDER_FORCE_CANCEL = "order:force-cancel";
+
+        /**
+         * 管理员强制完成订单。
+         */
+        public static final String ORDER_FORCE_COMPLETE = "order:force-complete";
+
+        /**
+         * 管理员关闭订单。
+         */
+        public static final String ORDER_CLOSE = "order:close";
 
         public static final String CATEGORY_MANAGE = "category:manage";
         public static final String NOTICE_MANAGE = "notice:manage";
