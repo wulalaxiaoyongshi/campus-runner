@@ -63,9 +63,9 @@
   <view class="card module-card">
     <view class="module-title">后续功能入口</view>
 
-    <view class="module-item">发布跑腿订单</view>
+    <view class="module-item" bindtap="goOrderCreate">发布跑腿订单</view>
     <view class="module-item">接单大厅</view>
-    <view class="module-item">我的订单</view>
+    <view class="module-item" bindtap="goOrderList">我的订单</view>
     <view class="module-item">我的钱包</view>
   
   </view>

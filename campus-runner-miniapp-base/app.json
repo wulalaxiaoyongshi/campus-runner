@@ -2,6 +2,9 @@
   "pages": [
     "pages/login/login",
     "pages/index/index",
+    "pages/order-list/order-list",
+    "pages/order-create/order-create",
+    "pages/order-detail/order-detail",
     "pages/profile/profile",
     "pages/profile-edit/profile-edit",
     "pages/location/location",

@@ -21,6 +21,7 @@ import com.campus.runner.modules.order.dto.UserCancelOrderDTO;
 import com.campus.runner.modules.order.dto.UserConfirmOrderDTO;
 import com.campus.runner.modules.order.entity.CampusOrder;
 import com.campus.runner.modules.order.entity.OrderCancelRequest;
+import com.campus.runner.modules.order.entity.OrderFundRecord;
 import com.campus.runner.modules.order.entity.OrderStatusLog;
 import com.campus.runner.modules.order.entity.PlatformIncomeRecord;
 import com.campus.runner.modules.order.enums.CancelReasonTypeEnum;
@@ -33,6 +34,7 @@ import com.campus.runner.modules.order.enums.OrderStatusEnum;
 import com.campus.runner.modules.order.enums.PlatformIncomeStatusEnum;
 import com.campus.runner.modules.order.mapper.CampusOrderMapper;
 import com.campus.runner.modules.order.mapper.OrderCancelRequestMapper;
+import com.campus.runner.modules.order.mapper.OrderFundRecordMapper;
 import com.campus.runner.modules.order.mapper.OrderStatusLogMapper;
 import com.campus.runner.modules.order.mapper.PlatformIncomeRecordMapper;
 import com.campus.runner.modules.order.service.AppOrderService;
@@ -82,6 +84,7 @@ import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 
 /**
@@ -101,260 +104,264 @@ import java.util.TreeMap;
 public class AppOrderServiceImpl implements AppOrderService {
 
     private static final int STATUS_ENABLED = 1;
-    private static final BigDecimal DEFAULT_COMMISSION_RATE = new BigDecimal("0.2500");
 
-    private static final String APP_CREATE_KEY_PREFIX = "APP_ORDER:CREATE:";
-    private static final String APP_MOCK_PAY_KEY_PREFIX = "APP_ORDER:MOCK_PAY:";
-    private static final String APP_CANCEL_KEY_PREFIX = "APP_ORDER:CANCEL:";
-    private static final String APP_CONFIRM_KEY_PREFIX = "APP_ORDER:CONFIRM:";
+    private static final BigDecimal DEFAULT_COMMISSION_RATE =
+            new BigDecimal("0.2500");
 
-    private static final String APP_CREATE_OPERATION = "APP_ORDER_CREATE";
-    private static final String APP_MOCK_PAY_OPERATION = "APP_ORDER_MOCK_PAY";
-    private static final String APP_CANCEL_OPERATION = "APP_ORDER_CANCEL";
-    private static final String APP_CONFIRM_OPERATION = "APP_ORDER_CONFIRM";
+    private static final String APP_CREATE_KEY_PREFIX =
+            "APP_ORDER:CREATE:";
+
+    private static final String APP_MOCK_PAY_KEY_PREFIX =
+            "APP_ORDER:MOCK_PAY:";
+
+    private static final String APP_CANCEL_KEY_PREFIX =
+            "APP_ORDER:CANCEL:";
+
+    private static final String APP_CONFIRM_KEY_PREFIX =
+            "APP_ORDER:CONFIRM:";
+
+    private static final String APP_CREATE_OPERATION =
+            "APP_ORDER_CREATE";
+
+    private static final String APP_MOCK_PAY_OPERATION =
+            "APP_ORDER_MOCK_PAY";
+
+    private static final String APP_CANCEL_OPERATION =
+            "APP_ORDER_CANCEL";
+
+    private static final String APP_CONFIRM_OPERATION =
+            "APP_ORDER_CONFIRM";
 
     private final CampusOrderMapper campusOrderMapper;
     private final OrderStatusLogMapper orderStatusLogMapper;
     private final OrderCancelRequestMapper orderCancelRequestMapper;
+    private final OrderFundRecordMapper orderFundRecordMapper;
+
     private final PaymentRecordMapper paymentRecordMapper;
     private final RefundRecordMapper refundRecordMapper;
+
     private final CategoryMapper categoryMapper;
     private final CampusLocationDictMapper campusLocationDictMapper;
     private final SysUserMapper sysUserMapper;
+
     private final WalletAccountMapper walletAccountMapper;
     private final WalletFlowMapper walletFlowMapper;
+
     private final PlatformIncomeRecordMapper platformIncomeRecordMapper;
     private final RunnerProfileMapper runnerProfileMapper;
+
     private final IdempotentService idempotentService;
     private final ObjectMapper objectMapper;
 
-    /**
-     * 查询我的订单分页。
-     */
+    // =========================================================
+    // 1. 查询我的订单分页
+    // =========================================================
+
     @Override
-    public PageResult<OrderPageVO> pageMyOrders(AppOrderPageQueryDTO queryDTO) {
+    public PageResult<OrderPageVO> pageMyOrders(
+            AppOrderPageQueryDTO queryDTO) {
+
         Long userId = getCurrentAppUserId();
         getEnabledAppUser(userId);
 
         normalizePageQuery(queryDTO);
 
-        LambdaQueryWrapper<CampusOrder> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(CampusOrder::getUserId, userId);
+        LambdaQueryWrapper<CampusOrder> wrapper =
+                new LambdaQueryWrapper<>();
+
+        wrapper.eq(
+                CampusOrder::getUserId,
+                userId
+        );
 
         if (queryDTO.getOrderStatus() != null) {
-            if (!OrderStatusEnum.isValid(queryDTO.getOrderStatus())) {
-                throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "订单状态不合法");
+            if (!OrderStatusEnum.isValid(
+                    queryDTO.getOrderStatus())) {
+
+                throw new BusinessException(
+                        ErrorCodeEnum.PARAM_ERROR,
+                        "订单状态不合法"
+                );
             }
-            wrapper.eq(CampusOrder::getOrderStatus, queryDTO.getOrderStatus());
+
+            wrapper.eq(
+                    CampusOrder::getOrderStatus,
+                    queryDTO.getOrderStatus()
+            );
         }
 
         if (queryDTO.getCategoryId() != null) {
-            wrapper.eq(CampusOrder::getCategoryId, queryDTO.getCategoryId());
+            wrapper.eq(
+                    CampusOrder::getCategoryId,
+                    queryDTO.getCategoryId()
+            );
         }
 
         if (queryDTO.getBeginTime() != null) {
-            wrapper.ge(CampusOrder::getCreateTime, queryDTO.getBeginTime());
+            wrapper.ge(
+                    CampusOrder::getCreateTime,
+                    queryDTO.getBeginTime()
+            );
         }
 
         if (queryDTO.getEndTime() != null) {
-            wrapper.le(CampusOrder::getCreateTime, queryDTO.getEndTime());
+            wrapper.le(
+                    CampusOrder::getCreateTime,
+                    queryDTO.getEndTime()
+            );
         }
 
-        wrapper.orderByDesc(CampusOrder::getCreateTime);
-        wrapper.orderByDesc(CampusOrder::getId);
-
-        IPage<CampusOrder> page = campusOrderMapper.selectPage(
-                new Page<>(queryDTO.getPageNo(), queryDTO.getPageSize()),
-                wrapper
+        wrapper.orderByDesc(
+                CampusOrder::getCreateTime
         );
 
-        List<OrderPageVO> records = page.getRecords()
-                .stream()
-                .map(this::toOrderPageVO)
-                .toList();
+        wrapper.orderByDesc(
+                CampusOrder::getId
+        );
 
-        return PageResult.of(records, page.getTotal(), queryDTO.getPageNo(), queryDTO.getPageSize());
+        IPage<CampusOrder> page =
+                campusOrderMapper.selectPage(
+                        new Page<>(
+                                queryDTO.getPageNo(),
+                                queryDTO.getPageSize()
+                        ),
+                        wrapper
+                );
+
+        List<OrderPageVO> records =
+                page.getRecords()
+                        .stream()
+                        .map(this::toOrderPageVO)
+                        .toList();
+
+        return PageResult.of(
+                records,
+                page.getTotal(),
+                queryDTO.getPageNo(),
+                queryDTO.getPageSize()
+        );
     }
 
-    /**
-     * 创建订单。
-     */
+    // =========================================================
+    // 2. 创建订单
+    // =========================================================
+
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public OrderCreateVO createOrder(OrderCreateDTO createDTO) {
+    public OrderCreateVO createOrder(
+            OrderCreateDTO createDTO) {
+
         Long userId = getCurrentAppUserId();
-        SysUser user = getEnabledAppUser(userId);
+
+        SysUser user =
+                getEnabledAppUser(userId);
 
         normalizeCreateDTO(createDTO);
         validateCreateDTO(createDTO);
 
-        String requestId = createDTO.getRequestId();
-        String idempotentKey = APP_CREATE_KEY_PREFIX + userId + ":" + requestId;
+        String requestId =
+                createDTO.getRequestId();
 
-        Map<String, Object> requestParams = new TreeMap<>();
-        requestParams.put("operationType", APP_CREATE_OPERATION);
-        requestParams.put("userId", userId);
-        requestParams.put("categoryId", createDTO.getCategoryId());
-        requestParams.put("pickupLocationId", createDTO.getPickupLocationId());
-        requestParams.put("pickupAddressDetail", createDTO.getPickupAddressDetail());
-        requestParams.put("pickupCode", createDTO.getPickupCode());
-        requestParams.put("deliveryLocationId", createDTO.getDeliveryLocationId());
-        requestParams.put("deliveryAddressDetail", createDTO.getDeliveryAddressDetail());
-        requestParams.put("contactName", createDTO.getContactName());
-        requestParams.put("contactPhone", createDTO.getContactPhone());
-        requestParams.put("itemDescription", createDTO.getItemDescription());
-        requestParams.put("orderRemark", createDTO.getOrderRemark());
-        requestParams.put("orderAmount", normalizeMoney(createDTO.getOrderAmount()));
-        requestParams.put("expectDeliveryTime", createDTO.getExpectDeliveryTime());
+        String idempotentKey =
+                APP_CREATE_KEY_PREFIX
+                        + userId
+                        + ":"
+                        + requestId;
 
-        String requestHash = buildRequestHash(requestParams);
+        Map<String, Object> requestParams =
+                new TreeMap<>();
+
+        requestParams.put(
+                "operationType",
+                APP_CREATE_OPERATION
+        );
+
+        requestParams.put(
+                "userId",
+                userId
+        );
+
+        requestParams.put(
+                "categoryId",
+                createDTO.getCategoryId()
+        );
+
+        requestParams.put(
+                "pickupLocationId",
+                createDTO.getPickupLocationId()
+        );
+
+        requestParams.put(
+                "pickupAddressDetail",
+                createDTO.getPickupAddressDetail()
+        );
+
+        requestParams.put(
+                "pickupCode",
+                createDTO.getPickupCode()
+        );
+
+        requestParams.put(
+                "deliveryLocationId",
+                createDTO.getDeliveryLocationId()
+        );
+
+        requestParams.put(
+                "deliveryAddressDetail",
+                createDTO.getDeliveryAddressDetail()
+        );
+
+        requestParams.put(
+                "contactName",
+                createDTO.getContactName()
+        );
+
+        requestParams.put(
+                "contactPhone",
+                createDTO.getContactPhone()
+        );
+
+        requestParams.put(
+                "itemDescription",
+                createDTO.getItemDescription()
+        );
+
+        requestParams.put(
+                "orderRemark",
+                createDTO.getOrderRemark()
+        );
+
+        requestParams.put(
+                "orderAmount",
+                normalizeMoney(
+                        createDTO.getOrderAmount()
+                )
+        );
+
+        requestParams.put(
+                "expectDeliveryTime",
+                createDTO.getExpectDeliveryTime()
+        );
+
+        String requestHash =
+                buildRequestHash(requestParams);
 
         return idempotentService.execute(
                 idempotentKey,
-                IdempotentBizTypeEnum.CREATE_ORDER.getCode(),
+                IdempotentBizTypeEnum
+                        .CREATE_ORDER
+                        .getCode(),
                 null,
                 null,
                 requestHash,
                 null,
                 userId,
                 OrderCreateVO.class,
-                () -> doCreateOrder(createDTO, user, userId)
-        );
-    }
-
-    /**
-     * 查询订单详情。
-     */
-    @Override
-    public OrderDetailVO getOrderDetail(Long orderId) {
-        Long userId = getCurrentAppUserId();
-        getEnabledAppUser(userId);
-
-        CampusOrder order = getExistingOrder(orderId);
-        checkAppCanViewOrder(order, userId);
-
-        List<OrderStatusLogVO> logs = listStatusLogsInternal(order.getId());
-
-        return toOrderDetailVO(order, logs);
-    }
-
-    /**
-     * 模拟支付订单。
-     */
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public MockPayVO mockPay(Long orderId, MockPayOrderDTO payDTO) {
-        Long userId = getCurrentAppUserId();
-        getEnabledAppUser(userId);
-
-        String requestId = trimToNull(payDTO.getRequestId());
-        validateRequestId(requestId);
-
-        CampusOrder order = getExistingOrder(orderId);
-        checkOrderOwner(order, userId);
-
-        String idempotentKey =
-                APP_MOCK_PAY_KEY_PREFIX + userId + ":" + order.getId() + ":" + requestId;
-
-        String requestHash = buildRequestHash(
-                Map.of(
-                        "operationType", APP_MOCK_PAY_OPERATION,
-                        "userId", userId,
-                        "orderId", order.getId()
+                () -> doCreateOrder(
+                        createDTO,
+                        user,
+                        userId
                 )
-        );
-
-        return idempotentService.execute(
-                idempotentKey,
-                IdempotentBizTypeEnum.PAY_ORDER.getCode(),
-                order.getId(),
-                order.getOrderNo(),
-                requestHash,
-                null,
-                userId,
-                MockPayVO.class,
-                () -> doMockPay(order, userId, requestId)
-        );
-    }
-
-    /**
-     * 用户取消订单。
-     */
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public CancelOrderVO cancelOrder(Long orderId, UserCancelOrderDTO cancelDTO) {
-        Long userId = getCurrentAppUserId();
-        getEnabledAppUser(userId);
-
-        normalizeCancelDTO(cancelDTO);
-
-        CampusOrder order = getExistingOrder(orderId);
-        checkOrderOwner(order, userId);
-
-        String requestId = cancelDTO.getRequestId();
-        String idempotentKey =
-                APP_CANCEL_KEY_PREFIX + userId + ":" + order.getId() + ":" + requestId;
-
-        String requestHash = buildRequestHash(
-                Map.of(
-                        "operationType", APP_CANCEL_OPERATION,
-                        "userId", userId,
-                        "orderId", order.getId(),
-                        "cancelReasonType", cancelDTO.getCancelReasonType(),
-                        "cancelReason", cancelDTO.getCancelReason()
-                )
-        );
-
-        return idempotentService.execute(
-                idempotentKey,
-                IdempotentBizTypeEnum.CANCEL_ORDER.getCode(),
-                order.getId(),
-                order.getOrderNo(),
-                requestHash,
-                null,
-                userId,
-                CancelOrderVO.class,
-                () -> doCancelOrder(order, userId, requestId, cancelDTO)
-        );
-    }
-
-    /**
-     * 用户确认订单完成。
-     */
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public ConfirmOrderVO confirmOrder(Long orderId, UserConfirmOrderDTO confirmDTO) {
-        Long userId = getCurrentAppUserId();
-        getEnabledAppUser(userId);
-
-        String requestId = trimToNull(confirmDTO.getRequestId());
-        validateRequestId(requestId);
-        String confirmRemark = trimToNull(confirmDTO.getConfirmRemark());
-
-        CampusOrder order = getExistingOrder(orderId);
-        checkOrderOwner(order, userId);
-
-        String idempotentKey =
-                APP_CONFIRM_KEY_PREFIX + userId + ":" + order.getId() + ":" + requestId;
-
-        Map<String, Object> requestParams = new TreeMap<>();
-        requestParams.put("operationType", APP_CONFIRM_OPERATION);
-        requestParams.put("userId", userId);
-        requestParams.put("orderId", order.getId());
-        requestParams.put("confirmRemark", confirmRemark);
-
-        String requestHash = buildRequestHash(requestParams);
-
-        return idempotentService.execute(
-                idempotentKey,
-                IdempotentBizTypeEnum.CONFIRM_COMPLETE.getCode(),
-                order.getId(),
-                order.getOrderNo(),
-                requestHash,
-                null,
-                userId,
-                ConfirmOrderVO.class,
-                () -> doConfirmOrder(order, userId, confirmRemark)
         );
     }
 
@@ -363,81 +370,208 @@ public class AppOrderServiceImpl implements AppOrderService {
             SysUser user,
             Long userId) {
 
-        Category category = getEnabledCategory(
-                createDTO.getCategoryId(),
-                user.getSchoolId(),
-                user.getCampusId()
+        Category category =
+                getEnabledCategory(
+                        createDTO.getCategoryId(),
+                        user.getSchoolId(),
+                        user.getCampusId()
+                );
+
+        validateOrderAmount(
+                createDTO.getOrderAmount(),
+                category
         );
-        validateOrderAmount(createDTO.getOrderAmount(), category);
 
         CampusLocationDict pickupLocation = null;
+
         if (createDTO.getPickupLocationId() != null) {
-            pickupLocation = getEnabledLocation(
-                    createDTO.getPickupLocationId(),
-                    user.getSchoolId(),
-                    user.getCampusId(),
-                    "取件地点不存在或已禁用"
+            pickupLocation =
+                    getEnabledLocation(
+                            createDTO.getPickupLocationId(),
+                            user.getSchoolId(),
+                            user.getCampusId(),
+                            "取件地点不存在或已禁用"
+                    );
+        }
+
+        CampusLocationDict deliveryLocation =
+                getEnabledLocation(
+                        createDTO.getDeliveryLocationId(),
+                        user.getSchoolId(),
+                        user.getCampusId(),
+                        "送达地点不存在或已禁用"
+                );
+
+        BigDecimal orderAmount =
+                normalizeMoney(
+                        createDTO.getOrderAmount()
+                );
+
+        BigDecimal commissionRate =
+                DEFAULT_COMMISSION_RATE;
+
+        BigDecimal platformCommission =
+                calculatePlatformCommission(
+                        orderAmount,
+                        commissionRate
+                );
+
+        BigDecimal runnerIncome =
+                orderAmount
+                        .subtract(platformCommission)
+                        .setScale(
+                                2,
+                                RoundingMode.HALF_UP
+                        );
+
+        LocalDateTime now =
+                LocalDateTime.now();
+
+        CampusOrder order =
+                new CampusOrder();
+
+        order.setSchoolId(
+                defaultIfNull(
+                        user.getSchoolId(),
+                        1L
+                )
+        );
+
+        order.setCampusId(
+                defaultIfNull(
+                        user.getCampusId(),
+                        1L
+                )
+        );
+
+        order.setOrderNo(
+                OrderNoGenerator.orderNo()
+        );
+
+        order.setRequestId(
+                createDTO.getRequestId()
+        );
+
+        order.setUserId(userId);
+        order.setRunnerId(null);
+
+        order.setCategoryId(
+                category.getId()
+        );
+
+        order.setCategoryCode(
+                category.getCategoryCode()
+        );
+
+        order.setCategoryName(
+                category.getCategoryName()
+        );
+
+        if (pickupLocation != null) {
+            order.setPickupLocationId(
+                    pickupLocation.getId()
+            );
+
+            order.setPickupLocationName(
+                    pickupLocation.getLocationName()
             );
         }
 
-        CampusLocationDict deliveryLocation = getEnabledLocation(
-                createDTO.getDeliveryLocationId(),
-                user.getSchoolId(),
-                user.getCampusId(),
-                "送达地点不存在或已禁用"
+        order.setPickupAddressDetail(
+                createDTO.getPickupAddressDetail()
         );
 
-        BigDecimal orderAmount = normalizeMoney(createDTO.getOrderAmount());
-        BigDecimal commissionRate = DEFAULT_COMMISSION_RATE;
-        BigDecimal platformCommission = calculatePlatformCommission(orderAmount, commissionRate);
-        BigDecimal runnerIncome = orderAmount.subtract(platformCommission)
-                .setScale(2, RoundingMode.HALF_UP);
+        order.setPickupCodeCipher(
+                maskPickupCodeForStorage(
+                        createDTO.getPickupCode()
+                )
+        );
 
-        LocalDateTime now = LocalDateTime.now();
+        order.setDeliveryLocationId(
+                deliveryLocation.getId()
+        );
 
-        CampusOrder order = new CampusOrder();
-        order.setSchoolId(defaultIfNull(user.getSchoolId(), 1L));
-        order.setCampusId(defaultIfNull(user.getCampusId(), 1L));
-        order.setOrderNo(OrderNoGenerator.orderNo());
-        order.setRequestId(createDTO.getRequestId());
-        order.setUserId(userId);
-        order.setRunnerId(null);
-        order.setCategoryId(category.getId());
-        order.setCategoryCode(category.getCategoryCode());
-        order.setCategoryName(category.getCategoryName());
+        order.setDeliveryLocationName(
+                deliveryLocation.getLocationName()
+        );
 
-        if (pickupLocation != null) {
-            order.setPickupLocationId(pickupLocation.getId());
-            order.setPickupLocationName(pickupLocation.getLocationName());
-        }
+        order.setDeliveryAddressDetail(
+                createDTO.getDeliveryAddressDetail()
+        );
 
-        order.setPickupAddressDetail(createDTO.getPickupAddressDetail());
-        order.setPickupCodeCipher(maskPickupCodeForStorage(createDTO.getPickupCode()));
-        order.setDeliveryLocationId(deliveryLocation.getId());
-        order.setDeliveryLocationName(deliveryLocation.getLocationName());
-        order.setDeliveryAddressDetail(createDTO.getDeliveryAddressDetail());
-        order.setContactName(createDTO.getContactName());
-        order.setContactPhone(createDTO.getContactPhone());
-        order.setItemDescription(createDTO.getItemDescription());
-        order.setOrderRemark(createDTO.getOrderRemark());
+        order.setContactName(
+                createDTO.getContactName()
+        );
+
+        order.setContactPhone(
+                createDTO.getContactPhone()
+        );
+
+        order.setItemDescription(
+                createDTO.getItemDescription()
+        );
+
+        order.setOrderRemark(
+                createDTO.getOrderRemark()
+        );
+
         order.setOrderAmount(orderAmount);
-        order.setCommissionRateSnapshot(commissionRate);
-        order.setPlatformCommissionAmount(platformCommission);
-        order.setRunnerIncomeAmount(runnerIncome);
-        order.setOrderStatus(OrderStatusEnum.WAIT_PAY.getCode());
-        order.setPayStatus(OrderPayStatusEnum.UNPAID.getCode());
-        order.setFundStatus(OrderFundStatusEnum.UNFROZEN.getCode());
-        order.setExpectDeliveryTime(createDTO.getExpectDeliveryTime());
+
+        order.setCommissionRateSnapshot(
+                commissionRate
+        );
+
+        order.setPlatformCommissionAmount(
+                platformCommission
+        );
+
+        order.setRunnerIncomeAmount(
+                runnerIncome
+        );
+
+        order.setOrderStatus(
+                OrderStatusEnum.WAIT_PAY.getCode()
+        );
+
+        order.setPayStatus(
+                OrderPayStatusEnum.UNPAID.getCode()
+        );
+
+        order.setFundStatus(
+                OrderFundStatusEnum.UNFROZEN.getCode()
+        );
+
+        order.setExpectDeliveryTime(
+                createDTO.getExpectDeliveryTime()
+        );
+
         order.setVersion(0);
+
         order.setCreateTime(now);
         order.setUpdateTime(now);
+
         order.setCreateUser(userId);
         order.setUpdateUser(userId);
+
         order.setDeleted(0L);
 
-        int rows = campusOrderMapper.insert(order);
-        if (rows != 1 || order.getId() == null) {
-            throw new BusinessException(ErrorCodeEnum.SYSTEM_ERROR, "创建订单失败");
+        try {
+            int rows =
+                    campusOrderMapper.insert(order);
+
+            if (rows != 1
+                    || order.getId() == null) {
+
+                throw new BusinessException(
+                        ErrorCodeEnum.SYSTEM_ERROR,
+                        "创建订单失败"
+                );
+            }
+        } catch (DuplicateKeyException exception) {
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "该请求已创建过订单，请勿重复提交"
+            );
         }
 
         saveStatusLog(
@@ -454,48 +588,277 @@ public class AppOrderServiceImpl implements AppOrderService {
         return toOrderCreateVO(order);
     }
 
+    // =========================================================
+    // 3. 查询订单详情
+    // =========================================================
+
+    @Override
+    public OrderDetailVO getOrderDetail(
+            Long orderId) {
+
+        Long userId =
+                getCurrentAppUserId();
+
+        getEnabledAppUser(userId);
+
+        CampusOrder order =
+                getExistingOrder(orderId);
+
+        checkAppCanViewOrder(
+                order,
+                userId
+        );
+
+        List<OrderStatusLogVO> logs =
+                listStatusLogsInternal(
+                        order.getId()
+                );
+
+        return toOrderDetailVO(
+                order,
+                logs
+        );
+    }
+
+    // =========================================================
+    // 4. 模拟支付
+    // =========================================================
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public MockPayVO mockPay(
+            Long orderId,
+            MockPayOrderDTO payDTO) {
+
+        Long userId =
+                getCurrentAppUserId();
+
+        getEnabledAppUser(userId);
+
+        String requestId =
+                trimToNull(
+                        payDTO.getRequestId()
+                );
+
+        validateRequestId(requestId);
+
+        CampusOrder order =
+                getExistingOrder(orderId);
+
+        checkOrderOwner(
+                order,
+                userId
+        );
+
+        String idempotentKey =
+                APP_MOCK_PAY_KEY_PREFIX
+                        + userId
+                        + ":"
+                        + order.getId()
+                        + ":"
+                        + requestId;
+
+        String requestHash =
+                buildRequestHash(
+                        Map.of(
+                                "operationType",
+                                APP_MOCK_PAY_OPERATION,
+                                "userId",
+                                userId,
+                                "orderId",
+                                order.getId()
+                        )
+                );
+
+        return idempotentService.execute(
+                idempotentKey,
+                IdempotentBizTypeEnum
+                        .PAY_ORDER
+                        .getCode(),
+                order.getId(),
+                order.getOrderNo(),
+                requestHash,
+                null,
+                userId,
+                MockPayVO.class,
+                () -> doMockPay(
+                        order,
+                        userId,
+                        requestId
+                )
+        );
+    }
+
     private MockPayVO doMockPay(
             CampusOrder order,
             Long userId,
             String requestId) {
 
-        if (OrderPayStatusEnum.PAID.getCode().equals(order.getPayStatus())) {
-            PaymentRecord existingPayment = findSuccessPayment(order.getId());
+        /*
+         * 不同 requestId 再次支付已支付订单时，
+         * 返回已存在的支付结果，但必须校验资金记录存在。
+         */
+        if (OrderPayStatusEnum.PAID
+                .getCode()
+                .equals(order.getPayStatus())) {
+
+            PaymentRecord existingPayment =
+                    findSuccessPayment(
+                            order.getId()
+                    );
+
             if (existingPayment == null) {
                 throw new BusinessException(
                         ErrorCodeEnum.SYSTEM_ERROR,
                         "订单已支付，但未找到成功支付流水"
                 );
             }
-            return toMockPayVO(order, existingPayment);
+
+            OrderFundRecord existingFund =
+                    getRequiredOrderFundRecord(
+                            order.getId()
+                    );
+
+            validateOrderFundSnapshot(
+                    order,
+                    existingFund
+            );
+
+            if (!Objects.equals(
+                    order.getFundStatus(),
+                    existingFund.getFundStatus())) {
+
+                throw new BusinessException(
+                        ErrorCodeEnum.SYSTEM_ERROR,
+                        "订单主表与资金记录状态不一致"
+                );
+            }
+
+            return toMockPayVO(
+                    order,
+                    existingPayment
+            );
         }
 
-        if (!OrderStatusEnum.WAIT_PAY.getCode().equals(order.getOrderStatus())
-                || !OrderPayStatusEnum.UNPAID.getCode().equals(order.getPayStatus())) {
+        /*
+         * 支付前必须同时满足：
+         * 1. 待支付；
+         * 2. 未支付；
+         * 3. 资金未冻结；
+         * 4. 尚未分配跑腿员。
+         */
+        if (!OrderStatusEnum.WAIT_PAY
+                .getCode()
+                .equals(order.getOrderStatus())
+                || !OrderPayStatusEnum.UNPAID
+                .getCode()
+                .equals(order.getPayStatus())
+                || !OrderFundStatusEnum.UNFROZEN
+                .getCode()
+                .equals(order.getFundStatus())
+                || order.getRunnerId() != null) {
+
             throw new BusinessException(
                     ErrorCodeEnum.PARAM_ERROR,
                     "当前订单状态不允许支付"
             );
         }
 
-        Integer currentVersion = requireOrderVersion(order);
-        LocalDateTime now = LocalDateTime.now();
+        /*
+         * 未支付订单原则上不应存在资金记录。
+         */
+        if (findOrderFundRecord(order.getId())
+                != null) {
 
-        LambdaUpdateWrapper<CampusOrder> updateWrapper = new LambdaUpdateWrapper<>();
-        updateWrapper.eq(CampusOrder::getId, order.getId());
-        updateWrapper.eq(CampusOrder::getUserId, userId);
-        updateWrapper.eq(CampusOrder::getVersion, currentVersion);
-        updateWrapper.eq(CampusOrder::getOrderStatus, OrderStatusEnum.WAIT_PAY.getCode());
-        updateWrapper.eq(CampusOrder::getPayStatus, OrderPayStatusEnum.UNPAID.getCode());
-        updateWrapper.set(CampusOrder::getOrderStatus, OrderStatusEnum.WAIT_ACCEPT.getCode());
-        updateWrapper.set(CampusOrder::getPayStatus, OrderPayStatusEnum.PAID.getCode());
-        updateWrapper.set(CampusOrder::getFundStatus, OrderFundStatusEnum.FROZEN.getCode());
-        updateWrapper.set(CampusOrder::getPayTime, now);
-        updateWrapper.set(CampusOrder::getUpdateTime, now);
-        updateWrapper.set(CampusOrder::getUpdateUser, userId);
-        updateWrapper.setSql("version = version + 1");
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "未支付订单已存在异常资金记录"
+            );
+        }
 
-        int updateRows = campusOrderMapper.update(null, updateWrapper);
+        Integer currentVersion =
+                requireOrderVersion(order);
+
+        LocalDateTime now =
+                LocalDateTime.now();
+
+        LambdaUpdateWrapper<CampusOrder> updateWrapper =
+                new LambdaUpdateWrapper<>();
+
+        updateWrapper.eq(
+                CampusOrder::getId,
+                order.getId()
+        );
+
+        updateWrapper.eq(
+                CampusOrder::getUserId,
+                userId
+        );
+
+        updateWrapper.eq(
+                CampusOrder::getVersion,
+                currentVersion
+        );
+
+        updateWrapper.eq(
+                CampusOrder::getOrderStatus,
+                OrderStatusEnum.WAIT_PAY.getCode()
+        );
+
+        updateWrapper.eq(
+                CampusOrder::getPayStatus,
+                OrderPayStatusEnum.UNPAID.getCode()
+        );
+
+        updateWrapper.eq(
+                CampusOrder::getFundStatus,
+                OrderFundStatusEnum.UNFROZEN.getCode()
+        );
+
+        updateWrapper.isNull(
+                CampusOrder::getRunnerId
+        );
+
+        updateWrapper.set(
+                CampusOrder::getOrderStatus,
+                OrderStatusEnum.WAIT_ACCEPT.getCode()
+        );
+
+        updateWrapper.set(
+                CampusOrder::getPayStatus,
+                OrderPayStatusEnum.PAID.getCode()
+        );
+
+        updateWrapper.set(
+                CampusOrder::getFundStatus,
+                OrderFundStatusEnum.FROZEN.getCode()
+        );
+
+        updateWrapper.set(
+                CampusOrder::getPayTime,
+                now
+        );
+
+        updateWrapper.set(
+                CampusOrder::getUpdateTime,
+                now
+        );
+
+        updateWrapper.set(
+                CampusOrder::getUpdateUser,
+                userId
+        );
+
+        updateWrapper.setSql(
+                "version = version + 1"
+        );
+
+        int updateRows =
+                campusOrderMapper.update(
+                        null,
+                        updateWrapper
+                );
+
         if (updateRows != 1) {
             throw new BusinessException(
                     ErrorCodeEnum.PARAM_ERROR,
@@ -503,36 +866,115 @@ public class AppOrderServiceImpl implements AppOrderService {
             );
         }
 
-        PaymentRecord payment = new PaymentRecord();
-        payment.setSchoolId(order.getSchoolId());
-        payment.setCampusId(order.getCampusId());
-        payment.setPayNo(OrderNoGenerator.payNo());
-        payment.setOutTradeNo(OrderNoGenerator.outTradeNo(order.getOrderNo()));
-        payment.setOrderId(order.getId());
-        payment.setOrderNo(order.getOrderNo());
+        PaymentRecord payment =
+                new PaymentRecord();
+
+        payment.setSchoolId(
+                order.getSchoolId()
+        );
+
+        payment.setCampusId(
+                order.getCampusId()
+        );
+
+        payment.setPayNo(
+                OrderNoGenerator.payNo()
+        );
+
+        payment.setOutTradeNo(
+                OrderNoGenerator.outTradeNo(
+                        order.getOrderNo()
+                )
+        );
+
+        payment.setOrderId(
+                order.getId()
+        );
+
+        payment.setOrderNo(
+                order.getOrderNo()
+        );
+
         payment.setUserId(userId);
-        payment.setPayChannel(PaymentChannelEnum.MOCK.getCode());
-        payment.setPayAmount(order.getOrderAmount());
-        payment.setPayStatus(PaymentStatusEnum.SUCCESS.getCode());
-        payment.setTransactionId("MOCK-" + order.getOrderNo());
+
+        payment.setPayChannel(
+                PaymentChannelEnum.MOCK.getCode()
+        );
+
+        payment.setPayAmount(
+                normalizeMoney(
+                        order.getOrderAmount()
+                )
+        );
+
+        payment.setPayStatus(
+                PaymentStatusEnum.SUCCESS.getCode()
+        );
+
+        payment.setTransactionId(
+                "MOCK-" + order.getOrderNo()
+        );
+
         payment.setRequestId(requestId);
-        payment.setSuccessKey(order.getOrderNo());
+
+        payment.setSuccessKey(
+                order.getOrderNo()
+        );
+
         payment.setNotifyStatus(0);
         payment.setNotifyCount(0);
+
         payment.setPayTime(now);
-        payment.setExpireTime(now.plusMinutes(30));
+
+        /*
+         * 模拟支付已经成功，此字段仅保留业务快照。
+         */
+        payment.setExpireTime(
+                now.plusMinutes(30)
+        );
+
         payment.setCreateTime(now);
         payment.setUpdateTime(now);
+
         payment.setCreateUser(userId);
         payment.setUpdateUser(userId);
+
         payment.setDeleted(0L);
 
-        int payRows = paymentRecordMapper.insert(payment);
-        if (payRows != 1 || payment.getId() == null) {
-            throw new BusinessException(ErrorCodeEnum.SYSTEM_ERROR, "支付流水保存失败");
+        try {
+            int payRows =
+                    paymentRecordMapper.insert(
+                            payment
+                    );
+
+            if (payRows != 1
+                    || payment.getId() == null) {
+
+                throw new BusinessException(
+                        ErrorCodeEnum.SYSTEM_ERROR,
+                        "支付流水保存失败"
+                );
+            }
+        } catch (DuplicateKeyException exception) {
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "订单已支付，请勿重复提交"
+            );
         }
 
-        CampusOrder updatedOrder = getExistingOrder(order.getId());
+        /*
+         * 支付成功后创建订单资金冻结记录。
+         */
+        createFrozenOrderFundRecord(
+                order,
+                userId,
+                now
+        );
+
+        CampusOrder updatedOrder =
+                getExistingOrder(
+                        order.getId()
+                );
 
         saveStatusLog(
                 updatedOrder,
@@ -545,7 +987,82 @@ public class AppOrderServiceImpl implements AppOrderService {
                 null
         );
 
-        return toMockPayVO(updatedOrder, payment);
+        return toMockPayVO(
+                updatedOrder,
+                payment
+        );
+    }
+
+    // =========================================================
+    // 5. 用户取消订单
+    // =========================================================
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public CancelOrderVO cancelOrder(
+            Long orderId,
+            UserCancelOrderDTO cancelDTO) {
+
+        Long userId =
+                getCurrentAppUserId();
+
+        getEnabledAppUser(userId);
+
+        normalizeCancelDTO(cancelDTO);
+
+        CampusOrder order =
+                getExistingOrder(orderId);
+
+        checkOrderOwner(
+                order,
+                userId
+        );
+
+        String requestId =
+                cancelDTO.getRequestId();
+
+        String idempotentKey =
+                APP_CANCEL_KEY_PREFIX
+                        + userId
+                        + ":"
+                        + order.getId()
+                        + ":"
+                        + requestId;
+
+        String requestHash =
+                buildRequestHash(
+                        Map.of(
+                                "operationType",
+                                APP_CANCEL_OPERATION,
+                                "userId",
+                                userId,
+                                "orderId",
+                                order.getId(),
+                                "cancelReasonType",
+                                cancelDTO.getCancelReasonType(),
+                                "cancelReason",
+                                cancelDTO.getCancelReason()
+                        )
+                );
+
+        return idempotentService.execute(
+                idempotentKey,
+                IdempotentBizTypeEnum
+                        .CANCEL_ORDER
+                        .getCode(),
+                order.getId(),
+                order.getOrderNo(),
+                requestHash,
+                null,
+                userId,
+                CancelOrderVO.class,
+                () -> doCancelOrder(
+                        order,
+                        userId,
+                        requestId,
+                        cancelDTO
+                )
+        );
     }
 
     private CancelOrderVO doCancelOrder(
@@ -554,16 +1071,117 @@ public class AppOrderServiceImpl implements AppOrderService {
             String requestId,
             UserCancelOrderDTO cancelDTO) {
 
-        if (OrderStatusEnum.CANCELED.getCode().equals(order.getOrderStatus())) {
+        /*
+         * 不同 requestId 再次取消已取消订单时，
+         * 校验支付、退款和资金记录的一致性。
+         */
+        if (OrderStatusEnum.CANCELED
+                .getCode()
+                .equals(order.getOrderStatus())) {
+
+            RefundRecord existingRefund =
+                    findSuccessRefund(
+                            order.getId()
+                    );
+
+            if (OrderPayStatusEnum.REFUNDED
+                    .getCode()
+                    .equals(order.getPayStatus())) {
+
+                if (existingRefund == null) {
+                    throw new BusinessException(
+                            ErrorCodeEnum.SYSTEM_ERROR,
+                            "订单已退款，但未找到退款流水"
+                    );
+                }
+
+                OrderFundRecord existingFund =
+                        getRequiredOrderFundRecord(
+                                order.getId()
+                        );
+
+                validateOrderFundSnapshot(
+                        order,
+                        existingFund
+                );
+
+                if (!OrderFundStatusEnum.REFUNDED
+                        .getCode()
+                        .equals(existingFund.getFundStatus())
+                        || !OrderFundStatusEnum.REFUNDED
+                        .getCode()
+                        .equals(order.getFundStatus())) {
+
+                    throw new BusinessException(
+                            ErrorCodeEnum.SYSTEM_ERROR,
+                            "订单已退款，但资金记录状态不一致"
+                    );
+                }
+
+                if (!isZeroMoney(
+                        existingFund.getFrozenAmount())) {
+
+                    throw new BusinessException(
+                            ErrorCodeEnum.SYSTEM_ERROR,
+                            "订单已退款，但仍存在冻结金额"
+                    );
+                }
+
+            } else if (OrderPayStatusEnum.PAY_CLOSED
+                    .getCode()
+                    .equals(order.getPayStatus())) {
+
+                if (!OrderFundStatusEnum.CLOSED
+                        .getCode()
+                        .equals(order.getFundStatus())) {
+
+                    throw new BusinessException(
+                            ErrorCodeEnum.SYSTEM_ERROR,
+                            "未支付取消订单的资金状态不一致"
+                    );
+                }
+
+                if (findOrderFundRecord(order.getId())
+                        != null) {
+
+                    throw new BusinessException(
+                            ErrorCodeEnum.SYSTEM_ERROR,
+                            "未支付取消订单存在异常资金记录"
+                    );
+                }
+
+                if (existingRefund != null) {
+                    throw new BusinessException(
+                            ErrorCodeEnum.SYSTEM_ERROR,
+                            "未支付取消订单存在异常退款流水"
+                    );
+                }
+
+            } else {
+                throw new BusinessException(
+                        ErrorCodeEnum.SYSTEM_ERROR,
+                        "已取消订单的支付状态异常"
+                );
+            }
+
             return toCancelOrderVO(
                     order,
-                    findLatestCancelRequest(order.getId()),
-                    findSuccessRefund(order.getId())
+                    findLatestCancelRequest(
+                            order.getId()
+                    ),
+                    existingRefund
             );
         }
 
-        boolean waitPay = OrderStatusEnum.WAIT_PAY.getCode().equals(order.getOrderStatus());
-        boolean waitAccept = OrderStatusEnum.WAIT_ACCEPT.getCode().equals(order.getOrderStatus());
+        boolean waitPay =
+                OrderStatusEnum.WAIT_PAY
+                        .getCode()
+                        .equals(order.getOrderStatus());
+
+        boolean waitAccept =
+                OrderStatusEnum.WAIT_ACCEPT
+                        .getCode()
+                        .equals(order.getOrderStatus());
 
         if (!waitPay && !waitAccept) {
             throw new BusinessException(
@@ -572,25 +1190,110 @@ public class AppOrderServiceImpl implements AppOrderService {
             );
         }
 
-        Integer fromStatus = order.getOrderStatus();
-        Integer currentVersion = requireOrderVersion(order);
-        Integer originalPayStatus = order.getPayStatus();
+        Integer fromStatus =
+                order.getOrderStatus();
+
+        Integer currentVersion =
+                requireOrderVersion(order);
+
+        Integer originalPayStatus =
+                order.getPayStatus();
+
+        Integer originalFundStatus =
+                order.getFundStatus();
 
         Integer newPayStatus;
         Integer newFundStatus;
 
-        if (OrderPayStatusEnum.PAID.getCode().equals(originalPayStatus)) {
-            if (findSuccessPayment(order.getId()) == null) {
+        OrderFundRecord fundRecord = null;
+
+        if (OrderPayStatusEnum.PAID
+                .getCode()
+                .equals(originalPayStatus)) {
+
+            /*
+             * 已支付订单应当处于待接单和资金冻结状态。
+             */
+            if (!waitAccept
+                    || !OrderFundStatusEnum.FROZEN
+                    .getCode()
+                    .equals(originalFundStatus)) {
+
+                throw new BusinessException(
+                        ErrorCodeEnum.SYSTEM_ERROR,
+                        "已支付订单状态异常，无法取消"
+                );
+            }
+
+            if (findSuccessPayment(order.getId())
+                    == null) {
+
                 throw new BusinessException(
                         ErrorCodeEnum.SYSTEM_ERROR,
                         "订单已支付，但未找到成功支付流水"
                 );
             }
-            newPayStatus = OrderPayStatusEnum.REFUNDED.getCode();
-            newFundStatus = OrderFundStatusEnum.REFUNDED.getCode();
-        } else if (OrderPayStatusEnum.UNPAID.getCode().equals(originalPayStatus)) {
-            newPayStatus = OrderPayStatusEnum.PAY_CLOSED.getCode();
-            newFundStatus = OrderFundStatusEnum.CLOSED.getCode();
+
+            fundRecord =
+                    getRequiredOrderFundRecord(
+                            order.getId()
+                    );
+
+            validateOrderFundSnapshot(
+                    order,
+                    fundRecord
+            );
+
+            validateFrozenFundRecord(
+                    order,
+                    fundRecord
+            );
+
+            if (fundRecord.getRunnerId() != null
+                    || order.getRunnerId() != null) {
+
+                throw new BusinessException(
+                        ErrorCodeEnum.PARAM_ERROR,
+                        "订单已被跑腿员接单，不能直接取消"
+                );
+            }
+
+            newPayStatus =
+                    OrderPayStatusEnum.REFUNDED.getCode();
+
+            newFundStatus =
+                    OrderFundStatusEnum.REFUNDED.getCode();
+
+        } else if (OrderPayStatusEnum.UNPAID
+                .getCode()
+                .equals(originalPayStatus)) {
+
+            if (!waitPay
+                    || !OrderFundStatusEnum.UNFROZEN
+                    .getCode()
+                    .equals(originalFundStatus)) {
+
+                throw new BusinessException(
+                        ErrorCodeEnum.SYSTEM_ERROR,
+                        "未支付订单状态异常，无法取消"
+                );
+            }
+
+            if (findOrderFundRecord(order.getId())
+                    != null) {
+
+                throw new BusinessException(
+                        ErrorCodeEnum.SYSTEM_ERROR,
+                        "未支付订单存在异常资金记录"
+                );
+            }
+
+            newPayStatus =
+                    OrderPayStatusEnum.PAY_CLOSED.getCode();
+
+            newFundStatus =
+                    OrderFundStatusEnum.CLOSED.getCode();
+
         } else {
             throw new BusinessException(
                     ErrorCodeEnum.PARAM_ERROR,
@@ -598,24 +1301,94 @@ public class AppOrderServiceImpl implements AppOrderService {
             );
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now =
+                LocalDateTime.now();
 
-        LambdaUpdateWrapper<CampusOrder> updateWrapper = new LambdaUpdateWrapper<>();
-        updateWrapper.eq(CampusOrder::getId, order.getId());
-        updateWrapper.eq(CampusOrder::getUserId, userId);
-        updateWrapper.eq(CampusOrder::getVersion, currentVersion);
-        updateWrapper.eq(CampusOrder::getOrderStatus, fromStatus);
-        updateWrapper.eq(CampusOrder::getPayStatus, originalPayStatus);
-        updateWrapper.set(CampusOrder::getOrderStatus, OrderStatusEnum.CANCELED.getCode());
-        updateWrapper.set(CampusOrder::getPayStatus, newPayStatus);
-        updateWrapper.set(CampusOrder::getFundStatus, newFundStatus);
-        updateWrapper.set(CampusOrder::getCancelTime, now);
-        updateWrapper.set(CampusOrder::getCancelReason, cancelDTO.getCancelReason());
-        updateWrapper.set(CampusOrder::getUpdateTime, now);
-        updateWrapper.set(CampusOrder::getUpdateUser, userId);
-        updateWrapper.setSql("version = version + 1");
+        LambdaUpdateWrapper<CampusOrder> updateWrapper =
+                new LambdaUpdateWrapper<>();
 
-        int updateRows = campusOrderMapper.update(null, updateWrapper);
+        updateWrapper.eq(
+                CampusOrder::getId,
+                order.getId()
+        );
+
+        updateWrapper.eq(
+                CampusOrder::getUserId,
+                userId
+        );
+
+        updateWrapper.eq(
+                CampusOrder::getVersion,
+                currentVersion
+        );
+
+        updateWrapper.eq(
+                CampusOrder::getOrderStatus,
+                fromStatus
+        );
+
+        updateWrapper.eq(
+                CampusOrder::getPayStatus,
+                originalPayStatus
+        );
+
+        updateWrapper.eq(
+                CampusOrder::getFundStatus,
+                originalFundStatus
+        );
+
+        /*
+         * 用户只能在尚未接单时直接取消。
+         */
+        updateWrapper.isNull(
+                CampusOrder::getRunnerId
+        );
+
+        updateWrapper.set(
+                CampusOrder::getOrderStatus,
+                OrderStatusEnum.CANCELED.getCode()
+        );
+
+        updateWrapper.set(
+                CampusOrder::getPayStatus,
+                newPayStatus
+        );
+
+        updateWrapper.set(
+                CampusOrder::getFundStatus,
+                newFundStatus
+        );
+
+        updateWrapper.set(
+                CampusOrder::getCancelTime,
+                now
+        );
+
+        updateWrapper.set(
+                CampusOrder::getCancelReason,
+                cancelDTO.getCancelReason()
+        );
+
+        updateWrapper.set(
+                CampusOrder::getUpdateTime,
+                now
+        );
+
+        updateWrapper.set(
+                CampusOrder::getUpdateUser,
+                userId
+        );
+
+        updateWrapper.setSql(
+                "version = version + 1"
+        );
+
+        int updateRows =
+                campusOrderMapper.update(
+                        null,
+                        updateWrapper
+                );
+
         if (updateRows != 1) {
             throw new BusinessException(
                     ErrorCodeEnum.PARAM_ERROR,
@@ -623,42 +1396,105 @@ public class AppOrderServiceImpl implements AppOrderService {
             );
         }
 
-        OrderCancelRequest cancelRequest = new OrderCancelRequest();
-        cancelRequest.setSchoolId(order.getSchoolId());
-        cancelRequest.setCampusId(order.getCampusId());
-        cancelRequest.setCancelNo(OrderNoGenerator.cancelNo());
-        cancelRequest.setOrderId(order.getId());
-        cancelRequest.setOrderNo(order.getOrderNo());
-        cancelRequest.setRequesterType(OrderOperatorTypeEnum.USER.getCode());
+        OrderCancelRequest cancelRequest =
+                new OrderCancelRequest();
+
+        cancelRequest.setSchoolId(
+                order.getSchoolId()
+        );
+
+        cancelRequest.setCampusId(
+                order.getCampusId()
+        );
+
+        cancelRequest.setCancelNo(
+                OrderNoGenerator.cancelNo()
+        );
+
+        cancelRequest.setOrderId(
+                order.getId()
+        );
+
+        cancelRequest.setOrderNo(
+                order.getOrderNo()
+        );
+
+        cancelRequest.setRequesterType(
+                OrderOperatorTypeEnum.USER.getCode()
+        );
+
         cancelRequest.setRequesterId(userId);
-        cancelRequest.setCancelReasonType(cancelDTO.getCancelReasonType());
-        cancelRequest.setCancelReason(cancelDTO.getCancelReason());
-        cancelRequest.setCancelStatus(CancelRequestStatusEnum.AGREED.getCode());
+
+        cancelRequest.setCancelReasonType(
+                cancelDTO.getCancelReasonType()
+        );
+
+        cancelRequest.setCancelReason(
+                cancelDTO.getCancelReason()
+        );
+
+        cancelRequest.setCancelStatus(
+                CancelRequestStatusEnum.AGREED.getCode()
+        );
+
         cancelRequest.setHandleUser(null);
         cancelRequest.setHandleTime(now);
-        cancelRequest.setHandleResult("用户取消订单，系统自动同意");
+
+        cancelRequest.setHandleResult(
+                "用户取消订单，系统自动同意"
+        );
+
         cancelRequest.setCreateTime(now);
         cancelRequest.setUpdateTime(now);
+
         cancelRequest.setCreateUser(userId);
         cancelRequest.setUpdateUser(userId);
+
         cancelRequest.setDeleted(0L);
 
-        int cancelRows = orderCancelRequestMapper.insert(cancelRequest);
-        if (cancelRows != 1 || cancelRequest.getId() == null) {
-            throw new BusinessException(ErrorCodeEnum.SYSTEM_ERROR, "取消申请保存失败");
-        }
+        int cancelRows =
+                orderCancelRequestMapper.insert(
+                        cancelRequest
+                );
 
-        RefundRecord refundRecord = null;
-        if (OrderPayStatusEnum.PAID.getCode().equals(originalPayStatus)) {
-            refundRecord = createMockRefund(
-                    order,
-                    userId,
-                    requestId,
-                    cancelDTO.getCancelReason()
+        if (cancelRows != 1
+                || cancelRequest.getId() == null) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "取消申请保存失败"
             );
         }
 
-        CampusOrder updatedOrder = getExistingOrder(order.getId());
+        RefundRecord refundRecord = null;
+
+        if (OrderPayStatusEnum.PAID
+                .getCode()
+                .equals(originalPayStatus)) {
+
+            refundRecord =
+                    createMockRefund(
+                            order,
+                            userId,
+                            requestId,
+                            cancelDTO.getCancelReason()
+                    );
+
+            /*
+             * 退款流水创建成功后，
+             * 将独立订单资金记录改为已退款。
+             */
+            refundOrderFundRecord(
+                    fundRecord,
+                    userId,
+                    now
+            );
+        }
+
+        CampusOrder updatedOrder =
+                getExistingOrder(
+                        order.getId()
+                );
 
         saveStatusLog(
                 updatedOrder,
@@ -671,7 +1507,99 @@ public class AppOrderServiceImpl implements AppOrderService {
                 cancelDTO.getCancelReason()
         );
 
-        return toCancelOrderVO(updatedOrder, cancelRequest, refundRecord);
+        return toCancelOrderVO(
+                updatedOrder,
+                cancelRequest,
+                refundRecord
+        );
+    }
+
+    // =========================================================
+    // 6. 用户确认完成
+    // =========================================================
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ConfirmOrderVO confirmOrder(
+            Long orderId,
+            UserConfirmOrderDTO confirmDTO) {
+
+        Long userId =
+                getCurrentAppUserId();
+
+        getEnabledAppUser(userId);
+
+        String requestId =
+                trimToNull(
+                        confirmDTO.getRequestId()
+                );
+
+        validateRequestId(requestId);
+
+        String confirmRemark =
+                trimToNull(
+                        confirmDTO.getConfirmRemark()
+                );
+
+        CampusOrder order =
+                getExistingOrder(orderId);
+
+        checkOrderOwner(
+                order,
+                userId
+        );
+
+        String idempotentKey =
+                APP_CONFIRM_KEY_PREFIX
+                        + userId
+                        + ":"
+                        + order.getId()
+                        + ":"
+                        + requestId;
+
+        Map<String, Object> requestParams =
+                new TreeMap<>();
+
+        requestParams.put(
+                "operationType",
+                APP_CONFIRM_OPERATION
+        );
+
+        requestParams.put(
+                "userId",
+                userId
+        );
+
+        requestParams.put(
+                "orderId",
+                order.getId()
+        );
+
+        requestParams.put(
+                "confirmRemark",
+                confirmRemark
+        );
+
+        String requestHash =
+                buildRequestHash(requestParams);
+
+        return idempotentService.execute(
+                idempotentKey,
+                IdempotentBizTypeEnum
+                        .CONFIRM_COMPLETE
+                        .getCode(),
+                order.getId(),
+                order.getOrderNo(),
+                requestHash,
+                null,
+                userId,
+                ConfirmOrderVO.class,
+                () -> doConfirmOrder(
+                        order,
+                        userId,
+                        confirmRemark
+                )
+        );
     }
 
     private ConfirmOrderVO doConfirmOrder(
@@ -679,13 +1607,79 @@ public class AppOrderServiceImpl implements AppOrderService {
             Long userId,
             String confirmRemark) {
 
-        if (OrderStatusEnum.COMPLETED.getCode().equals(order.getOrderStatus())) {
-            SettlementResult existing = findExistingSettlement(order);
-            boolean walletFlowExists = existing.getWalletFlowId() != null;
-            boolean platformIncomeExists = existing.getPlatformIncomeId() != null;
+        /*
+         * 不同 requestId 再次确认已完成订单时，
+         * 校验订单资金、钱包流水和平台收入完整性。
+         */
+        if (OrderStatusEnum.COMPLETED
+                .getCode()
+                .equals(order.getOrderStatus())) {
 
-            if (walletFlowExists && platformIncomeExists) {
-                return toConfirmOrderVO(order, existing);
+            if (!OrderFundStatusEnum.SETTLED
+                    .getCode()
+                    .equals(order.getFundStatus())) {
+
+                throw new BusinessException(
+                        ErrorCodeEnum.SYSTEM_ERROR,
+                        "订单已完成，但订单主表资金状态未结算"
+                );
+            }
+
+            OrderFundRecord existingFund =
+                    getRequiredOrderFundRecord(
+                            order.getId()
+                    );
+
+            validateOrderFundSnapshot(
+                    order,
+                    existingFund
+            );
+
+            if (!OrderFundStatusEnum.SETTLED
+                    .getCode()
+                    .equals(existingFund.getFundStatus())) {
+
+                throw new BusinessException(
+                        ErrorCodeEnum.SYSTEM_ERROR,
+                        "订单已完成，但订单资金尚未结算"
+                );
+            }
+
+            if (!Objects.equals(
+                    existingFund.getRunnerId(),
+                    order.getRunnerId())) {
+
+                throw new BusinessException(
+                        ErrorCodeEnum.SYSTEM_ERROR,
+                        "订单已完成，但资金记录跑腿员信息不一致"
+                );
+            }
+
+            if (!isZeroMoney(
+                    existingFund.getFrozenAmount())) {
+
+                throw new BusinessException(
+                        ErrorCodeEnum.SYSTEM_ERROR,
+                        "订单已完成，但仍存在冻结金额"
+                );
+            }
+
+            SettlementResult existing =
+                    findExistingSettlement(order);
+
+            boolean walletFlowExists =
+                    existing.getWalletFlowId() != null;
+
+            boolean platformIncomeExists =
+                    existing.getPlatformIncomeId() != null;
+
+            if (walletFlowExists
+                    && platformIncomeExists) {
+
+                return toConfirmOrderVO(
+                        order,
+                        existing
+                );
             }
 
             throw new BusinessException(
@@ -701,37 +1695,140 @@ public class AppOrderServiceImpl implements AppOrderService {
             );
         }
 
-        if (!OrderPayStatusEnum.PAID.getCode().equals(order.getPayStatus())) {
+        if (!OrderPayStatusEnum.PAID
+                .getCode()
+                .equals(order.getPayStatus())) {
+
             throw new BusinessException(
                     ErrorCodeEnum.PARAM_ERROR,
                     "订单未支付，不能确认完成"
             );
         }
 
-        if (!OrderStatusEnum.WAIT_CONFIRM.getCode().equals(order.getOrderStatus())) {
+        if (!OrderFundStatusEnum.FROZEN
+                .getCode()
+                .equals(order.getFundStatus())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "订单资金未冻结，不能确认完成"
+            );
+        }
+
+        if (!OrderStatusEnum.WAIT_CONFIRM
+                .getCode()
+                .equals(order.getOrderStatus())) {
+
             throw new BusinessException(
                     ErrorCodeEnum.PARAM_ERROR,
                     "只有待确认订单可以确认完成"
             );
         }
 
-        Integer currentVersion = requireOrderVersion(order);
-        LocalDateTime now = LocalDateTime.now();
+        OrderFundRecord fundRecord =
+                getRequiredOrderFundRecord(
+                        order.getId()
+                );
 
-        LambdaUpdateWrapper<CampusOrder> updateWrapper = new LambdaUpdateWrapper<>();
-        updateWrapper.eq(CampusOrder::getId, order.getId());
-        updateWrapper.eq(CampusOrder::getUserId, userId);
-        updateWrapper.eq(CampusOrder::getVersion, currentVersion);
-        updateWrapper.eq(CampusOrder::getOrderStatus, OrderStatusEnum.WAIT_CONFIRM.getCode());
-        updateWrapper.eq(CampusOrder::getPayStatus, OrderPayStatusEnum.PAID.getCode());
-        updateWrapper.set(CampusOrder::getOrderStatus, OrderStatusEnum.COMPLETED.getCode());
-        updateWrapper.set(CampusOrder::getFundStatus, OrderFundStatusEnum.SETTLED.getCode());
-        updateWrapper.set(CampusOrder::getCompleteTime, now);
-        updateWrapper.set(CampusOrder::getUpdateTime, now);
-        updateWrapper.set(CampusOrder::getUpdateUser, userId);
-        updateWrapper.setSql("version = version + 1");
+        validateOrderFundSnapshot(
+                order,
+                fundRecord
+        );
 
-        int updateRows = campusOrderMapper.update(null, updateWrapper);
+        validateFrozenFundRecord(
+                order,
+                fundRecord
+        );
+
+        if (!Objects.equals(
+                fundRecord.getRunnerId(),
+                order.getRunnerId())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "订单资金记录中的跑腿员信息不一致"
+            );
+        }
+
+        Integer currentVersion =
+                requireOrderVersion(order);
+
+        LocalDateTime now =
+                LocalDateTime.now();
+
+        LambdaUpdateWrapper<CampusOrder> updateWrapper =
+                new LambdaUpdateWrapper<>();
+
+        updateWrapper.eq(
+                CampusOrder::getId,
+                order.getId()
+        );
+
+        updateWrapper.eq(
+                CampusOrder::getUserId,
+                userId
+        );
+
+        updateWrapper.eq(
+                CampusOrder::getVersion,
+                currentVersion
+        );
+
+        updateWrapper.eq(
+                CampusOrder::getOrderStatus,
+                OrderStatusEnum.WAIT_CONFIRM.getCode()
+        );
+
+        updateWrapper.eq(
+                CampusOrder::getPayStatus,
+                OrderPayStatusEnum.PAID.getCode()
+        );
+
+        updateWrapper.eq(
+                CampusOrder::getFundStatus,
+                OrderFundStatusEnum.FROZEN.getCode()
+        );
+
+        updateWrapper.eq(
+                CampusOrder::getRunnerId,
+                order.getRunnerId()
+        );
+
+        updateWrapper.set(
+                CampusOrder::getOrderStatus,
+                OrderStatusEnum.COMPLETED.getCode()
+        );
+
+        updateWrapper.set(
+                CampusOrder::getFundStatus,
+                OrderFundStatusEnum.SETTLED.getCode()
+        );
+
+        updateWrapper.set(
+                CampusOrder::getCompleteTime,
+                now
+        );
+
+        updateWrapper.set(
+                CampusOrder::getUpdateTime,
+                now
+        );
+
+        updateWrapper.set(
+                CampusOrder::getUpdateUser,
+                userId
+        );
+
+        updateWrapper.setSql(
+                "version = version + 1"
+        );
+
+        int updateRows =
+                campusOrderMapper.update(
+                        null,
+                        updateWrapper
+                );
+
         if (updateRows != 1) {
             throw new BusinessException(
                     ErrorCodeEnum.PARAM_ERROR,
@@ -739,9 +1836,33 @@ public class AppOrderServiceImpl implements AppOrderService {
             );
         }
 
-        CampusOrder updatedOrder = getExistingOrder(order.getId());
-        SettlementResult settlementResult = settleOrder(updatedOrder, userId);
-        updateRunnerCompletedStats(updatedOrder.getRunnerId());
+        CampusOrder updatedOrder =
+                getExistingOrder(
+                        order.getId()
+                );
+
+        /*
+         * 订单资金先从冻结改为结算。
+         */
+        settleOrderFundRecord(
+                fundRecord,
+                updatedOrder,
+                userId,
+                now
+        );
+
+        /*
+         * 再给跑腿员钱包和平台收入记账。
+         */
+        SettlementResult settlementResult =
+                settleOrder(
+                        updatedOrder,
+                        userId
+                );
+
+        updateRunnerCompletedStats(
+                updatedOrder.getRunnerId()
+        );
 
         saveStatusLog(
                 updatedOrder,
@@ -754,241 +1875,679 @@ public class AppOrderServiceImpl implements AppOrderService {
                 confirmRemark
         );
 
-        return toConfirmOrderVO(updatedOrder, settlementResult);
+        return toConfirmOrderVO(
+                updatedOrder,
+                settlementResult
+        );
+    }
+
+    // =========================================================
+    // 7. 查询订单状态日志
+    // =========================================================
+
+    @Override
+    public List<OrderStatusLogVO> listStatusLogs(
+            Long orderId) {
+
+        Long userId =
+                getCurrentAppUserId();
+
+        getEnabledAppUser(userId);
+
+        CampusOrder order =
+                getExistingOrder(orderId);
+
+        checkAppCanViewOrder(
+                order,
+                userId
+        );
+
+        return listStatusLogsInternal(
+                order.getId()
+        );
+    }
+
+    // =========================================================
+    // 订单资金记录
+    // =========================================================
+
+    private OrderFundRecord findOrderFundRecord(
+            Long orderId) {
+
+        LambdaQueryWrapper<OrderFundRecord> wrapper =
+                new LambdaQueryWrapper<>();
+
+        wrapper.eq(
+                OrderFundRecord::getOrderId,
+                orderId
+        );
+
+        wrapper.last("LIMIT 1");
+
+        return orderFundRecordMapper.selectOne(
+                wrapper
+        );
+    }
+
+    private OrderFundRecord getRequiredOrderFundRecord(
+            Long orderId) {
+
+        OrderFundRecord fundRecord =
+                findOrderFundRecord(orderId);
+
+        if (fundRecord == null) {
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "订单资金记录不存在"
+            );
+        }
+
+        return fundRecord;
+    }
+
+    private Integer requireFundVersion(
+            OrderFundRecord fundRecord) {
+
+        if (fundRecord.getVersion() == null) {
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "订单资金记录版本号不能为空"
+            );
+        }
+
+        return fundRecord.getVersion();
     }
 
     /**
-     * 查询订单状态日志。
+     * 支付成功后创建冻结资金记录。
      */
-    @Override
-    public List<OrderStatusLogVO> listStatusLogs(Long orderId) {
-        Long userId = getCurrentAppUserId();
-        getEnabledAppUser(userId);
+    private OrderFundRecord createFrozenOrderFundRecord(
+            CampusOrder order,
+            Long operatorId,
+            LocalDateTime freezeTime) {
 
-        CampusOrder order = getExistingOrder(orderId);
-        checkAppCanViewOrder(order, userId);
+        OrderFundRecord existing =
+                findOrderFundRecord(
+                        order.getId()
+                );
 
-        return listStatusLogsInternal(order.getId());
+        if (existing != null) {
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "订单资金记录已存在，无法重复冻结资金"
+            );
+        }
+
+        BigDecimal orderAmount =
+                normalizeMoney(
+                        order.getOrderAmount()
+                );
+
+        BigDecimal runnerIncomeAmount =
+                normalizeMoney(
+                        order.getRunnerIncomeAmount()
+                );
+
+        BigDecimal platformCommissionAmount =
+                normalizeMoney(
+                        order.getPlatformCommissionAmount()
+                );
+
+        BigDecimal commissionRate =
+                order.getCommissionRateSnapshot();
+
+        validateFundAmounts(
+                orderAmount,
+                runnerIncomeAmount,
+                platformCommissionAmount,
+                commissionRate
+        );
+
+        OrderFundRecord fundRecord =
+                new OrderFundRecord();
+
+        fundRecord.setSchoolId(
+                order.getSchoolId()
+        );
+
+        fundRecord.setCampusId(
+                order.getCampusId()
+        );
+
+        fundRecord.setOrderId(
+                order.getId()
+        );
+
+        fundRecord.setOrderNo(
+                order.getOrderNo()
+        );
+
+        fundRecord.setUserId(
+                order.getUserId()
+        );
+
+        /*
+         * 支付时还没有跑腿员接单。
+         */
+        fundRecord.setRunnerId(
+                order.getRunnerId()
+        );
+
+        fundRecord.setOrderAmount(
+                orderAmount
+        );
+
+        fundRecord.setFrozenAmount(
+                orderAmount
+        );
+
+        fundRecord.setRunnerIncomeAmount(
+                runnerIncomeAmount
+        );
+
+        fundRecord.setPlatformCommissionAmount(
+                platformCommissionAmount
+        );
+
+        fundRecord.setCommissionRateSnapshot(
+                commissionRate
+        );
+
+        fundRecord.setFundStatus(
+                OrderFundStatusEnum.FROZEN.getCode()
+        );
+
+        fundRecord.setFreezeTime(
+                freezeTime
+        );
+
+        fundRecord.setSettleTime(null);
+        fundRecord.setRefundTime(null);
+        fundRecord.setCloseTime(null);
+
+        fundRecord.setVersion(0);
+
+        fundRecord.setCreateTime(
+                freezeTime
+        );
+
+        fundRecord.setUpdateTime(
+                freezeTime
+        );
+
+        fundRecord.setCreateUser(
+                operatorId
+        );
+
+        fundRecord.setUpdateUser(
+                operatorId
+        );
+
+        fundRecord.setDeleted(0L);
+
+        try {
+            int rows =
+                    orderFundRecordMapper.insert(
+                            fundRecord
+                    );
+
+            if (rows != 1
+                    || fundRecord.getId() == null) {
+
+                throw new BusinessException(
+                        ErrorCodeEnum.SYSTEM_ERROR,
+                        "订单资金记录保存失败"
+                );
+            }
+        } catch (DuplicateKeyException exception) {
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "订单资金记录已存在，请勿重复支付"
+            );
+        }
+
+        return fundRecord;
     }
 
-    private void normalizePageQuery(AppOrderPageQueryDTO queryDTO) {
-        if (queryDTO.getPageNo() == null || queryDTO.getPageNo() < 1) {
-            queryDTO.setPageNo(1L);
+    /**
+     * 已支付订单取消时：
+     * 冻结资金改为已退款。
+     */
+    private void refundOrderFundRecord(
+            OrderFundRecord fundRecord,
+            Long operatorId,
+            LocalDateTime refundTime) {
+
+        if (fundRecord == null) {
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "订单资金记录不存在"
+            );
         }
 
-        if (queryDTO.getPageSize() == null || queryDTO.getPageSize() < 1) {
-            queryDTO.setPageSize(10L);
+        if (!OrderFundStatusEnum.FROZEN
+                .getCode()
+                .equals(fundRecord.getFundStatus())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "订单资金不是冻结状态，无法退款"
+            );
         }
 
-        if (queryDTO.getPageSize() > 100) {
-            queryDTO.setPageSize(100L);
-        }
-    }
+        Integer currentVersion =
+                requireFundVersion(fundRecord);
 
-    private void normalizeCreateDTO(OrderCreateDTO createDTO) {
-        createDTO.setRequestId(trimToNull(createDTO.getRequestId()));
-        createDTO.setPickupAddressDetail(trimToNull(createDTO.getPickupAddressDetail()));
-        createDTO.setPickupCode(trimToNull(createDTO.getPickupCode()));
-        createDTO.setDeliveryAddressDetail(trimToNull(createDTO.getDeliveryAddressDetail()));
-        createDTO.setContactName(trimToNull(createDTO.getContactName()));
-        createDTO.setContactPhone(trimToNull(createDTO.getContactPhone()));
-        createDTO.setItemDescription(trimToNull(createDTO.getItemDescription()));
-        createDTO.setOrderRemark(trimToNull(createDTO.getOrderRemark()));
-    }
+        LambdaUpdateWrapper<OrderFundRecord> wrapper =
+                new LambdaUpdateWrapper<>();
 
-    private void validateCreateDTO(OrderCreateDTO createDTO) {
-        validateRequestId(createDTO.getRequestId());
+        wrapper.eq(
+                OrderFundRecord::getId,
+                fundRecord.getId()
+        );
 
-        if (createDTO.getExpectDeliveryTime() != null
-                && createDTO.getExpectDeliveryTime().isBefore(LocalDateTime.now())) {
-            throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "期望送达时间不能早于当前时间");
-        }
-    }
+        wrapper.eq(
+                OrderFundRecord::getOrderId,
+                fundRecord.getOrderId()
+        );
 
-    private void normalizeCancelDTO(UserCancelOrderDTO cancelDTO) {
-        String requestId = trimToNull(cancelDTO.getRequestId());
-        cancelDTO.setRequestId(requestId);
-        validateRequestId(requestId);
+        wrapper.eq(
+                OrderFundRecord::getVersion,
+                currentVersion
+        );
 
-        if (!CancelReasonTypeEnum.isValid(cancelDTO.getCancelReasonType())) {
-            throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "取消原因类型不合法");
-        }
+        wrapper.eq(
+                OrderFundRecord::getFundStatus,
+                OrderFundStatusEnum.FROZEN.getCode()
+        );
 
-        cancelDTO.setCancelReason(trimToNull(cancelDTO.getCancelReason()));
-        if (!StringUtils.hasText(cancelDTO.getCancelReason())) {
-            throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "取消原因不能为空");
-        }
-    }
+        wrapper.set(
+                OrderFundRecord::getFundStatus,
+                OrderFundStatusEnum.REFUNDED.getCode()
+        );
 
-    private void validateRequestId(String requestId) {
-        if (!StringUtils.hasText(requestId)) {
-            throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "requestId 不能为空");
-        }
+        wrapper.set(
+                OrderFundRecord::getFrozenAmount,
+                zeroMoney()
+        );
 
-        if (requestId.length() > 64) {
-            throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "requestId 长度不能超过64位");
-        }
-    }
+        wrapper.set(
+                OrderFundRecord::getRefundTime,
+                refundTime
+        );
 
-    private Category getEnabledCategory(Long categoryId, Long schoolId, Long campusId) {
-        if (categoryId == null || categoryId <= 0) {
-            throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "分类ID不合法");
-        }
+        wrapper.set(
+                OrderFundRecord::getUpdateTime,
+                refundTime
+        );
 
-        Category category = categoryMapper.selectById(categoryId);
+        wrapper.set(
+                OrderFundRecord::getUpdateUser,
+                operatorId
+        );
 
-        if (category == null || isDeleted(category.getDeleted())) {
-            throw new BusinessException(ErrorCodeEnum.DATA_NOT_FOUND, "分类不存在");
-        }
+        wrapper.setSql(
+                "version = version + 1"
+        );
 
-        if (!Integer.valueOf(STATUS_ENABLED).equals(category.getCategoryStatus())) {
-            throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "分类已禁用");
-        }
+        int rows =
+                orderFundRecordMapper.update(
+                        null,
+                        wrapper
+                );
 
-        if (!sameSchoolCampus(category.getSchoolId(), category.getCampusId(), schoolId, campusId)) {
-            throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "分类不属于当前校区");
-        }
-
-        return category;
-    }
-
-    private CampusLocationDict getEnabledLocation(Long locationId, Long schoolId, Long campusId, String errorMessage) {
-        if (locationId == null || locationId <= 0) {
-            throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "地点ID不合法");
-        }
-
-        CampusLocationDict location = campusLocationDictMapper.selectById(locationId);
-
-        if (location == null || isDeleted(location.getDeleted())) {
-            throw new BusinessException(ErrorCodeEnum.DATA_NOT_FOUND, errorMessage);
-        }
-
-        if (!Integer.valueOf(STATUS_ENABLED).equals(location.getLocationStatus())) {
-            throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, errorMessage);
-        }
-
-        if (!sameSchoolCampus(location.getSchoolId(), location.getCampusId(), schoolId, campusId)) {
-            throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "地点不属于当前校区");
-        }
-
-        return location;
-    }
-
-    private void validateOrderAmount(BigDecimal orderAmount, Category category) {
-        if (orderAmount == null || orderAmount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "订单金额必须大于0");
-        }
-
-        if (category.getMinFee() != null && orderAmount.compareTo(category.getMinFee()) < 0) {
-            throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "订单金额不能低于分类最低跑腿费");
-        }
-
-        if (category.getMaxFee() != null && orderAmount.compareTo(category.getMaxFee()) > 0) {
-            throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "订单金额不能高于分类最高跑腿费");
+        if (rows != 1) {
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "订单资金状态已发生变化，无法退款"
+            );
         }
     }
 
-    private BigDecimal calculatePlatformCommission(BigDecimal orderAmount, BigDecimal commissionRate) {
-        return orderAmount.multiply(commissionRate).setScale(2, RoundingMode.HALF_UP);
+    /**
+     * 用户确认完成时：
+     * 冻结资金改为已结算。
+     */
+    private void settleOrderFundRecord(
+            OrderFundRecord fundRecord,
+            CampusOrder order,
+            Long operatorId,
+            LocalDateTime settleTime) {
+
+        validateOrderFundSnapshot(
+                order,
+                fundRecord
+        );
+
+        validateFrozenFundRecord(
+                order,
+                fundRecord
+        );
+
+        if (!Objects.equals(
+                fundRecord.getRunnerId(),
+                order.getRunnerId())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "订单资金记录中的跑腿员信息不一致"
+            );
+        }
+
+        Integer currentVersion =
+                requireFundVersion(fundRecord);
+
+        LambdaUpdateWrapper<OrderFundRecord> wrapper =
+                new LambdaUpdateWrapper<>();
+
+        wrapper.eq(
+                OrderFundRecord::getId,
+                fundRecord.getId()
+        );
+
+        wrapper.eq(
+                OrderFundRecord::getOrderId,
+                order.getId()
+        );
+
+        wrapper.eq(
+                OrderFundRecord::getRunnerId,
+                order.getRunnerId()
+        );
+
+        wrapper.eq(
+                OrderFundRecord::getVersion,
+                currentVersion
+        );
+
+        wrapper.eq(
+                OrderFundRecord::getFundStatus,
+                OrderFundStatusEnum.FROZEN.getCode()
+        );
+
+        wrapper.set(
+                OrderFundRecord::getFundStatus,
+                OrderFundStatusEnum.SETTLED.getCode()
+        );
+
+        wrapper.set(
+                OrderFundRecord::getFrozenAmount,
+                zeroMoney()
+        );
+
+        wrapper.set(
+                OrderFundRecord::getSettleTime,
+                settleTime
+        );
+
+        wrapper.set(
+                OrderFundRecord::getUpdateTime,
+                settleTime
+        );
+
+        wrapper.set(
+                OrderFundRecord::getUpdateUser,
+                operatorId
+        );
+
+        wrapper.setSql(
+                "version = version + 1"
+        );
+
+        int rows =
+                orderFundRecordMapper.update(
+                        null,
+                        wrapper
+                );
+
+        if (rows != 1) {
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "订单资金状态已发生变化，无法结算"
+            );
+        }
     }
 
-    private CampusOrder findOrderByUserRequest(Long userId, String requestId) {
-        LambdaQueryWrapper<CampusOrder> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(CampusOrder::getUserId, userId);
-        wrapper.eq(CampusOrder::getRequestId, requestId);
+    private void validateOrderFundSnapshot(
+            CampusOrder order,
+            OrderFundRecord fundRecord) {
+
+        if (order == null || fundRecord == null) {
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "订单或资金记录不能为空"
+            );
+        }
+
+        if (!Objects.equals(
+                fundRecord.getOrderId(),
+                order.getId())
+                || !Objects.equals(
+                fundRecord.getOrderNo(),
+                order.getOrderNo())
+                || !Objects.equals(
+                fundRecord.getUserId(),
+                order.getUserId())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "订单资金记录关联信息不一致"
+            );
+        }
+
+        if (!moneyEquals(
+                fundRecord.getOrderAmount(),
+                order.getOrderAmount())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "订单资金记录金额不一致"
+            );
+        }
+
+        if (!moneyEquals(
+                fundRecord.getRunnerIncomeAmount(),
+                order.getRunnerIncomeAmount())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "跑腿员收入金额快照不一致"
+            );
+        }
+
+        if (!moneyEquals(
+                fundRecord.getPlatformCommissionAmount(),
+                order.getPlatformCommissionAmount())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "平台佣金金额快照不一致"
+            );
+        }
+
+        if (fundRecord.getCommissionRateSnapshot() == null
+                || order.getCommissionRateSnapshot() == null
+                || fundRecord.getCommissionRateSnapshot()
+                .compareTo(
+                        order.getCommissionRateSnapshot()
+                ) != 0) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "平台佣金比例快照不一致"
+            );
+        }
+    }
+
+    private void validateFrozenFundRecord(
+            CampusOrder order,
+            OrderFundRecord fundRecord) {
+
+        if (!OrderFundStatusEnum.FROZEN
+                .getCode()
+                .equals(fundRecord.getFundStatus())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "订单资金不是冻结状态"
+            );
+        }
+
+        if (!moneyEquals(
+                fundRecord.getFrozenAmount(),
+                order.getOrderAmount())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "订单冻结金额与订单金额不一致"
+            );
+        }
+    }
+
+    private void validateFundAmounts(
+            BigDecimal orderAmount,
+            BigDecimal runnerIncomeAmount,
+            BigDecimal platformCommissionAmount,
+            BigDecimal commissionRate) {
+
+        if (orderAmount == null
+                || orderAmount.compareTo(
+                BigDecimal.ZERO) <= 0) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "订单支付金额不合法"
+            );
+        }
+
+        if (runnerIncomeAmount == null
+                || runnerIncomeAmount.compareTo(
+                BigDecimal.ZERO) < 0) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "跑腿员收入金额不合法"
+            );
+        }
+
+        if (platformCommissionAmount == null
+                || platformCommissionAmount.compareTo(
+                BigDecimal.ZERO) < 0) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "平台佣金金额不合法"
+            );
+        }
+
+        if (commissionRate == null
+                || commissionRate.compareTo(
+                BigDecimal.ZERO) < 0
+                || commissionRate.compareTo(
+                BigDecimal.ONE) > 0) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "平台佣金比例不合法"
+            );
+        }
+
+        BigDecimal calculatedTotal =
+                runnerIncomeAmount
+                        .add(platformCommissionAmount)
+                        .setScale(
+                                2,
+                                RoundingMode.HALF_UP
+                        );
+
+        if (calculatedTotal.compareTo(
+                orderAmount) != 0) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "订单资金拆分金额不一致"
+            );
+        }
+    }
+
+    // =========================================================
+    // 支付与退款
+    // =========================================================
+
+    private PaymentRecord findSuccessPayment(
+            Long orderId) {
+
+        LambdaQueryWrapper<PaymentRecord> wrapper =
+                new LambdaQueryWrapper<>();
+
+        wrapper.eq(
+                PaymentRecord::getOrderId,
+                orderId
+        );
+
+        wrapper.eq(
+                PaymentRecord::getPayStatus,
+                PaymentStatusEnum.SUCCESS.getCode()
+        );
+
+        wrapper.orderByDesc(
+                PaymentRecord::getId
+        );
+
         wrapper.last("LIMIT 1");
-        return campusOrderMapper.selectOne(wrapper);
+
+        return paymentRecordMapper.selectOne(
+                wrapper
+        );
     }
 
-    private CampusOrder getExistingOrder(Long orderId) {
-        if (orderId == null || orderId <= 0) {
-            throw new BusinessException(ErrorCodeEnum.PARAM_ERROR, "订单ID不合法");
-        }
+    private RefundRecord findSuccessRefund(
+            Long orderId) {
 
-        CampusOrder order = campusOrderMapper.selectById(orderId);
+        LambdaQueryWrapper<RefundRecord> wrapper =
+                new LambdaQueryWrapper<>();
 
-        if (order == null || isDeleted(order.getDeleted())) {
-            throw new BusinessException(ErrorCodeEnum.DATA_NOT_FOUND, "订单不存在");
-        }
+        wrapper.eq(
+                RefundRecord::getOrderId,
+                orderId
+        );
 
-        return order;
-    }
+        wrapper.eq(
+                RefundRecord::getRefundStatus,
+                RefundStatusEnum.SUCCESS.getCode()
+        );
 
-    private void checkOrderOwner(CampusOrder order, Long userId) {
-        if (!userId.equals(order.getUserId())) {
-            throw new BusinessException(ErrorCodeEnum.FORBIDDEN, "无权限操作该订单");
-        }
-    }
+        wrapper.orderByDesc(
+                RefundRecord::getId
+        );
 
-    private void checkAppCanViewOrder(CampusOrder order, Long userId) {
-        boolean isOwner = userId.equals(order.getUserId());
-        boolean isRunner = order.getRunnerId() != null && userId.equals(order.getRunnerId());
-
-        if (!isOwner && !isRunner) {
-            throw new BusinessException(ErrorCodeEnum.FORBIDDEN, "无权限查看该订单");
-        }
-    }
-
-    private Long getCurrentAppUserId() {
-        Object loginId = StpKit.APP.getLoginId();
-
-        if (loginId == null) {
-            throw new BusinessException(ErrorCodeEnum.UNAUTHORIZED, "未登录或登录已失效");
-        }
-
-        return Long.valueOf(loginId.toString());
-    }
-
-    private SysUser getEnabledAppUser(Long userId) {
-        SysUser user = sysUserMapper.selectById(userId);
-
-        if (user == null || isDeleted(user.getDeleted())) {
-            throw new BusinessException(ErrorCodeEnum.APP_USER_NOT_FOUND, "用户不存在");
-        }
-
-        if (!UserStatusEnum.ENABLED.getCode().equals(user.getUserStatus())) {
-            throw new BusinessException(ErrorCodeEnum.APP_USER_DISABLED, "用户已被禁用");
-        }
-
-        return user;
-    }
-
-    private PaymentRecord findSuccessPayment(Long orderId) {
-        LambdaQueryWrapper<PaymentRecord> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(PaymentRecord::getOrderId, orderId);
-        wrapper.eq(PaymentRecord::getPayStatus, PaymentStatusEnum.SUCCESS.getCode());
-        wrapper.orderByDesc(PaymentRecord::getId);
         wrapper.last("LIMIT 1");
-        return paymentRecordMapper.selectOne(wrapper);
+
+        return refundRecordMapper.selectOne(
+                wrapper
+        );
     }
 
-    private RefundRecord findSuccessRefund(Long orderId) {
-        LambdaQueryWrapper<RefundRecord> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(RefundRecord::getOrderId, orderId);
-        wrapper.eq(RefundRecord::getRefundStatus, RefundStatusEnum.SUCCESS.getCode());
-        wrapper.orderByDesc(RefundRecord::getId);
-        wrapper.last("LIMIT 1");
-        return refundRecordMapper.selectOne(wrapper);
-    }
+    private RefundRecord createMockRefund(
+            CampusOrder order,
+            Long userId,
+            String requestId,
+            String refundReason) {
 
-    private OrderCancelRequest findLatestCancelRequest(Long orderId) {
-        LambdaQueryWrapper<OrderCancelRequest> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(OrderCancelRequest::getOrderId, orderId);
-        wrapper.orderByDesc(OrderCancelRequest::getId);
-        wrapper.last("LIMIT 1");
-        return orderCancelRequestMapper.selectOne(wrapper);
-    }
+        RefundRecord existingRefund =
+                findSuccessRefund(
+                        order.getId()
+                );
 
-    private RefundRecord createMockRefund(CampusOrder order,
-                                          Long userId,
-                                          String requestId,
-                                          String refundReason) {
-        RefundRecord existingRefund = findSuccessRefund(order.getId());
         if (existingRefund != null) {
             return existingRefund;
         }
 
-        PaymentRecord payment = findSuccessPayment(order.getId());
+        PaymentRecord payment =
+                findSuccessPayment(
+                        order.getId()
+                );
+
         if (payment == null) {
             throw new BusinessException(
                     ErrorCodeEnum.DATA_NOT_FOUND,
@@ -996,61 +2555,164 @@ public class AppOrderServiceImpl implements AppOrderService {
             );
         }
 
-        if (order.getOrderAmount() == null
-                || order.getOrderAmount().compareTo(BigDecimal.ZERO) <= 0) {
+        BigDecimal refundAmount =
+                normalizeMoney(
+                        order.getOrderAmount()
+                );
+
+        if (refundAmount == null
+                || refundAmount.compareTo(
+                BigDecimal.ZERO) <= 0) {
+
             throw new BusinessException(
                     ErrorCodeEnum.PARAM_ERROR,
                     "订单退款金额不合法"
             );
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now =
+                LocalDateTime.now();
 
-        RefundRecord refund = new RefundRecord();
-        refund.setSchoolId(order.getSchoolId());
-        refund.setCampusId(order.getCampusId());
-        refund.setRefundNo(OrderNoGenerator.refundNo());
-        refund.setOutRefundNo(OrderNoGenerator.outRefundNo(order.getOrderNo()));
-        refund.setOrderId(order.getId());
-        refund.setOrderNo(order.getOrderNo());
-        refund.setPaymentId(payment.getId());
-        refund.setPayNo(payment.getPayNo());
+        RefundRecord refund =
+                new RefundRecord();
+
+        refund.setSchoolId(
+                order.getSchoolId()
+        );
+
+        refund.setCampusId(
+                order.getCampusId()
+        );
+
+        refund.setRefundNo(
+                OrderNoGenerator.refundNo()
+        );
+
+        refund.setOutRefundNo(
+                OrderNoGenerator.outRefundNo(
+                        order.getOrderNo()
+                )
+        );
+
+        refund.setOrderId(
+                order.getId()
+        );
+
+        refund.setOrderNo(
+                order.getOrderNo()
+        );
+
+        refund.setPaymentId(
+                payment.getId()
+        );
+
+        refund.setPayNo(
+                payment.getPayNo()
+        );
+
         refund.setUserId(userId);
-        refund.setRefundChannel(RefundChannelEnum.MOCK.getCode());
-        refund.setRefundAmount(order.getOrderAmount());
-        refund.setRefundStatus(RefundStatusEnum.SUCCESS.getCode());
-        refund.setRefundReason(refundReason);
-        refund.setRequestId(requestId);
-        refund.setSuccessKey(order.getOrderNo());
-        refund.setTransactionRefundId("MOCK-REFUND-" + order.getOrderNo());
+
+        refund.setRefundChannel(
+                RefundChannelEnum.MOCK.getCode()
+        );
+
+        refund.setRefundAmount(
+                refundAmount
+        );
+
+        refund.setRefundStatus(
+                RefundStatusEnum.SUCCESS.getCode()
+        );
+
+        refund.setRefundReason(
+                refundReason
+        );
+
+        refund.setRequestId(
+                requestId
+        );
+
+        refund.setSuccessKey(
+                order.getOrderNo()
+        );
+
+        refund.setTransactionRefundId(
+                "MOCK-REFUND-"
+                        + order.getOrderNo()
+        );
+
         refund.setNotifyStatus(0);
         refund.setNotifyCount(0);
+
         refund.setRefundTime(now);
+
         refund.setCreateTime(now);
         refund.setUpdateTime(now);
+
         refund.setCreateUser(userId);
         refund.setUpdateUser(userId);
+
         refund.setDeleted(0L);
 
-        int rows = refundRecordMapper.insert(refund);
-        if (rows != 1 || refund.getId() == null) {
-            throw new BusinessException(ErrorCodeEnum.SYSTEM_ERROR, "退款流水保存失败");
+        try {
+            int rows =
+                    refundRecordMapper.insert(
+                            refund
+                    );
+
+            if (rows != 1
+                    || refund.getId() == null) {
+
+                throw new BusinessException(
+                        ErrorCodeEnum.SYSTEM_ERROR,
+                        "退款流水保存失败"
+                );
+            }
+        } catch (DuplicateKeyException exception) {
+            RefundRecord concurrentRefund =
+                    findSuccessRefund(
+                            order.getId()
+                    );
+
+            if (concurrentRefund != null) {
+                return concurrentRefund;
+            }
+
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "退款流水并发创建失败"
+            );
         }
 
         return refund;
     }
 
-    private SettlementResult settleOrder(CampusOrder order, Long operatorId) {
-        SettlementResult existing = findExistingSettlement(order);
+    // =========================================================
+    // 订单结算
+    // =========================================================
 
-        boolean walletFlowExists = existing.getWalletFlowId() != null;
-        boolean platformIncomeExists = existing.getPlatformIncomeId() != null;
+    private SettlementResult settleOrder(
+            CampusOrder order,
+            Long operatorId) {
 
-        if (walletFlowExists && platformIncomeExists) {
+        SettlementResult existing =
+                findExistingSettlement(order);
+
+        boolean walletFlowExists =
+                existing.getWalletFlowId() != null;
+
+        boolean platformIncomeExists =
+                existing.getPlatformIncomeId() != null;
+
+        if (walletFlowExists
+                && platformIncomeExists) {
+
             return existing;
         }
 
-        if (walletFlowExists || platformIncomeExists) {
+        if (walletFlowExists
+                || platformIncomeExists) {
+
             throw new BusinessException(
                     ErrorCodeEnum.SYSTEM_ERROR,
                     "订单结算数据不完整，请人工检查"
@@ -1064,41 +2726,122 @@ public class AppOrderServiceImpl implements AppOrderService {
             );
         }
 
-        WalletAccount wallet = getOrCreateWallet(
-                order.getRunnerId(),
-                order.getSchoolId(),
-                order.getCampusId(),
-                operatorId
+        BigDecimal runnerIncome =
+                normalizeMoney(
+                        order.getRunnerIncomeAmount()
+                );
+
+        BigDecimal platformIncome =
+                normalizeMoney(
+                        order.getPlatformCommissionAmount()
+                );
+
+        BigDecimal orderAmount =
+                normalizeMoney(
+                        order.getOrderAmount()
+                );
+
+        validateFundAmounts(
+                orderAmount,
+                runnerIncome,
+                platformIncome,
+                order.getCommissionRateSnapshot()
         );
 
-        BigDecimal runnerIncome = safeMoney(order.getRunnerIncomeAmount());
-        BigDecimal platformIncome = safeMoney(order.getPlatformCommissionAmount());
+        WalletAccount wallet =
+                getOrCreateWallet(
+                        order.getRunnerId(),
+                        order.getSchoolId(),
+                        order.getCampusId(),
+                        operatorId
+                );
 
-        if (runnerIncome.compareTo(BigDecimal.ZERO) < 0
-                || platformIncome.compareTo(BigDecimal.ZERO) < 0) {
+        BigDecimal availableBefore =
+                safeMoney(
+                        wallet.getAvailableBalance()
+                );
+
+        BigDecimal frozenBefore =
+                safeMoney(
+                        wallet.getFrozenBalance()
+                );
+
+        BigDecimal availableAfter =
+                availableBefore
+                        .add(runnerIncome)
+                        .setScale(
+                                2,
+                                RoundingMode.HALF_UP
+                        );
+
+        BigDecimal totalIncomeAfter =
+                safeMoney(
+                        wallet.getTotalIncome()
+                )
+                        .add(runnerIncome)
+                        .setScale(
+                                2,
+                                RoundingMode.HALF_UP
+                        );
+
+        if (wallet.getVersion() == null) {
             throw new BusinessException(
                     ErrorCodeEnum.SYSTEM_ERROR,
-                    "订单结算金额不合法"
+                    "跑腿员钱包版本号不能为空"
             );
         }
 
-        BigDecimal availableBefore = safeMoney(wallet.getAvailableBalance());
-        BigDecimal frozenBefore = safeMoney(wallet.getFrozenBalance());
-        BigDecimal availableAfter = availableBefore.add(runnerIncome)
-                .setScale(2, RoundingMode.HALF_UP);
-        BigDecimal totalIncomeAfter = safeMoney(wallet.getTotalIncome())
-                .add(runnerIncome)
-                .setScale(2, RoundingMode.HALF_UP);
+        LocalDateTime now =
+                LocalDateTime.now();
 
-        LambdaUpdateWrapper<WalletAccount> walletUpdateWrapper = new LambdaUpdateWrapper<>();
-        walletUpdateWrapper.eq(WalletAccount::getId, wallet.getId());
-        walletUpdateWrapper.eq(WalletAccount::getVersion, wallet.getVersion());
-        walletUpdateWrapper.set(WalletAccount::getAvailableBalance, availableAfter);
-        walletUpdateWrapper.set(WalletAccount::getTotalIncome, totalIncomeAfter);
-        walletUpdateWrapper.set(WalletAccount::getUpdateUser, operatorId);
-        walletUpdateWrapper.setSql("version = version + 1");
+        LambdaUpdateWrapper<WalletAccount> walletUpdateWrapper =
+                new LambdaUpdateWrapper<>();
 
-        int walletRows = walletAccountMapper.update(null, walletUpdateWrapper);
+        walletUpdateWrapper.eq(
+                WalletAccount::getId,
+                wallet.getId()
+        );
+
+        walletUpdateWrapper.eq(
+                WalletAccount::getVersion,
+                wallet.getVersion()
+        );
+
+        walletUpdateWrapper.eq(
+                WalletAccount::getUserId,
+                order.getRunnerId()
+        );
+
+        walletUpdateWrapper.set(
+                WalletAccount::getAvailableBalance,
+                availableAfter
+        );
+
+        walletUpdateWrapper.set(
+                WalletAccount::getTotalIncome,
+                totalIncomeAfter
+        );
+
+        walletUpdateWrapper.set(
+                WalletAccount::getUpdateTime,
+                now
+        );
+
+        walletUpdateWrapper.set(
+                WalletAccount::getUpdateUser,
+                operatorId
+        );
+
+        walletUpdateWrapper.setSql(
+                "version = version + 1"
+        );
+
+        int walletRows =
+                walletAccountMapper.update(
+                        null,
+                        walletUpdateWrapper
+                );
+
         if (walletRows != 1) {
             throw new BusinessException(
                     ErrorCodeEnum.PARAM_ERROR,
@@ -1106,85 +2849,286 @@ public class AppOrderServiceImpl implements AppOrderService {
             );
         }
 
-        WalletFlow walletFlow = new WalletFlow();
-        walletFlow.setSchoolId(order.getSchoolId());
-        walletFlow.setCampusId(order.getCampusId());
-        walletFlow.setFlowNo(OrderNoGenerator.walletFlowNo());
-        walletFlow.setWalletId(wallet.getId());
-        walletFlow.setUserId(order.getRunnerId());
-        walletFlow.setRelatedOrderId(order.getId());
-        walletFlow.setRelatedOrderNo(order.getOrderNo());
-        walletFlow.setBizNo(order.getOrderNo());
-        walletFlow.setIdempotentKey("ORDER_SETTLE:" + order.getOrderNo());
-        walletFlow.setFlowType(WalletFlowTypeEnum.ORDER_INCOME.getCode());
-        walletFlow.setDirection(WalletFlowDirectionEnum.INCOME.getCode());
-        walletFlow.setAmount(runnerIncome);
-        walletFlow.setAvailableBefore(availableBefore);
-        walletFlow.setAvailableAfter(availableAfter);
-        walletFlow.setFrozenBefore(frozenBefore);
-        walletFlow.setFrozenAfter(frozenBefore);
-        walletFlow.setFlowStatus(WalletFlowStatusEnum.SUCCESS.getCode());
-        walletFlow.setRemark("订单完成，跑腿员收入入账");
-        walletFlow.setCreateUser(operatorId);
-        walletFlow.setUpdateUser(operatorId);
+        WalletFlow walletFlow =
+                new WalletFlow();
+
+        walletFlow.setSchoolId(
+                order.getSchoolId()
+        );
+
+        walletFlow.setCampusId(
+                order.getCampusId()
+        );
+
+        walletFlow.setFlowNo(
+                OrderNoGenerator.walletFlowNo()
+        );
+
+        walletFlow.setWalletId(
+                wallet.getId()
+        );
+
+        walletFlow.setUserId(
+                order.getRunnerId()
+        );
+
+        walletFlow.setRelatedOrderId(
+                order.getId()
+        );
+
+        walletFlow.setRelatedOrderNo(
+                order.getOrderNo()
+        );
+
+        walletFlow.setBizNo(
+                order.getOrderNo()
+        );
+
+        walletFlow.setIdempotentKey(
+                "ORDER_SETTLE:"
+                        + order.getOrderNo()
+        );
+
+        walletFlow.setFlowType(
+                WalletFlowTypeEnum.ORDER_INCOME.getCode()
+        );
+
+        walletFlow.setDirection(
+                WalletFlowDirectionEnum.INCOME.getCode()
+        );
+
+        walletFlow.setAmount(
+                runnerIncome
+        );
+
+        walletFlow.setAvailableBefore(
+                availableBefore
+        );
+
+        walletFlow.setAvailableAfter(
+                availableAfter
+        );
+
+        walletFlow.setFrozenBefore(
+                frozenBefore
+        );
+
+        walletFlow.setFrozenAfter(
+                frozenBefore
+        );
+
+        walletFlow.setFlowStatus(
+                WalletFlowStatusEnum.SUCCESS.getCode()
+        );
+
+        walletFlow.setRemark(
+                "订单完成，跑腿员收入入账"
+        );
+
+        walletFlow.setCreateTime(now);
+        walletFlow.setUpdateTime(now);
+
+        walletFlow.setCreateUser(
+                operatorId
+        );
+
+        walletFlow.setUpdateUser(
+                operatorId
+        );
+
         walletFlow.setDeleted(0L);
 
-        int flowRows = walletFlowMapper.insert(walletFlow);
-        if (flowRows != 1 || walletFlow.getId() == null) {
-            throw new BusinessException(ErrorCodeEnum.SYSTEM_ERROR, "钱包流水保存失败");
+        try {
+            int flowRows =
+                    walletFlowMapper.insert(
+                            walletFlow
+                    );
+
+            if (flowRows != 1
+                    || walletFlow.getId() == null) {
+
+                throw new BusinessException(
+                        ErrorCodeEnum.SYSTEM_ERROR,
+                        "钱包流水保存失败"
+                );
+            }
+        } catch (DuplicateKeyException exception) {
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "订单钱包流水已存在，请检查结算状态"
+            );
         }
 
-        PlatformIncomeRecord incomeRecord = new PlatformIncomeRecord();
-        incomeRecord.setSchoolId(order.getSchoolId());
-        incomeRecord.setCampusId(order.getCampusId());
-        incomeRecord.setIncomeNo(OrderNoGenerator.platformIncomeNo());
-        incomeRecord.setOrderId(order.getId());
-        incomeRecord.setOrderNo(order.getOrderNo());
-        incomeRecord.setUserId(order.getUserId());
-        incomeRecord.setRunnerId(order.getRunnerId());
-        incomeRecord.setOrderAmount(order.getOrderAmount());
-        incomeRecord.setCommissionRate(order.getCommissionRateSnapshot());
-        incomeRecord.setIncomeAmount(platformIncome);
-        incomeRecord.setIncomeStatus(PlatformIncomeStatusEnum.RECORDED.getCode());
-        incomeRecord.setIncomeTime(LocalDateTime.now());
-        incomeRecord.setRemark("订单完成，平台抽成入账");
-        incomeRecord.setCreateUser(operatorId);
-        incomeRecord.setUpdateUser(operatorId);
+        PlatformIncomeRecord incomeRecord =
+                new PlatformIncomeRecord();
+
+        incomeRecord.setSchoolId(
+                order.getSchoolId()
+        );
+
+        incomeRecord.setCampusId(
+                order.getCampusId()
+        );
+
+        incomeRecord.setIncomeNo(
+                OrderNoGenerator.platformIncomeNo()
+        );
+
+        incomeRecord.setOrderId(
+                order.getId()
+        );
+
+        incomeRecord.setOrderNo(
+                order.getOrderNo()
+        );
+
+        incomeRecord.setUserId(
+                order.getUserId()
+        );
+
+        incomeRecord.setRunnerId(
+                order.getRunnerId()
+        );
+
+        incomeRecord.setOrderAmount(
+                orderAmount
+        );
+
+        incomeRecord.setCommissionRate(
+                order.getCommissionRateSnapshot()
+        );
+
+        incomeRecord.setIncomeAmount(
+                platformIncome
+        );
+
+        incomeRecord.setIncomeStatus(
+                PlatformIncomeStatusEnum.RECORDED.getCode()
+        );
+
+        incomeRecord.setIncomeTime(now);
+
+        incomeRecord.setRemark(
+                "订单完成，平台抽成入账"
+        );
+
+        incomeRecord.setCreateTime(now);
+        incomeRecord.setUpdateTime(now);
+
+        incomeRecord.setCreateUser(
+                operatorId
+        );
+
+        incomeRecord.setUpdateUser(
+                operatorId
+        );
+
         incomeRecord.setDeleted(0L);
 
-        int incomeRows = platformIncomeRecordMapper.insert(incomeRecord);
-        if (incomeRows != 1 || incomeRecord.getId() == null) {
-            throw new BusinessException(ErrorCodeEnum.SYSTEM_ERROR, "平台收入记录保存失败");
+        try {
+            int incomeRows =
+                    platformIncomeRecordMapper.insert(
+                            incomeRecord
+                    );
+
+            if (incomeRows != 1
+                    || incomeRecord.getId() == null) {
+
+                throw new BusinessException(
+                        ErrorCodeEnum.SYSTEM_ERROR,
+                        "平台收入记录保存失败"
+                );
+            }
+        } catch (DuplicateKeyException exception) {
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "订单平台收入记录已存在，请检查结算状态"
+            );
         }
 
-        SettlementResult result = new SettlementResult();
-        result.setWalletFlowId(walletFlow.getId());
-        result.setPlatformIncomeId(incomeRecord.getId());
+        SettlementResult result =
+                new SettlementResult();
+
+        result.setWalletFlowId(
+                walletFlow.getId()
+        );
+
+        result.setPlatformIncomeId(
+                incomeRecord.getId()
+        );
+
         return result;
     }
 
-    private SettlementResult findExistingSettlement(CampusOrder order) {
-        SettlementResult result = new SettlementResult();
+    private SettlementResult findExistingSettlement(
+            CampusOrder order) {
 
-        LambdaQueryWrapper<WalletFlow> walletFlowWrapper = new LambdaQueryWrapper<>();
-        walletFlowWrapper.eq(WalletFlow::getRelatedOrderId, order.getId());
-        walletFlowWrapper.eq(WalletFlow::getFlowType, WalletFlowTypeEnum.ORDER_INCOME.getCode());
-        walletFlowWrapper.orderByDesc(WalletFlow::getId);
+        SettlementResult result =
+                new SettlementResult();
+
+        LambdaQueryWrapper<WalletFlow> walletFlowWrapper =
+                new LambdaQueryWrapper<>();
+
+        walletFlowWrapper.eq(
+                WalletFlow::getRelatedOrderId,
+                order.getId()
+        );
+
+        walletFlowWrapper.eq(
+                WalletFlow::getFlowType,
+                WalletFlowTypeEnum.ORDER_INCOME.getCode()
+        );
+
+        walletFlowWrapper.eq(
+                WalletFlow::getFlowStatus,
+                WalletFlowStatusEnum.SUCCESS.getCode()
+        );
+
+        walletFlowWrapper.orderByDesc(
+                WalletFlow::getId
+        );
+
         walletFlowWrapper.last("LIMIT 1");
 
-        WalletFlow walletFlow = walletFlowMapper.selectOne(walletFlowWrapper);
+        WalletFlow walletFlow =
+                walletFlowMapper.selectOne(
+                        walletFlowWrapper
+                );
+
         if (walletFlow != null) {
-            result.setWalletFlowId(walletFlow.getId());
+            result.setWalletFlowId(
+                    walletFlow.getId()
+            );
         }
 
-        LambdaQueryWrapper<PlatformIncomeRecord> incomeWrapper = new LambdaQueryWrapper<>();
-        incomeWrapper.eq(PlatformIncomeRecord::getOrderId, order.getId());
-        incomeWrapper.orderByDesc(PlatformIncomeRecord::getId);
+        LambdaQueryWrapper<PlatformIncomeRecord> incomeWrapper =
+                new LambdaQueryWrapper<>();
+
+        incomeWrapper.eq(
+                PlatformIncomeRecord::getOrderId,
+                order.getId()
+        );
+
+        incomeWrapper.eq(
+                PlatformIncomeRecord::getIncomeStatus,
+                PlatformIncomeStatusEnum.RECORDED.getCode()
+        );
+
+        incomeWrapper.orderByDesc(
+                PlatformIncomeRecord::getId
+        );
+
         incomeWrapper.last("LIMIT 1");
 
-        PlatformIncomeRecord incomeRecord = platformIncomeRecordMapper.selectOne(incomeWrapper);
+        PlatformIncomeRecord incomeRecord =
+                platformIncomeRecordMapper.selectOne(
+                        incomeWrapper
+                );
+
         if (incomeRecord != null) {
-            result.setPlatformIncomeId(incomeRecord.getId());
+            result.setPlatformIncomeId(
+                    incomeRecord.getId()
+            );
         }
 
         return result;
@@ -1196,48 +3140,108 @@ public class AppOrderServiceImpl implements AppOrderService {
             Long campusId,
             Long operatorId) {
 
-        WalletAccount wallet = walletAccountMapper.selectByUserId(runnerId);
+        WalletAccount wallet =
+                walletAccountMapper.selectByUserId(
+                        runnerId
+                );
+
         if (wallet != null) {
             return wallet;
         }
 
-        WalletAccount newWallet = new WalletAccount();
-        newWallet.setSchoolId(schoolId);
-        newWallet.setCampusId(campusId);
-        newWallet.setAccountNo(OrderNoGenerator.walletNo());
-        newWallet.setUserId(runnerId);
-        newWallet.setAvailableBalance(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
-        newWallet.setFrozenBalance(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
-        newWallet.setTotalIncome(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
-        newWallet.setTotalWithdraw(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+        LocalDateTime now =
+                LocalDateTime.now();
+
+        WalletAccount newWallet =
+                new WalletAccount();
+
+        newWallet.setSchoolId(
+                schoolId
+        );
+
+        newWallet.setCampusId(
+                campusId
+        );
+
+        newWallet.setAccountNo(
+                OrderNoGenerator.walletNo()
+        );
+
+        newWallet.setUserId(
+                runnerId
+        );
+
+        newWallet.setAvailableBalance(
+                zeroMoney()
+        );
+
+        newWallet.setFrozenBalance(
+                zeroMoney()
+        );
+
+        newWallet.setTotalIncome(
+                zeroMoney()
+        );
+
+        newWallet.setTotalWithdraw(
+                zeroMoney()
+        );
+
         newWallet.setAccountStatus(1);
         newWallet.setVersion(0);
-        newWallet.setCreateUser(operatorId);
-        newWallet.setUpdateUser(operatorId);
+
+        newWallet.setCreateTime(now);
+        newWallet.setUpdateTime(now);
+
+        newWallet.setCreateUser(
+                operatorId
+        );
+
+        newWallet.setUpdateUser(
+                operatorId
+        );
+
         newWallet.setDeleted(0L);
 
         try {
-            int rows = walletAccountMapper.insert(newWallet);
-            if (rows != 1 || newWallet.getId() == null) {
+            int rows =
+                    walletAccountMapper.insert(
+                            newWallet
+                    );
+
+            if (rows != 1
+                    || newWallet.getId() == null) {
+
                 throw new BusinessException(
                         ErrorCodeEnum.SYSTEM_ERROR,
                         "创建跑腿员钱包失败"
                 );
             }
+
             return newWallet;
-        } catch (DuplicateKeyException duplicateKeyException) {
-            WalletAccount concurrentWallet = walletAccountMapper.selectByUserId(runnerId);
+
+        } catch (DuplicateKeyException exception) {
+
+            WalletAccount concurrentWallet =
+                    walletAccountMapper
+                            .selectByUserId(
+                                    runnerId
+                            );
+
             if (concurrentWallet == null) {
                 throw new BusinessException(
                         ErrorCodeEnum.SYSTEM_ERROR,
                         "跑腿员钱包并发创建失败，请重试"
                 );
             }
+
             return concurrentWallet;
         }
     }
 
-    private void updateRunnerCompletedStats(Long runnerId) {
+    private void updateRunnerCompletedStats(
+            Long runnerId) {
+
         if (runnerId == null) {
             throw new BusinessException(
                     ErrorCodeEnum.PARAM_ERROR,
@@ -1245,11 +3249,29 @@ public class AppOrderServiceImpl implements AppOrderService {
             );
         }
 
-        LambdaUpdateWrapper<RunnerProfile> wrapper = new LambdaUpdateWrapper<>();
-        wrapper.eq(RunnerProfile::getUserId, runnerId);
-        wrapper.setSql("completed_orders = completed_orders + 1");
+        LambdaUpdateWrapper<RunnerProfile> wrapper =
+                new LambdaUpdateWrapper<>();
 
-        int rows = runnerProfileMapper.update(null, wrapper);
+        wrapper.eq(
+                RunnerProfile::getUserId,
+                runnerId
+        );
+
+        wrapper.setSql(
+                "completed_orders = completed_orders + 1"
+        );
+
+        wrapper.set(
+                RunnerProfile::getUpdateTime,
+                LocalDateTime.now()
+        );
+
+        int rows =
+                runnerProfileMapper.update(
+                        null,
+                        wrapper
+                );
+
         if (rows != 1) {
             throw new BusinessException(
                     ErrorCodeEnum.SYSTEM_ERROR,
@@ -1258,65 +3280,645 @@ public class AppOrderServiceImpl implements AppOrderService {
         }
     }
 
-    private void saveStatusLog(CampusOrder order,
-                               Integer fromStatus,
-                               Integer toStatus,
-                               Integer eventType,
-                               Integer operatorType,
-                               Long operatorId,
-                               String operationDesc,
-                               String reason) {
-        OrderStatusLog log = new OrderStatusLog();
-        log.setSchoolId(order.getSchoolId());
-        log.setCampusId(order.getCampusId());
-        log.setOrderId(order.getId());
-        log.setOrderNo(order.getOrderNo());
-        log.setFromStatus(fromStatus);
-        log.setToStatus(toStatus);
-        log.setEventType(eventType);
-        log.setOperatorType(operatorType);
-        log.setOperatorId(operatorId == null ? 0L : operatorId);
-        log.setOperationDesc(operationDesc);
-        log.setReason(reason);
-        log.setCreateUser(operatorId == null ? 0L : operatorId);
-        log.setUpdateUser(operatorId == null ? 0L : operatorId);
+    // =========================================================
+    // 取消申请、状态日志
+    // =========================================================
+
+    private OrderCancelRequest findLatestCancelRequest(
+            Long orderId) {
+
+        LambdaQueryWrapper<OrderCancelRequest> wrapper =
+                new LambdaQueryWrapper<>();
+
+        wrapper.eq(
+                OrderCancelRequest::getOrderId,
+                orderId
+        );
+
+        wrapper.orderByDesc(
+                OrderCancelRequest::getId
+        );
+
+        wrapper.last("LIMIT 1");
+
+        return orderCancelRequestMapper.selectOne(
+                wrapper
+        );
+    }
+
+    private void saveStatusLog(
+            CampusOrder order,
+            Integer fromStatus,
+            Integer toStatus,
+            Integer eventType,
+            Integer operatorType,
+            Long operatorId,
+            String operationDesc,
+            String reason) {
+
+        OrderStatusLog log =
+                new OrderStatusLog();
+
+        log.setSchoolId(
+                order.getSchoolId()
+        );
+
+        log.setCampusId(
+                order.getCampusId()
+        );
+
+        log.setOrderId(
+                order.getId()
+        );
+
+        log.setOrderNo(
+                order.getOrderNo()
+        );
+
+        log.setFromStatus(
+                fromStatus
+        );
+
+        log.setToStatus(
+                toStatus
+        );
+
+        log.setEventType(
+                eventType
+        );
+
+        log.setOperatorType(
+                operatorType
+        );
+
+        log.setOperatorId(
+                operatorId == null
+                        ? 0L
+                        : operatorId
+        );
+
+        log.setOperationDesc(
+                operationDesc
+        );
+
+        log.setReason(
+                reason
+        );
+
+        log.setCreateTime(
+                LocalDateTime.now()
+        );
+
+        log.setUpdateTime(
+                LocalDateTime.now()
+        );
+
+        log.setCreateUser(
+                operatorId == null
+                        ? 0L
+                        : operatorId
+        );
+
+        log.setUpdateUser(
+                operatorId == null
+                        ? 0L
+                        : operatorId
+        );
+
         log.setDeleted(0L);
 
-        int rows = orderStatusLogMapper.insert(log);
+        int rows =
+                orderStatusLogMapper.insert(
+                        log
+                );
+
         if (rows != 1) {
-            throw new BusinessException(ErrorCodeEnum.SYSTEM_ERROR, "订单状态日志保存失败");
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "订单状态日志保存失败"
+            );
         }
     }
 
-    private List<OrderStatusLogVO> listStatusLogsInternal(Long orderId) {
-        LambdaQueryWrapper<OrderStatusLog> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(OrderStatusLog::getOrderId, orderId);
-        wrapper.orderByAsc(OrderStatusLog::getCreateTime);
-        wrapper.orderByAsc(OrderStatusLog::getId);
+    private List<OrderStatusLogVO> listStatusLogsInternal(
+            Long orderId) {
 
-        return orderStatusLogMapper.selectList(wrapper)
+        LambdaQueryWrapper<OrderStatusLog> wrapper =
+                new LambdaQueryWrapper<>();
+
+        wrapper.eq(
+                OrderStatusLog::getOrderId,
+                orderId
+        );
+
+        wrapper.orderByAsc(
+                OrderStatusLog::getCreateTime
+        );
+
+        wrapper.orderByAsc(
+                OrderStatusLog::getId
+        );
+
+        return orderStatusLogMapper
+                .selectList(wrapper)
                 .stream()
                 .map(this::toOrderStatusLogVO)
                 .toList();
     }
 
-    private OrderCreateVO toOrderCreateVO(CampusOrder order) {
+    // =========================================================
+    // 参数规范化与业务校验
+    // =========================================================
+
+    private void normalizePageQuery(
+            AppOrderPageQueryDTO queryDTO) {
+
+        if (queryDTO.getPageNo() == null
+                || queryDTO.getPageNo() < 1) {
+
+            queryDTO.setPageNo(1L);
+        }
+
+        if (queryDTO.getPageSize() == null
+                || queryDTO.getPageSize() < 1) {
+
+            queryDTO.setPageSize(10L);
+        }
+
+        if (queryDTO.getPageSize() > 100) {
+            queryDTO.setPageSize(100L);
+        }
+    }
+
+    private void normalizeCreateDTO(
+            OrderCreateDTO createDTO) {
+
+        createDTO.setRequestId(
+                trimToNull(
+                        createDTO.getRequestId()
+                )
+        );
+
+        createDTO.setPickupAddressDetail(
+                trimToNull(
+                        createDTO.getPickupAddressDetail()
+                )
+        );
+
+        createDTO.setPickupCode(
+                trimToNull(
+                        createDTO.getPickupCode()
+                )
+        );
+
+        createDTO.setDeliveryAddressDetail(
+                trimToNull(
+                        createDTO.getDeliveryAddressDetail()
+                )
+        );
+
+        createDTO.setContactName(
+                trimToNull(
+                        createDTO.getContactName()
+                )
+        );
+
+        createDTO.setContactPhone(
+                trimToNull(
+                        createDTO.getContactPhone()
+                )
+        );
+
+        createDTO.setItemDescription(
+                trimToNull(
+                        createDTO.getItemDescription()
+                )
+        );
+
+        createDTO.setOrderRemark(
+                trimToNull(
+                        createDTO.getOrderRemark()
+                )
+        );
+    }
+
+    private void validateCreateDTO(
+            OrderCreateDTO createDTO) {
+
+        validateRequestId(
+                createDTO.getRequestId()
+        );
+
+        if (createDTO.getExpectDeliveryTime() != null
+                && createDTO.getExpectDeliveryTime()
+                .isBefore(
+                        LocalDateTime.now()
+                )) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "期望送达时间不能早于当前时间"
+            );
+        }
+    }
+
+    private void normalizeCancelDTO(
+            UserCancelOrderDTO cancelDTO) {
+
+        String requestId =
+                trimToNull(
+                        cancelDTO.getRequestId()
+                );
+
+        cancelDTO.setRequestId(
+                requestId
+        );
+
+        validateRequestId(
+                requestId
+        );
+
+        if (!CancelReasonTypeEnum.isValid(
+                cancelDTO.getCancelReasonType())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "取消原因类型不合法"
+            );
+        }
+
+        cancelDTO.setCancelReason(
+                trimToNull(
+                        cancelDTO.getCancelReason()
+                )
+        );
+
+        if (!StringUtils.hasText(
+                cancelDTO.getCancelReason())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "取消原因不能为空"
+            );
+        }
+    }
+
+    private void validateRequestId(
+            String requestId) {
+
+        if (!StringUtils.hasText(requestId)) {
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "requestId不能为空"
+            );
+        }
+
+        if (requestId.length() < 8
+                || requestId.length() > 64) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "requestId长度必须在8至64位之间"
+            );
+        }
+    }
+
+    private Category getEnabledCategory(
+            Long categoryId,
+            Long schoolId,
+            Long campusId) {
+
+        if (categoryId == null
+                || categoryId <= 0) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "分类ID不合法"
+            );
+        }
+
+        Category category =
+                categoryMapper.selectById(
+                        categoryId
+                );
+
+        if (category == null
+                || isDeleted(
+                category.getDeleted())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.DATA_NOT_FOUND,
+                    "分类不存在"
+            );
+        }
+
+        if (!Integer.valueOf(
+                STATUS_ENABLED
+        ).equals(
+                category.getCategoryStatus()
+        )) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "分类已禁用"
+            );
+        }
+
+        if (!sameSchoolCampus(
+                category.getSchoolId(),
+                category.getCampusId(),
+                schoolId,
+                campusId)) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "分类不属于当前校区"
+            );
+        }
+
+        return category;
+    }
+
+    private CampusLocationDict getEnabledLocation(
+            Long locationId,
+            Long schoolId,
+            Long campusId,
+            String errorMessage) {
+
+        if (locationId == null
+                || locationId <= 0) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "地点ID不合法"
+            );
+        }
+
+        CampusLocationDict location =
+                campusLocationDictMapper
+                        .selectById(
+                                locationId
+                        );
+
+        if (location == null
+                || isDeleted(
+                location.getDeleted())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.DATA_NOT_FOUND,
+                    errorMessage
+            );
+        }
+
+        if (!Integer.valueOf(
+                STATUS_ENABLED
+        ).equals(
+                location.getLocationStatus()
+        )) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    errorMessage
+            );
+        }
+
+        if (!sameSchoolCampus(
+                location.getSchoolId(),
+                location.getCampusId(),
+                schoolId,
+                campusId)) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "地点不属于当前校区"
+            );
+        }
+
+        return location;
+    }
+
+    private void validateOrderAmount(
+            BigDecimal orderAmount,
+            Category category) {
+
+        if (orderAmount == null
+                || orderAmount.compareTo(
+                BigDecimal.ZERO) <= 0) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "订单金额必须大于0"
+            );
+        }
+
+        if (category.getMinFee() != null
+                && orderAmount.compareTo(
+                category.getMinFee()) < 0) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "订单金额不能低于分类最低跑腿费"
+            );
+        }
+
+        if (category.getMaxFee() != null
+                && orderAmount.compareTo(
+                category.getMaxFee()) > 0) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "订单金额不能高于分类最高跑腿费"
+            );
+        }
+    }
+
+    private BigDecimal calculatePlatformCommission(
+            BigDecimal orderAmount,
+            BigDecimal commissionRate) {
+
+        return orderAmount
+                .multiply(commissionRate)
+                .setScale(
+                        2,
+                        RoundingMode.HALF_UP
+                );
+    }
+
+    // =========================================================
+    // 登录、订单与权限校验
+    // =========================================================
+
+    private CampusOrder getExistingOrder(
+            Long orderId) {
+
+        if (orderId == null
+                || orderId <= 0) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "订单ID不合法"
+            );
+        }
+
+        CampusOrder order =
+                campusOrderMapper.selectById(
+                        orderId
+                );
+
+        if (order == null
+                || isDeleted(
+                order.getDeleted())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.DATA_NOT_FOUND,
+                    "订单不存在"
+            );
+        }
+
+        return order;
+    }
+
+    private void checkOrderOwner(
+            CampusOrder order,
+            Long userId) {
+
+        if (!userId.equals(
+                order.getUserId())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.FORBIDDEN,
+                    "无权限操作该订单"
+            );
+        }
+    }
+
+    private void checkAppCanViewOrder(
+            CampusOrder order,
+            Long userId) {
+
+        boolean isOwner =
+                userId.equals(
+                        order.getUserId()
+                );
+
+        boolean isRunner =
+                order.getRunnerId() != null
+                        && userId.equals(
+                        order.getRunnerId()
+                );
+
+        if (!isOwner && !isRunner) {
+            throw new BusinessException(
+                    ErrorCodeEnum.FORBIDDEN,
+                    "无权限查看该订单"
+            );
+        }
+    }
+
+    private Long getCurrentAppUserId() {
+        Object loginId =
+                StpKit.APP.getLoginId();
+
+        if (loginId == null) {
+            throw new BusinessException(
+                    ErrorCodeEnum.UNAUTHORIZED,
+                    "未登录或登录已失效"
+            );
+        }
+
+        try {
+            return Long.valueOf(
+                    loginId.toString()
+            );
+        } catch (NumberFormatException exception) {
+            throw new BusinessException(
+                    ErrorCodeEnum.UNAUTHORIZED,
+                    "登录身份不合法"
+            );
+        }
+    }
+
+    private SysUser getEnabledAppUser(
+            Long userId) {
+
+        SysUser user =
+                sysUserMapper.selectById(
+                        userId
+                );
+
+        if (user == null
+                || isDeleted(
+                user.getDeleted())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.APP_USER_NOT_FOUND,
+                    "用户不存在"
+            );
+        }
+
+        if (!UserStatusEnum.ENABLED
+                .getCode()
+                .equals(user.getUserStatus())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.APP_USER_DISABLED,
+                    "用户已被禁用"
+            );
+        }
+
+        return user;
+    }
+
+    private Integer requireOrderVersion(
+            CampusOrder order) {
+
+        if (order.getVersion() == null) {
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "订单版本号不能为空"
+            );
+        }
+
+        return order.getVersion();
+    }
+
+    // =========================================================
+    // VO 转换
+    // =========================================================
+
+    private OrderCreateVO toOrderCreateVO(
+            CampusOrder order) {
+
         return OrderCreateVO.builder()
                 .orderId(order.getId())
                 .orderNo(order.getOrderNo())
                 .userId(order.getUserId())
                 .orderAmount(order.getOrderAmount())
-                .platformCommissionAmount(order.getPlatformCommissionAmount())
-                .runnerIncomeAmount(order.getRunnerIncomeAmount())
+                .platformCommissionAmount(
+                        order.getPlatformCommissionAmount()
+                )
+                .runnerIncomeAmount(
+                        order.getRunnerIncomeAmount()
+                )
                 .orderStatus(order.getOrderStatus())
-                .orderStatusText(orderStatusText(order.getOrderStatus()))
+                .orderStatusText(
+                        orderStatusText(
+                                order.getOrderStatus()
+                        )
+                )
                 .payStatus(order.getPayStatus())
-                .payStatusText(payStatusText(order.getPayStatus()))
+                .payStatusText(
+                        payStatusText(
+                                order.getPayStatus()
+                        )
+                )
                 .createTime(order.getCreateTime())
                 .build();
     }
 
-    private OrderPageVO toOrderPageVO(CampusOrder order) {
+    private OrderPageVO toOrderPageVO(
+            CampusOrder order) {
+
         return OrderPageVO.builder()
                 .orderId(order.getId())
                 .orderNo(order.getOrderNo())
@@ -1325,20 +3927,42 @@ public class AppOrderServiceImpl implements AppOrderService {
                 .categoryId(order.getCategoryId())
                 .categoryCode(order.getCategoryCode())
                 .categoryName(order.getCategoryName())
-                .pickupLocationName(order.getPickupLocationName())
-                .deliveryLocationName(order.getDeliveryLocationName())
-                .deliveryAddressDetail(order.getDeliveryAddressDetail())
+                .pickupLocationName(
+                        order.getPickupLocationName()
+                )
+                .deliveryLocationName(
+                        order.getDeliveryLocationName()
+                )
+                .deliveryAddressDetail(
+                        order.getDeliveryAddressDetail()
+                )
                 .contactName(order.getContactName())
                 .contactPhone(order.getContactPhone())
                 .orderAmount(order.getOrderAmount())
-                .runnerIncomeAmount(order.getRunnerIncomeAmount())
+                .runnerIncomeAmount(
+                        order.getRunnerIncomeAmount()
+                )
                 .orderStatus(order.getOrderStatus())
-                .orderStatusText(orderStatusText(order.getOrderStatus()))
+                .orderStatusText(
+                        orderStatusText(
+                                order.getOrderStatus()
+                        )
+                )
                 .payStatus(order.getPayStatus())
-                .payStatusText(payStatusText(order.getPayStatus()))
+                .payStatusText(
+                        payStatusText(
+                                order.getPayStatus()
+                        )
+                )
                 .fundStatus(order.getFundStatus())
-                .fundStatusText(fundStatusText(order.getFundStatus()))
-                .expectDeliveryTime(order.getExpectDeliveryTime())
+                .fundStatusText(
+                        fundStatusText(
+                                order.getFundStatus()
+                        )
+                )
+                .expectDeliveryTime(
+                        order.getExpectDeliveryTime()
+                )
                 .createTime(order.getCreateTime())
                 .payTime(order.getPayTime())
                 .acceptTime(order.getAcceptTime())
@@ -1347,7 +3971,10 @@ public class AppOrderServiceImpl implements AppOrderService {
                 .build();
     }
 
-    private OrderDetailVO toOrderDetailVO(CampusOrder order, List<OrderStatusLogVO> logs) {
+    private OrderDetailVO toOrderDetailVO(
+            CampusOrder order,
+            List<OrderStatusLogVO> logs) {
+
         return OrderDetailVO.builder()
                 .orderId(order.getId())
                 .schoolId(order.getSchoolId())
@@ -1359,35 +3986,77 @@ public class AppOrderServiceImpl implements AppOrderService {
                 .categoryId(order.getCategoryId())
                 .categoryCode(order.getCategoryCode())
                 .categoryName(order.getCategoryName())
-                .pickupLocationId(order.getPickupLocationId())
-                .pickupLocationName(order.getPickupLocationName())
-                .pickupAddressDetail(order.getPickupAddressDetail())
-                .pickupCodeMasked(maskPickupCodeForView(order.getPickupCodeCipher()))
-                .deliveryLocationId(order.getDeliveryLocationId())
-                .deliveryLocationName(order.getDeliveryLocationName())
-                .deliveryAddressDetail(order.getDeliveryAddressDetail())
+                .pickupLocationId(
+                        order.getPickupLocationId()
+                )
+                .pickupLocationName(
+                        order.getPickupLocationName()
+                )
+                .pickupAddressDetail(
+                        order.getPickupAddressDetail()
+                )
+                .pickupCodeMasked(
+                        maskPickupCodeForView(
+                                order.getPickupCodeCipher()
+                        )
+                )
+                .deliveryLocationId(
+                        order.getDeliveryLocationId()
+                )
+                .deliveryLocationName(
+                        order.getDeliveryLocationName()
+                )
+                .deliveryAddressDetail(
+                        order.getDeliveryAddressDetail()
+                )
                 .contactName(order.getContactName())
                 .contactPhone(order.getContactPhone())
-                .itemDescription(order.getItemDescription())
+                .itemDescription(
+                        order.getItemDescription()
+                )
                 .orderRemark(order.getOrderRemark())
                 .orderAmount(order.getOrderAmount())
-                .commissionRateSnapshot(order.getCommissionRateSnapshot())
-                .platformCommissionAmount(order.getPlatformCommissionAmount())
-                .runnerIncomeAmount(order.getRunnerIncomeAmount())
+                .commissionRateSnapshot(
+                        order.getCommissionRateSnapshot()
+                )
+                .platformCommissionAmount(
+                        order.getPlatformCommissionAmount()
+                )
+                .runnerIncomeAmount(
+                        order.getRunnerIncomeAmount()
+                )
                 .orderStatus(order.getOrderStatus())
-                .orderStatusText(orderStatusText(order.getOrderStatus()))
+                .orderStatusText(
+                        orderStatusText(
+                                order.getOrderStatus()
+                        )
+                )
                 .payStatus(order.getPayStatus())
-                .payStatusText(payStatusText(order.getPayStatus()))
+                .payStatusText(
+                        payStatusText(
+                                order.getPayStatus()
+                        )
+                )
                 .fundStatus(order.getFundStatus())
-                .fundStatusText(fundStatusText(order.getFundStatus()))
-                .expectDeliveryTime(order.getExpectDeliveryTime())
+                .fundStatusText(
+                        fundStatusText(
+                                order.getFundStatus()
+                        )
+                )
+                .expectDeliveryTime(
+                        order.getExpectDeliveryTime()
+                )
                 .createTime(order.getCreateTime())
                 .updateTime(order.getUpdateTime())
                 .payTime(order.getPayTime())
                 .acceptTime(order.getAcceptTime())
                 .pickupTime(order.getPickupTime())
-                .deliveryStartTime(order.getDeliveryStartTime())
-                .deliveredTime(order.getDeliveredTime())
+                .deliveryStartTime(
+                        order.getDeliveryStartTime()
+                )
+                .deliveredTime(
+                        order.getDeliveredTime()
+                )
                 .completeTime(order.getCompleteTime())
                 .cancelTime(order.getCancelTime())
                 .cancelReason(order.getCancelReason())
@@ -1396,7 +4065,10 @@ public class AppOrderServiceImpl implements AppOrderService {
                 .build();
     }
 
-    private MockPayVO toMockPayVO(CampusOrder order, PaymentRecord payment) {
+    private MockPayVO toMockPayVO(
+            CampusOrder order,
+            PaymentRecord payment) {
+
         return MockPayVO.builder()
                 .orderId(order.getId())
                 .orderNo(order.getOrderNo())
@@ -1404,66 +4076,159 @@ public class AppOrderServiceImpl implements AppOrderService {
                 .payNo(payment.getPayNo())
                 .payAmount(payment.getPayAmount())
                 .orderStatus(order.getOrderStatus())
-                .orderStatusText(orderStatusText(order.getOrderStatus()))
+                .orderStatusText(
+                        orderStatusText(
+                                order.getOrderStatus()
+                        )
+                )
                 .payStatus(order.getPayStatus())
-                .payStatusText(payStatusText(order.getPayStatus()))
+                .payStatusText(
+                        payStatusText(
+                                order.getPayStatus()
+                        )
+                )
                 .fundStatus(order.getFundStatus())
-                .fundStatusText(fundStatusText(order.getFundStatus()))
+                .fundStatusText(
+                        fundStatusText(
+                                order.getFundStatus()
+                        )
+                )
                 .payTime(payment.getPayTime())
                 .build();
     }
 
-    private CancelOrderVO toCancelOrderVO(CampusOrder order, OrderCancelRequest cancelRequest, RefundRecord refundRecord) {
+    private CancelOrderVO toCancelOrderVO(
+            CampusOrder order,
+            OrderCancelRequest cancelRequest,
+            RefundRecord refundRecord) {
+
         return CancelOrderVO.builder()
                 .orderId(order.getId())
                 .orderNo(order.getOrderNo())
-                .cancelRequestId(cancelRequest == null ? null : cancelRequest.getId())
-                .cancelNo(cancelRequest == null ? null : cancelRequest.getCancelNo())
+                .cancelRequestId(
+                        cancelRequest == null
+                                ? null
+                                : cancelRequest.getId()
+                )
+                .cancelNo(
+                        cancelRequest == null
+                                ? null
+                                : cancelRequest.getCancelNo()
+                )
                 .orderStatus(order.getOrderStatus())
-                .orderStatusText(orderStatusText(order.getOrderStatus()))
+                .orderStatusText(
+                        orderStatusText(
+                                order.getOrderStatus()
+                        )
+                )
                 .payStatus(order.getPayStatus())
-                .payStatusText(payStatusText(order.getPayStatus()))
+                .payStatusText(
+                        payStatusText(
+                                order.getPayStatus()
+                        )
+                )
                 .fundStatus(order.getFundStatus())
-                .fundStatusText(fundStatusText(order.getFundStatus()))
-                .refunded(refundRecord != null)
-                .refundId(refundRecord == null ? null : refundRecord.getId())
-                .refundNo(refundRecord == null ? null : refundRecord.getRefundNo())
-                .refundAmount(refundRecord == null ? null : refundRecord.getRefundAmount())
+                .fundStatusText(
+                        fundStatusText(
+                                order.getFundStatus()
+                        )
+                )
+                .refunded(
+                        refundRecord != null
+                )
+                .refundId(
+                        refundRecord == null
+                                ? null
+                                : refundRecord.getId()
+                )
+                .refundNo(
+                        refundRecord == null
+                                ? null
+                                : refundRecord.getRefundNo()
+                )
+                .refundAmount(
+                        refundRecord == null
+                                ? null
+                                : refundRecord.getRefundAmount()
+                )
                 .cancelTime(order.getCancelTime())
                 .build();
     }
 
-    private ConfirmOrderVO toConfirmOrderVO(CampusOrder order, SettlementResult settlementResult) {
+    private ConfirmOrderVO toConfirmOrderVO(
+            CampusOrder order,
+            SettlementResult settlementResult) {
+
         return ConfirmOrderVO.builder()
                 .orderId(order.getId())
                 .orderNo(order.getOrderNo())
                 .runnerId(order.getRunnerId())
                 .orderAmount(order.getOrderAmount())
-                .platformCommissionAmount(order.getPlatformCommissionAmount())
-                .runnerIncomeAmount(order.getRunnerIncomeAmount())
+                .platformCommissionAmount(
+                        order.getPlatformCommissionAmount()
+                )
+                .runnerIncomeAmount(
+                        order.getRunnerIncomeAmount()
+                )
                 .orderStatus(order.getOrderStatus())
-                .orderStatusText(orderStatusText(order.getOrderStatus()))
+                .orderStatusText(
+                        orderStatusText(
+                                order.getOrderStatus()
+                        )
+                )
                 .fundStatus(order.getFundStatus())
-                .fundStatusText(fundStatusText(order.getFundStatus()))
-                .walletFlowId(settlementResult == null ? null : settlementResult.getWalletFlowId())
-                .platformIncomeId(settlementResult == null ? null : settlementResult.getPlatformIncomeId())
+                .fundStatusText(
+                        fundStatusText(
+                                order.getFundStatus()
+                        )
+                )
+                .walletFlowId(
+                        settlementResult == null
+                                ? null
+                                : settlementResult
+                                .getWalletFlowId()
+                )
+                .platformIncomeId(
+                        settlementResult == null
+                                ? null
+                                : settlementResult
+                                .getPlatformIncomeId()
+                )
                 .completeTime(order.getCompleteTime())
                 .build();
     }
 
-    private OrderStatusLogVO toOrderStatusLogVO(OrderStatusLog log) {
+    private OrderStatusLogVO toOrderStatusLogVO(
+            OrderStatusLog log) {
+
         return OrderStatusLogVO.builder()
                 .logId(log.getId())
                 .orderId(log.getOrderId())
                 .orderNo(log.getOrderNo())
                 .fromStatus(log.getFromStatus())
-                .fromStatusText(orderStatusText(log.getFromStatus()))
+                .fromStatusText(
+                        orderStatusText(
+                                log.getFromStatus()
+                        )
+                )
                 .toStatus(log.getToStatus())
-                .toStatusText(orderStatusText(log.getToStatus()))
+                .toStatusText(
+                        orderStatusText(
+                                log.getToStatus()
+                        )
+                )
                 .eventType(log.getEventType())
-                .eventTypeText(eventTypeText(log.getEventType()))
+                .eventTypeText(
+                        eventTypeText(
+                                log.getEventType()
+                        )
+                )
                 .operatorType(log.getOperatorType())
-                .operatorTypeText(operatorTypeText(log.getOperatorType()))
+                .operatorTypeText(
+                        operatorTypeText(
+                                log.getOperatorType()
+                        )
+                )
                 .operatorId(log.getOperatorId())
                 .operationDesc(log.getOperationDesc())
                 .reason(log.getReason())
@@ -1471,129 +4236,276 @@ public class AppOrderServiceImpl implements AppOrderService {
                 .build();
     }
 
-    private String orderStatusText(Integer status) {
-        if (status == null) return "-";
-        for (OrderStatusEnum item : OrderStatusEnum.values()) {
+    // =========================================================
+    // 文本、金额和通用工具
+    // =========================================================
+
+    private String orderStatusText(
+            Integer status) {
+
+        if (status == null) {
+            return "-";
+        }
+
+        for (OrderStatusEnum item
+                : OrderStatusEnum.values()) {
+
             if (item.getCode().equals(status)) {
                 return item.getDesc();
             }
         }
+
         return "-";
     }
 
-    private String payStatusText(Integer status) {
-        if (status == null) return "-";
-        for (OrderPayStatusEnum item : OrderPayStatusEnum.values()) {
+    private String payStatusText(
+            Integer status) {
+
+        if (status == null) {
+            return "-";
+        }
+
+        for (OrderPayStatusEnum item
+                : OrderPayStatusEnum.values()) {
+
             if (item.getCode().equals(status)) {
                 return item.getDesc();
             }
         }
+
         return "-";
     }
 
-    private String fundStatusText(Integer status) {
-        if (status == null) return "-";
-        for (OrderFundStatusEnum item : OrderFundStatusEnum.values()) {
+    private String fundStatusText(
+            Integer status) {
+
+        if (status == null) {
+            return "-";
+        }
+
+        for (OrderFundStatusEnum item
+                : OrderFundStatusEnum.values()) {
+
             if (item.getCode().equals(status)) {
                 return item.getDesc();
             }
         }
+
         return "-";
     }
 
-    private String eventTypeText(Integer eventType) {
-        if (eventType == null) return "-";
-        for (OrderEventTypeEnum item : OrderEventTypeEnum.values()) {
+    private String eventTypeText(
+            Integer eventType) {
+
+        if (eventType == null) {
+            return "-";
+        }
+
+        for (OrderEventTypeEnum item
+                : OrderEventTypeEnum.values()) {
+
             if (item.getCode().equals(eventType)) {
                 return item.getDesc();
             }
         }
+
         return "-";
     }
 
-    private String operatorTypeText(Integer operatorType) {
-        if (operatorType == null) return "-";
-        for (OrderOperatorTypeEnum item : OrderOperatorTypeEnum.values()) {
+    private String operatorTypeText(
+            Integer operatorType) {
+
+        if (operatorType == null) {
+            return "-";
+        }
+
+        for (OrderOperatorTypeEnum item
+                : OrderOperatorTypeEnum.values()) {
+
             if (item.getCode().equals(operatorType)) {
                 return item.getDesc();
             }
         }
+
         return "-";
     }
 
-    private String maskPickupCodeForStorage(String pickupCode) {
+    private String maskPickupCodeForStorage(
+            String pickupCode) {
+
         if (!StringUtils.hasText(pickupCode)) {
             return null;
         }
+
+        /*
+         * 当前仍按你的现有实现保存。
+         * 真正上线应使用加密服务，而不是明文存储。
+         */
         return pickupCode.trim();
     }
 
-    private String maskPickupCodeForView(String pickupCodeCipher) {
-        if (!StringUtils.hasText(pickupCodeCipher)) {
+    private String maskPickupCodeForView(
+            String pickupCodeCipher) {
+
+        if (!StringUtils.hasText(
+                pickupCodeCipher)) {
+
             return null;
         }
 
-        String value = pickupCodeCipher.trim();
+        String value =
+                pickupCodeCipher.trim();
 
         if (value.length() <= 2) {
             return "**";
         }
 
-        return "***" + value.substring(value.length() - 2);
+        return "***"
+                + value.substring(
+                value.length() - 2
+        );
     }
 
-    private boolean sameSchoolCampus(Long leftSchoolId, Long leftCampusId, Long rightSchoolId, Long rightCampusId) {
-        return defaultIfNull(leftSchoolId, 1L).equals(defaultIfNull(rightSchoolId, 1L))
-                && defaultIfNull(leftCampusId, 1L).equals(defaultIfNull(rightCampusId, 1L));
+    private boolean sameSchoolCampus(
+            Long leftSchoolId,
+            Long leftCampusId,
+            Long rightSchoolId,
+            Long rightCampusId) {
+
+        return defaultIfNull(
+                leftSchoolId,
+                1L
+        ).equals(
+                defaultIfNull(
+                        rightSchoolId,
+                        1L
+                )
+        )
+                && defaultIfNull(
+                leftCampusId,
+                1L
+        ).equals(
+                defaultIfNull(
+                        rightCampusId,
+                        1L
+                )
+        );
     }
 
-    private Long defaultIfNull(Long value, Long defaultValue) {
-        return value == null ? defaultValue : value;
+    private Long defaultIfNull(
+            Long value,
+            Long defaultValue) {
+
+        return value == null
+                ? defaultValue
+                : value;
     }
 
-    private BigDecimal safeMoney(BigDecimal value) {
-        return value == null ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP) : value;
+    private BigDecimal safeMoney(
+            BigDecimal value) {
+
+        return value == null
+                ? zeroMoney()
+                : value.setScale(
+                2,
+                RoundingMode.HALF_UP
+        );
     }
 
-    private String trimToNull(String value) {
+    private BigDecimal zeroMoney() {
+        return BigDecimal.ZERO.setScale(
+                2,
+                RoundingMode.HALF_UP
+        );
+    }
+
+    private boolean isZeroMoney(
+            BigDecimal value) {
+
+        return value != null
+                && value.compareTo(
+                BigDecimal.ZERO) == 0;
+    }
+
+    private boolean moneyEquals(
+            BigDecimal left,
+            BigDecimal right) {
+
+        if (left == null || right == null) {
+            return false;
+        }
+
+        return left.setScale(
+                        2,
+                        RoundingMode.HALF_UP
+                )
+                .compareTo(
+                        right.setScale(
+                                2,
+                                RoundingMode.HALF_UP
+                        )
+                ) == 0;
+    }
+
+    private BigDecimal normalizeMoney(
+            BigDecimal value) {
+
+        return value == null
+                ? null
+                : value.setScale(
+                2,
+                RoundingMode.HALF_UP
+        );
+    }
+
+    private String trimToNull(
+            String value) {
+
         if (!StringUtils.hasText(value)) {
             return null;
         }
+
         return value.trim();
     }
 
-    private boolean isDeleted(Long deleted) {
-        return deleted != null && !Long.valueOf(0L).equals(deleted);
+    private boolean isDeleted(
+            Long deleted) {
+
+        return deleted != null
+                && !Long.valueOf(0L)
+                .equals(deleted);
     }
 
-    private Integer requireOrderVersion(CampusOrder order) {
-        if (order.getVersion() == null) {
-            throw new BusinessException(
-                    ErrorCodeEnum.SYSTEM_ERROR,
-                    "订单版本号不能为空"
-            );
-        }
-        return order.getVersion();
-    }
+    private String buildRequestHash(
+            Map<String, Object> requestParams) {
 
-    private BigDecimal normalizeMoney(BigDecimal value) {
-        return value == null
-                ? null
-                : value.setScale(2, RoundingMode.HALF_UP);
-    }
-
-    private String buildRequestHash(Map<String, Object> requestParams) {
         try {
-            String canonicalJson = objectMapper.writeValueAsString(
-                    new TreeMap<>(requestParams)
-            );
+            String canonicalJson =
+                    objectMapper.writeValueAsString(
+                            new TreeMap<>(
+                                    requestParams
+                            )
+                    );
 
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hashBytes = digest.digest(
-                    canonicalJson.getBytes(StandardCharsets.UTF_8)
-            );
-            return HexFormat.of().formatHex(hashBytes);
-        } catch (JsonProcessingException | NoSuchAlgorithmException exception) {
+            MessageDigest digest =
+                    MessageDigest.getInstance(
+                            "SHA-256"
+                    );
+
+            byte[] hashBytes =
+                    digest.digest(
+                            canonicalJson.getBytes(
+                                    StandardCharsets.UTF_8
+                            )
+                    );
+
+            return HexFormat
+                    .of()
+                    .formatHex(hashBytes);
+
+        } catch (JsonProcessingException
+                 | NoSuchAlgorithmException exception) {
+
             throw new BusinessException(
                     ErrorCodeEnum.SYSTEM_ERROR,
                     "请求摘要生成失败"
@@ -1603,7 +4515,9 @@ public class AppOrderServiceImpl implements AppOrderService {
 
     @Data
     private static class SettlementResult {
+
         private Long walletFlowId;
+
         private Long platformIncomeId;
     }
 }

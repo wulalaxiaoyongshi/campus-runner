@@ -130,9 +130,6 @@ Page({
 
   /**
    * 点击分类。
-   *
-   * 当前订单发布页面还没写，所以先提示。
-   * 后续你写发布订单页面时，可以在这里跳转并带 categoryId。
    */
   handleCategoryTap(event) {
     const category = event.currentTarget.dataset.category
@@ -141,18 +138,9 @@ Page({
       return
     }
 
-    wx.showToast({
-      title: `选择了${category.categoryName}`,
-      icon: 'none'
+    wx.navigateTo({
+      url: `/pages/order-create/order-create?categoryId=${category.categoryId}`
     })
-
-    /**
-     * 后续发布订单页面写好后，改成：
-     *
-     * wx.navigateTo({
-     *   url: `/pages/order-create/order-create?categoryId=${category.categoryId}`
-     * })
-     */
   },
 
   /**
@@ -183,6 +171,16 @@ Page({
    wx.navigateTo({
      url: '/pages/address/address'
    })
+  },
+  goOrderCreate() {
+    wx.navigateTo({
+      url: '/pages/order-create/order-create'
+    })
+  },
+  goOrderList() {
+    wx.navigateTo({
+      url: '/pages/order-list/order-list'
+    })
   },
   goRunnerStatus() {
     wx.navigateTo({
