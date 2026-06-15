@@ -221,6 +221,16 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
           icon: 'ep:bell',
           permission: 'notice:list'
         }
+      },
+      {
+        path: 'orders',
+        name: 'AdminOrderManage',
+        component: () => import('@/views/AdminOrder/index.vue'),
+        meta: {
+          title: '订单列表',
+          icon: 'ep:tickets',
+          permission: 'order:list'
+        }
       }
     ]
   }

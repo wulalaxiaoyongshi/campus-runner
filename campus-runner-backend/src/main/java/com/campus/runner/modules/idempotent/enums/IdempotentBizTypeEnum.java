@@ -3,9 +3,6 @@ package com.campus.runner.modules.idempotent.enums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
-/**
- * 幂等业务类型枚举。
- */
 @Getter
 @AllArgsConstructor
 public enum IdempotentBizTypeEnum {
@@ -17,7 +14,12 @@ public enum IdempotentBizTypeEnum {
     WITHDRAW_APPLY(5, "提现申请"),
     WITHDRAW_AUDIT(6, "提现审核"),
     COMPLAINT_HANDLE(7, "投诉处理"),
-    ADMIN_FORCE_PROCESS(8, "管理员强制处理");
+    ADMIN_FORCE_PROCESS(8, "管理员强制处理"),
+
+    /**
+     * 跑腿员接单、取件、配送、送达、申请取消。
+     */
+    RUNNER_ORDER_OPERATION(9, "跑腿员订单操作");
 
     private final Integer code;
     private final String desc;
