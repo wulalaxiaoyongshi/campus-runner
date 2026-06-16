@@ -2,6 +2,9 @@ package com.campus.runner.infrastructure.wechat;
 
 import com.campus.runner.common.error.ErrorCodeEnum;
 import com.campus.runner.common.exception.BusinessException;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -19,7 +22,7 @@ import java.util.Map;
  * 3. session_key 不返回给前端。
  */
 @Component
-@Profile("prod")
+@Profile({"local", "prod"})
 @RequiredArgsConstructor
 public class WechatWxLoginClient implements WxLoginClient {
 
@@ -27,6 +30,7 @@ public class WechatWxLoginClient implements WxLoginClient {
             "https://api.weixin.qq.com/sns/jscode2session?appid={appid}&secret={secret}&js_code={code}&grant_type=authorization_code";
 
     private final WxMiniappProperties properties;
+    private final ObjectMapper objectMapper;
 
     /**
      * 使用微信 code 换取 openid。
@@ -42,18 +46,29 @@ public class WechatWxLoginClient implements WxLoginClient {
 
         RestTemplate restTemplate = new RestTemplate();
 
-        @SuppressWarnings("unchecked")
-        Map<String, Object> result = restTemplate.getForObject(
+        String responseBody = restTemplate.getForObject(
                 CODE2SESSION_URL,
-                Map.class,
+                String.class,
                 properties.getAppId(),
                 properties.getAppSecret(),
                 code
         );
         //1断网防护拦截
-        if (result == null) {
+        if (!StringUtils.hasText(responseBody)) {
             throw new BusinessException(ErrorCodeEnum.WECHAT_LOGIN_FAILED, "微信登录接口无响应");
         }
+
+        Map<String, Object> result;
+        try {
+            result = objectMapper.readValue(
+                    responseBody,
+                    new TypeReference<Map<String, Object>>() {
+                    }
+            );
+        } catch (JsonProcessingException exception) {
+            throw new BusinessException(ErrorCodeEnum.WECHAT_LOGIN_FAILED, "微信登录响应解析失败");
+        }
+
         //2微信官方拒签防拦截
         Object errCode = result.get("errcode");
         if (errCode != null) {

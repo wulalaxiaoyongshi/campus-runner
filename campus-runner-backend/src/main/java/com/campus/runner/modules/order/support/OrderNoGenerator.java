@@ -2,6 +2,8 @@ package com.campus.runner.modules.order.support;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -60,5 +62,29 @@ public final class OrderNoGenerator {
 
     private static String randomPart() {
         return String.valueOf(ThreadLocalRandom.current().nextInt(100000, 999999));
+    }
+
+    /**
+     * 生成投诉编号。
+     *
+     * 示例：
+     * CP20260616153025123A1B2C3D4E5
+     *
+     * 时间 + UUID 随机段，支持多实例部署。
+     * 数据库 uk_complaint_no 作为最终唯一性兜底。
+     */
+    public static String complaintNo() {
+        String timePart =
+                LocalDateTime.now()
+                        .format(FORMATTER);
+
+        String randomPart =
+                UUID.randomUUID()
+                        .toString()
+                        .replace("-", "")
+                        .substring(0, 10)
+                        .toUpperCase(Locale.ROOT);
+
+        return "CP" + timePart + randomPart;
     }
 }

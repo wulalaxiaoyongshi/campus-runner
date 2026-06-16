@@ -5,15 +5,36 @@
     <view class="title">校园跑跑</view>
     <view class="subtitle">校园跑腿服务平台</view>
 
+    <view wx:if="{{hasToken}}" class="cached-login">
+      <view class="cached-title">当前已登录</view>
+      <view class="cached-user">{{cachedUserInfo.nickname || '微信用户'}}</view>
+      <view class="cached-tip">切换微信号测试前，请先重新登录以清理本地 token。</view>
+    </view>
+
     <view class="btn-row">
-  <button
-    class="primary-btn"
-    loading="{{loading}}"
-    bindtap="handleLogin"
-  >
-    微信一键登录
-  </button>
-</view>
+      <button
+        wx:if="{{!hasToken}}"
+        class="primary-btn"
+        loading="{{loading}}"
+        bindtap="handleLogin"
+      >
+        微信一键登录
+      </button>
+      <button
+        wx:else
+        class="primary-btn"
+        loading="{{loading}}"
+        bindtap="switchAccountLogin"
+      >
+        切换账号重新登录
+      </button>
+    </view>
+
+    <view wx:if="{{hasToken}}" class="btn-row secondary-row">
+      <button class="secondary-btn" disabled="{{loading}}" bindtap="continueWithCachedLogin">
+        继续使用当前账号
+      </button>
+    </view>
 
     <view class="tip">
       登录后可以发布跑腿订单、查看订单进度、申请成为跑腿员

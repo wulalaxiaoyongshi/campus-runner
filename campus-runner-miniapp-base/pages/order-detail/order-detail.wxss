@@ -12,7 +12,7 @@
 
 .status-card,
 .section-card {
-  margin-bottom: 24rpx;
+  margin-bottom: 20rpx;
 }
 
 .status-header {
@@ -33,6 +33,22 @@
   font-weight: 700;
 }
 
+.status-success {
+  color: #07c160;
+}
+
+.status-warning {
+  color: #ff976a;
+}
+
+.status-danger {
+  color: #ee0a24;
+}
+
+.status-muted {
+  color: #969799;
+}
+
 .amount {
   color: #ee0a24;
   font-size: 34rpx;
@@ -40,7 +56,7 @@
 }
 
 .status-sub {
-  margin-top: 18rpx;
+  margin-top: 14rpx;
   color: #666666;
   font-size: 26rpx;
 }
@@ -55,12 +71,7 @@
 .info-row {
   display: flex;
   justify-content: space-between;
-  padding: 16rpx 0;
-  border-bottom: 1rpx solid #eeeeee;
-}
-
-.info-row:last-child {
-  border-bottom: none;
+  padding: 12rpx 0;
 }
 
 .label {
@@ -71,9 +82,72 @@
 }
 
 .value {
+  min-width: 0;
   color: #323233;
   font-size: 26rpx;
   text-align: right;
+  word-break: break-all;
+}
+
+.detail-route-card {
+  margin: 10rpx 0 14rpx;
+  padding: 22rpx;
+  border-radius: 18rpx;
+  background-color: #f7f8fa;
+}
+
+.detail-route-item {
+  display: flex;
+  align-items: flex-start;
+}
+
+.detail-route-dot {
+  flex-shrink: 0;
+  width: 18rpx;
+  height: 18rpx;
+  margin-top: 8rpx;
+  border-radius: 50%;
+}
+
+.pickup-dot {
+  background-color: #1989fa;
+}
+
+.delivery-dot {
+  background-color: #07c160;
+}
+
+.detail-route-line {
+  width: 2rpx;
+  height: 34rpx;
+  margin: 6rpx 0 6rpx 8rpx;
+  background-color: #dcdee0;
+}
+
+.detail-route-content {
+  min-width: 0;
+  margin-left: 16rpx;
+}
+
+.detail-route-label {
+  color: #969799;
+  font-size: 23rpx;
+}
+
+.detail-route-title {
+  margin-top: 4rpx;
+  color: #323233;
+  font-size: 29rpx;
+  font-weight: 600;
+  line-height: 40rpx;
+  word-break: break-all;
+}
+
+.detail-route-address {
+  margin-top: 4rpx;
+  color: #646566;
+  font-size: 25rpx;
+  line-height: 36rpx;
   word-break: break-all;
 }
 
@@ -122,8 +196,58 @@
   margin-bottom: 24rpx;
 }
 
+.runner-action-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
+  background-color: #ffffff;
+  box-shadow: 0 -8rpx 24rpx rgba(0, 0, 0, 0.06);
+}
+
+.runner-action-spacer {
+  height: 150rpx;
+}
+
+.runner-action-panel .action-btn {
+  flex: 1;
+  width: auto !important;
+  margin: 0 9rpx !important;
+}
+
+.runner-action-panel .primary-btn {
+  flex: 2;
+}
+
+.runner-cancel-btn {
+  flex: 0.85;
+  height: 88rpx;
+  line-height: 88rpx;
+  padding: 0;
+  border-radius: 44rpx;
+  color: #ee0a24;
+  background-color: #fff1f0;
+  font-size: 28rpx;
+}
+
 .action-btn {
   margin-bottom: 18rpx !important;
+}
+
+.complaint-btn {
+  width: 560rpx !important;
+  height: 88rpx;
+  line-height: 88rpx;
+  padding: 0;
+  margin: 0 !important;
+  border-radius: 44rpx;
+  color: #ee0a24;
+  background-color: #fff1f0;
+  font-size: 32rpx;
+  text-align: center;
 }
 
 .remark-input,
@@ -157,6 +281,12 @@
   background-color: rgba(0, 0, 0, 0.45);
 }
 
+.bottom-mask {
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+
 .dialog-card {
   width: 100%;
   padding: 32rpx;
@@ -164,21 +294,30 @@
   background-color: #ffffff;
 }
 
+.bottom-sheet {
+  width: 100%;
+  max-height: 86vh;
+  padding: 30rpx 32rpx calc(32rpx + env(safe-area-inset-bottom));
+  border-radius: 28rpx 28rpx 0 0;
+  background-color: #ffffff;
+  overflow-y: auto;
+}
+
 .dialog-title {
   color: #323233;
-  font-size: 34rpx;
+  font-size: 32rpx;
   font-weight: 700;
 }
 
 .dialog-desc {
-  margin-top: 14rpx;
+  margin-top: 10rpx;
   color: #666666;
   font-size: 25rpx;
   line-height: 38rpx;
 }
 
 .form-item {
-  margin-top: 24rpx;
+  margin-top: 20rpx;
 }
 
 .form-label {
@@ -191,11 +330,12 @@
 .dialog-actions {
   display: flex;
   justify-content: flex-end;
-  margin-top: 28rpx;
+  margin-top: 24rpx;
 }
 
 .secondary-small-btn,
-.danger-small-btn {
+.danger-small-btn,
+.primary-small-btn {
   width: 210rpx !important;
   height: 76rpx;
   line-height: 76rpx;
@@ -213,4 +353,23 @@
 .danger-small-btn {
   color: #ffffff;
   background-color: #ee0a24;
+}
+
+.primary-small-btn {
+  color: #ffffff;
+  background-color: #1989fa;
+}
+
+.proof-card {
+  margin-top: 24rpx;
+  padding: 24rpx;
+  border-radius: 18rpx;
+  background-color: #f7f8fa;
+}
+
+.word-count {
+  margin-top: 8rpx;
+  color: #969799;
+  font-size: 23rpx;
+  text-align: right;
 }

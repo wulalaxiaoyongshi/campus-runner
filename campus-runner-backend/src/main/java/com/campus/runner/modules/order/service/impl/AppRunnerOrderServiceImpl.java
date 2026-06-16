@@ -25,6 +25,7 @@ import com.campus.runner.modules.order.vo.RunnerOrderPageVO;
 import com.campus.runner.modules.runner.entity.RunnerProfile;
 import com.campus.runner.modules.runner.mapper.RunnerProfileMapper;
 import com.campus.runner.modules.user.entity.SysUser;
+import com.campus.runner.modules.user.enums.RunnerStatusEnum;
 import com.campus.runner.modules.user.enums.UserStatusEnum;
 import com.campus.runner.modules.user.mapper.SysUserMapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -1413,6 +1414,15 @@ public class AppRunnerOrderServiceImpl
         );
         wrapper.last("LIMIT 1");
 
+        if (!RunnerStatusEnum.CERTIFIED
+                .getCode()
+                .equals(user.getRunnerStatus())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.FORBIDDEN,
+                    "当前用户尚未通过跑腿员认证"
+            );
+        }
         RunnerProfile profile =
                 runnerProfileMapper.selectOne(wrapper);
 

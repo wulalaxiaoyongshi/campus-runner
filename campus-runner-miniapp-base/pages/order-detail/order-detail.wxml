@@ -13,9 +13,9 @@
       <view class="status-header">
         <view>
           <view class="order-no">{{order.orderNo}}</view>
-          <view class="status-title">{{order.orderStatusTextDisplay}}</view>
+          <view class="status-title {{isRunnerMode ? runnerStatusClass : ''}}">{{order.orderStatusTextDisplay}}</view>
         </view>
-        <view class="amount">{{order.orderAmountText}}</view>
+        <view class="amount">{{isRunnerMode ? order.runnerIncomeAmountText : order.orderAmountText}}</view>
       </view>
       <view class="status-sub">支付：{{order.payStatusTextDisplay}} ｜ 资金：{{order.fundStatusTextDisplay}}</view>
     </view>
@@ -26,27 +26,48 @@
         <text class="label">分类</text>
         <text class="value">{{order.categoryName || order.categoryCode || '-'}}</text>
       </view>
-      <view class="info-row">
+      <view class="info-row" wx:if="{{!isRunnerMode || order.contactName || order.contactPhone}}">
         <text class="label">联系人</text>
         <text class="value">{{order.contactName || '-'}} {{order.contactPhone || ''}}</text>
       </view>
-      <view class="info-row">
+
+      <view wx:if="{{isRunnerMode}}" class="detail-route-card">
+        <view class="detail-route-item">
+          <view class="detail-route-dot pickup-dot"></view>
+          <view class="detail-route-content">
+            <view class="detail-route-label">取件</view>
+            <view class="detail-route-title">{{order.pickupLocationName || '-'}}</view>
+            <view class="detail-route-address">{{order.pickupAddressDetail || '-'}}</view>
+          </view>
+        </view>
+        <view class="detail-route-line"></view>
+        <view class="detail-route-item">
+          <view class="detail-route-dot delivery-dot"></view>
+          <view class="detail-route-content">
+            <view class="detail-route-label">送达</view>
+            <view class="detail-route-title">{{order.deliveryLocationName || '-'}}</view>
+            <view class="detail-route-address">{{order.deliveryAddressDetail || '-'}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="info-row" wx:if="{{!isRunnerMode}}">
         <text class="label">取件地点</text>
         <text class="value">{{order.pickupLocationName || '-'}}</text>
       </view>
-      <view class="info-row">
+      <view class="info-row" wx:if="{{!isRunnerMode}}">
         <text class="label">取件地址</text>
         <text class="value">{{order.pickupAddressDetail || '-'}}</text>
       </view>
-      <view class="info-row">
+      <view class="info-row" wx:if="{{!isRunnerMode || order.pickupCodeMasked}}">
         <text class="label">取件码</text>
         <text class="value">{{order.pickupCodeMasked || '-'}}</text>
       </view>
-      <view class="info-row">
+      <view class="info-row" wx:if="{{!isRunnerMode}}">
         <text class="label">送达地点</text>
         <text class="value">{{order.deliveryLocationName || '-'}}</text>
       </view>
-      <view class="info-row">
+      <view class="info-row" wx:if="{{!isRunnerMode}}">
         <text class="label">送达地址</text>
         <text class="value">{{order.deliveryAddressDetail || '-'}}</text>
       </view>
@@ -58,11 +79,11 @@
         <text class="label">备注</text>
         <text class="value">{{order.orderRemark || '-'}}</text>
       </view>
-      <view class="info-row">
+      <view class="info-row" wx:if="{{!isRunnerMode}}">
         <text class="label">取消原因</text>
         <text class="value">{{order.cancelReason || '-'}}</text>
       </view>
-      <view class="info-row">
+      <view class="info-row" wx:if="{{!isRunnerMode}}">
         <text class="label">关闭原因</text>
         <text class="value">{{order.closeReason || '-'}}</text>
       </view>
@@ -74,7 +95,7 @@
         <text class="label">订单金额</text>
         <text class="value">{{order.orderAmountText}}</text>
       </view>
-      <view class="info-row">
+      <view class="info-row" wx:if="{{!isRunnerMode}}">
         <text class="label">平台抽成</text>
         <text class="value">{{order.platformCommissionAmountText}}</text>
       </view>
@@ -105,14 +126,44 @@
         <view class="log-content">
           <view class="log-title">{{item.operationDesc || item.eventTypeText || '-'}}</view>
           <view class="log-desc">{{item.statusText}}</view>
-          <view class="log-desc">{{item.operatorTypeText || '-'}} {{item.operatorId || ''}}</view>
+          <view wx:if="{{!isRunnerMode}}" class="log-desc">{{item.operatorTypeText || '-'}} {{item.operatorId || ''}}</view>
           <view wx:if="{{item.reason}}" class="log-desc">原因：{{item.reason}}</view>
           <view class="log-time">{{item.createTimeText}}</view>
         </view>
       </view>
     </view>
 
-    <view class="action-panel">
+    <view wx:if="{{isRunnerMode}}" class="runner-action-spacer"></view>
+
+    <view wx:if="{{isRunnerMode && (canRunnerPickup || canRunnerStartDelivery || canRunnerDelivered || canRunnerRequestCancel || runnerActionText)}}" class="runner-action-panel">
+      <button
+        wx:if="{{runnerActionType}}"
+        class="primary-btn action-btn"
+        loading="{{pickupSubmitting || startDeliverySubmitting || deliveredSubmitting}}"
+        disabled="{{pickupSubmitting || startDeliverySubmitting || deliveredSubmitting || runnerCancelSubmitting}}"
+        bindtap="handleRunnerPrimaryAction"
+      >
+        {{pickupSubmitting || startDeliverySubmitting || deliveredSubmitting ? '处理中...' : runnerActionText}}
+      </button>
+      <button
+        wx:elif="{{runnerActionText}}"
+        class="secondary-btn action-btn"
+        disabled
+      >
+        {{runnerActionText}}
+      </button>
+      <button
+        wx:if="{{canRunnerRequestCancel}}"
+        class="runner-cancel-btn action-btn"
+        loading="{{runnerCancelSubmitting}}"
+        disabled="{{pickupSubmitting || startDeliverySubmitting || deliveredSubmitting || runnerCancelSubmitting}}"
+        bindtap="openRunnerCancelDialog"
+      >
+        申请取消
+      </button>
+    </view>
+
+    <view wx:if="{{!isRunnerMode}}" class="action-panel">
       <button wx:if="{{canMockPay}}" class="primary-btn action-btn" loading="{{paying}}" disabled="{{paying}}" bindtap="handleMockPay">
         {{paying ? '模拟支付中...' : '模拟支付'}}
       </button>
@@ -122,12 +173,15 @@
       <button wx:if="{{canConfirm}}" class="primary-btn action-btn" loading="{{confirming}}" disabled="{{confirming}}" bindtap="handleConfirmOrder">
         确认完成
       </button>
+      <button wx:if="{{canComplain}}" class="complaint-btn action-btn" disabled="{{confirming || paying || canceling}}" bindtap="goComplaintPage">
+        发起投诉
+      </button>
       <button wx:if="{{showContactPlatform}}" class="secondary-btn action-btn" disabled>
         如需处理请联系平台
       </button>
     </view>
 
-    <view wx:if="{{canConfirm}}" class="card section-card">
+    <view wx:if="{{!isRunnerMode && canConfirm}}" class="card section-card">
       <view class="section-title">确认备注</view>
       <textarea
         class="remark-input"
@@ -166,6 +220,79 @@
         <button class="secondary-small-btn" disabled="{{canceling}}" bindtap="closeCancelDialog">关闭</button>
         <button class="danger-small-btn" loading="{{canceling}}" disabled="{{canceling}}" bindtap="submitCancelOrder">
           {{canceling ? '取消中...' : '确认取消'}}
+        </button>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{proofDialogVisible}}" class="dialog-mask bottom-mask">
+    <view class="bottom-sheet">
+      <view class="dialog-title">{{proofAction === 'pickup' ? '上传取件凭证' : '上传送达凭证'}}</view>
+      <view class="dialog-desc">
+        {{proofAction === 'pickup' ? '请上传已取到物品的凭证，提交后订单将进入已取件状态。' : '标记送达后将等待用户确认，不会立即结算。'}}
+      </view>
+
+      <view class="proof-card">
+        <view class="form-label">凭证图片</view>
+        <file-uploader
+          bizType="{{proofBizType}}"
+          maxCount="{{9}}"
+          value="{{proofFiles}}"
+          disabled="{{pickupSubmitting || deliveredSubmitting}}"
+          showPdf="{{false}}"
+          bind:change="onProofFileChange"
+        />
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">凭证备注</view>
+        <textarea
+          class="reason-input"
+          maxlength="255"
+          value="{{proofRemark}}"
+          placeholder="可选，填写凭证说明"
+          bindinput="onProofRemarkInput"
+        />
+        <view class="word-count">{{proofRemark.length || 0}}/255</view>
+      </view>
+
+      <view class="dialog-actions">
+        <button class="secondary-small-btn" disabled="{{pickupSubmitting || deliveredSubmitting}}" bindtap="closeProofDialog">关闭</button>
+        <button class="primary-small-btn" loading="{{pickupSubmitting || deliveredSubmitting}}" disabled="{{pickupSubmitting || deliveredSubmitting}}" bindtap="submitProofAction">
+          {{pickupSubmitting || deliveredSubmitting ? '提交中...' : '提交'}}
+        </button>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{runnerCancelDialogVisible}}" class="dialog-mask bottom-mask">
+    <view class="bottom-sheet">
+      <view class="dialog-title">申请取消</view>
+      <view class="dialog-desc">申请取消需要平台审核，提交后订单将进入平台处理中。</view>
+
+      <view class="form-item">
+        <view class="form-label">取消原因类型</view>
+        <picker range="{{cancelReasonPickerRange}}" value="{{runnerCancelReasonPickerIndex}}" bindchange="onRunnerCancelReasonTypeChange">
+          <view class="picker-value">{{cancelReasonPickerRange[runnerCancelReasonPickerIndex]}}</view>
+        </picker>
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">取消原因</view>
+        <textarea
+          class="reason-input"
+          maxlength="500"
+          value="{{runnerCancelForm.cancelReason}}"
+          placeholder="请输入取消原因"
+          bindinput="onRunnerCancelReasonInput"
+        />
+        <view class="word-count">{{runnerCancelForm.cancelReason.length || 0}}/500</view>
+      </view>
+
+      <view class="dialog-actions">
+        <button class="secondary-small-btn" disabled="{{runnerCancelSubmitting}}" bindtap="closeRunnerCancelDialog">关闭</button>
+        <button class="primary-small-btn" loading="{{runnerCancelSubmitting}}" disabled="{{runnerCancelSubmitting}}" bindtap="submitRunnerCancelRequest">
+          {{runnerCancelSubmitting ? '提交中...' : '提交申请'}}
         </button>
       </view>
     </view>

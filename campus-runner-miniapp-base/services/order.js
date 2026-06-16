@@ -93,6 +93,41 @@ function confirmOrder(orderId, data) {
 }
 
 /**
+ * 用户发起订单投诉。
+ *
+ * @typedef {Object} AppComplaintCreateDTO
+ * @property {string} requestId 幂等请求 ID。
+ * @property {number} complaintType 投诉类型，见 ComplaintTypeEnum。
+ * @property {string} complaintContent 投诉内容，5 至 1000 位。
+ * @property {number[]=} evidenceFileIds 投诉证据文件 ID，最多 9 个。
+ *
+ * @typedef {Object} AppComplaintVO
+ * @property {number} complaintId
+ * @property {string} complaintNo
+ * @property {number} orderId
+ * @property {string} orderNo
+ * @property {number} complaintType
+ * @property {string} complaintTypeText
+ * @property {string} complaintContent
+ * @property {number} complaintStatus
+ * @property {string} complaintStatusText
+ * @property {number} orderStatus
+ * @property {string} orderStatusText
+ * @property {Array=} evidences
+ *
+ * @param {number|string} orderId
+ * @param {AppComplaintCreateDTO} data
+ * @returns {Promise<AppComplaintVO>}
+ */
+function createComplaint(orderId, data) {
+  return request({
+    url: `/orders/${orderId}/complaints`,
+    method: 'POST',
+    data
+  })
+}
+
+/**
  * 查询订单状态日志。
  *
  * @param {number|string} orderId
@@ -111,5 +146,6 @@ module.exports = {
   mockPay,
   cancelOrder,
   confirmOrder,
+  createComplaint,
   getOrderStatusLogs
 }

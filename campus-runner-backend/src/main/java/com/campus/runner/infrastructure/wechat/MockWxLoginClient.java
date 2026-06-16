@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 //只有当系统当前的运行环境被激活为 local（本地电脑）或 dev（开发环境）其中之一时，这个替身类才会生效；
-@Profile({"local", "dev"})
+@Profile({"dev"})
 public class MockWxLoginClient implements WxLoginClient {
 
     @Override

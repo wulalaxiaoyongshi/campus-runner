@@ -186,5 +186,15 @@ Page({
     wx.navigateTo({
       url: '/pages/runner-status/runner-status'
     })
+  },
+  goRunnerOrderHall() {
+    wx.navigateTo({
+      url: '/pages/runner-order-hall/runner-order-hall'
+    })
+  },
+  goRunnerOrders() {
+    wx.navigateTo({
+      url: '/pages/runner-orders/runner-orders'
+    })
   }
 })

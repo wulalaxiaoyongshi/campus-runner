@@ -1,0 +1,102 @@
+<view class="container safe-container">
+  <view class="page-header">
+    <view>
+      <view class="page-title">接单大厅</view>
+      <view class="page-desc">可接订单</view>
+    </view>
+    <button class="text-btn" bindtap="goRunnerOrders">我的接单</button>
+  </view>
+
+  <scroll-view scroll-x class="filter-scroll">
+    <view class="filter-card">
+      <picker range="{{categoryRange}}" value="{{categoryIndex}}" bindchange="onCategoryChange">
+        <view class="filter-pill">{{categoryRange[categoryIndex]}}</view>
+      </picker>
+      <picker range="{{locationRange}}" value="{{pickupLocationIndex}}" bindchange="onPickupLocationChange">
+        <view class="filter-pill">{{pickupLocationIndex === 0 ? '取件' : locationRange[pickupLocationIndex]}}</view>
+      </picker>
+      <picker range="{{locationRange}}" value="{{deliveryLocationIndex}}" bindchange="onDeliveryLocationChange">
+        <view class="filter-pill">{{deliveryLocationIndex === 0 ? '送达' : locationRange[deliveryLocationIndex]}}</view>
+      </picker>
+      <picker mode="date" bindchange="onBeginDateChange">
+        <view class="filter-pill">{{filters.beginTime ? filters.beginTime.slice(0, 10) : '开始'}}</view>
+      </picker>
+      <picker mode="date" bindchange="onEndDateChange">
+        <view class="filter-pill">{{filters.endTime ? filters.endTime.slice(0, 10) : '结束'}}</view>
+      </picker>
+      <button class="clear-btn" bindtap="clearFilters">重置</button>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{loading && records.length === 0}}" class="card state-card">正在加载可接订单...</view>
+
+  <view wx:elif="{{loadError && records.length === 0}}" class="card state-card">
+    <view class="state-title">大厅加载失败</view>
+    <view class="state-desc">请检查网络后重试</view>
+    <button class="secondary-btn state-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <view wx:elif="{{loaded && records.length === 0}}" class="card state-card">
+    <view class="state-title">暂无可接订单</view>
+    <view class="state-desc">换个筛选条件或稍后再来看看</view>
+  </view>
+
+  <block wx:else>
+    <view wx:for="{{records}}" wx:key="orderId" wx:for-item="item" class="runner-order-card">
+      <view class="card-top">
+        <view class="category-tag">{{item.categoryName || item.categoryCode || '跑腿订单'}}</view>
+        <view class="status-tag {{item.statusClass}}">{{item.orderStatusTextDisplay}}</view>
+      </view>
+
+      <view class="income-block">
+        <view>
+          <view class="income-label">预计收入</view>
+          <view class="income-value">{{item.runnerIncomeAmountText}}</view>
+        </view>
+        <view class="time-mini">{{item.createTimeText}}</view>
+      </view>
+
+      <view class="route-box">
+        <view class="route-item">
+          <view class="route-dot pickup-dot"></view>
+          <view class="route-content">
+            <view class="route-label">取件</view>
+            <view class="route-address">{{item.pickupLocationName || '-'}}</view>
+          </view>
+        </view>
+        <view class="route-line"></view>
+        <view class="route-item">
+          <view class="route-dot delivery-dot"></view>
+          <view class="route-content">
+            <view class="route-label">送达</view>
+            <view class="route-address">{{item.deliveryLocationName || '-'}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="meta-line">
+        <view class="meta-item">
+          <text class="meta-label">期望送达</text>
+          <text class="meta-value">{{item.expectDeliveryTimeText}}</text>
+        </view>
+        <view class="meta-item order-mini">
+          <text class="meta-label">订单编号</text>
+          <text class="meta-value order-no">{{item.orderNo}}</text>
+        </view>
+      </view>
+
+      <button
+        class="primary-btn card-action"
+        loading="{{acceptingOrderId === item.orderId}}"
+        disabled="{{acceptingOrderId === item.orderId || !item.canAccept}}"
+        data-id="{{item.orderId}}"
+        catchtap="handleAccept"
+      >
+        {{acceptingOrderId === item.orderId ? '接单中...' : '立即接单'}}
+      </button>
+    </view>
+
+    <view wx:if="{{loadingMore}}" class="load-more-text">正在加载更多...</view>
+    <view wx:elif="{{noMore && records.length > 0}}" class="load-more-text">没有更多订单了</view>
+  </block>
+</view>

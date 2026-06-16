@@ -14,13 +14,20 @@ import com.campus.runner.modules.file.mapper.FileResourceMapper;
 import com.campus.runner.modules.location.entity.CampusLocationDict;
 import com.campus.runner.modules.location.mapper.CampusLocationDictMapper;
 import com.campus.runner.modules.log.service.AdminOperationLogService;
-import com.campus.runner.modules.runner.dto.*;
+import com.campus.runner.modules.runner.dto.AdminRunnerApplicationApproveRequest;
+import com.campus.runner.modules.runner.dto.AdminRunnerApplicationPageQueryDTO;
+import com.campus.runner.modules.runner.dto.AdminRunnerApplicationRejectRequest;
+import com.campus.runner.modules.runner.dto.AppRunnerApplicationSubmitRequest;
 import com.campus.runner.modules.runner.entity.RunnerApplication;
+import com.campus.runner.modules.runner.entity.RunnerProfile;
 import com.campus.runner.modules.runner.enums.RunnerApplicationAuditStatusEnum;
 import com.campus.runner.modules.runner.enums.RunnerStatusEnum;
 import com.campus.runner.modules.runner.mapper.RunnerApplicationMapper;
+import com.campus.runner.modules.runner.mapper.RunnerProfileMapper;
 import com.campus.runner.modules.runner.service.RunnerApplicationService;
-import com.campus.runner.modules.runner.vo.*;
+import com.campus.runner.modules.runner.vo.AdminRunnerApplicationDetailVO;
+import com.campus.runner.modules.runner.vo.AdminRunnerApplicationPageVO;
+import com.campus.runner.modules.runner.vo.AppRunnerApplicationStatusVO;
 import com.campus.runner.modules.user.entity.SysUser;
 import com.campus.runner.modules.user.mapper.SysUserMapper;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +35,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -60,6 +68,17 @@ public class RunnerApplicationServiceImpl implements RunnerApplicationService {
 
     private static final Integer LOCATION_TYPE_DORM = 2;
     private static final Integer LOCATION_STATUS_ENABLED = 1;
+    /**
+     * runner_profile.runner_status：
+     * 0禁用，1正常，2冻结，3拉黑。
+     */
+    private static final Integer RUNNER_PROFILE_STATUS_NORMAL = 1;
+
+    /**
+     * runner_profile.can_accept_order：
+     * 0不允许，1允许。
+     */
+    private static final Integer RUNNER_CAN_ACCEPT = 1;
 
     private final RunnerApplicationMapper runnerApplicationMapper;
     private final SysUserMapper sysUserMapper;
@@ -67,7 +86,7 @@ public class RunnerApplicationServiceImpl implements RunnerApplicationService {
     private final CampusLocationDictMapper campusLocationDictMapper;
     private final AdminUserMapper adminUserMapper;
     private final AdminOperationLogService adminOperationLogService;
-
+    private final RunnerProfileMapper runnerProfileMapper;
     @Override
     @Transactional(rollbackFor = Exception.class)
     public AppRunnerApplicationStatusVO submitApplication(AppRunnerApplicationSubmitRequest request) {
@@ -204,43 +223,134 @@ public class RunnerApplicationServiceImpl implements RunnerApplicationService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Boolean approveApplication(Long applicationId, AdminRunnerApplicationApproveRequest request) {
-        AdminUser admin = getCurrentEnabledAdmin();
+    public Boolean approveApplication(
+            Long applicationId,
+            AdminRunnerApplicationApproveRequest request) {
 
-        RunnerApplication application = getExistingApplication(applicationId);
+        AdminUser admin =
+                getCurrentEnabledAdmin();
 
-        checkApplicationDataPermission(admin, application);
+        RunnerApplication application =
+                getExistingApplication(applicationId);
+
+        checkApplicationDataPermission(
+                admin,
+                application
+        );
+
         checkApplicationPending(application);
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now =
+                LocalDateTime.now();
 
-        LambdaUpdateWrapper<RunnerApplication> updateWrapper = new LambdaUpdateWrapper<>();
-        updateWrapper.eq(RunnerApplication::getId, applicationId);
-        updateWrapper.eq(RunnerApplication::getAuditStatus, RunnerApplicationAuditStatusEnum.PENDING.getCode());
-        updateWrapper.eq(RunnerApplication::getVersion, application.getVersion());
-        updateWrapper.eq(RunnerApplication::getDeleted, NOT_DELETED);
-        updateWrapper.set(RunnerApplication::getAuditStatus, RunnerApplicationAuditStatusEnum.APPROVED.getCode());
-        updateWrapper.set(RunnerApplication::getAuditUser, admin.getId());
-        updateWrapper.set(RunnerApplication::getAuditTime, now);
-        updateWrapper.set(RunnerApplication::getRejectReason, null);
-        updateWrapper.set(RunnerApplication::getVersion, application.getVersion() + 1);
-        updateWrapper.set(RunnerApplication::getUpdateUser, admin.getId());
-        updateWrapper.set(RunnerApplication::getUpdateTime, now);
+        /*
+         * 1. 使用申请表 version 防止两个管理员重复审核。
+         */
+        LambdaUpdateWrapper<RunnerApplication> updateWrapper =
+                new LambdaUpdateWrapper<>();
 
-        int rows = runnerApplicationMapper.update(null, updateWrapper);
+        updateWrapper.eq(
+                RunnerApplication::getId,
+                applicationId
+        );
+
+        updateWrapper.eq(
+                RunnerApplication::getAuditStatus,
+                RunnerApplicationAuditStatusEnum
+                        .PENDING
+                        .getCode()
+        );
+
+        updateWrapper.eq(
+                RunnerApplication::getVersion,
+                application.getVersion()
+        );
+
+        updateWrapper.eq(
+                RunnerApplication::getDeleted,
+                NOT_DELETED
+        );
+
+        updateWrapper.set(
+                RunnerApplication::getAuditStatus,
+                RunnerApplicationAuditStatusEnum
+                        .APPROVED
+                        .getCode()
+        );
+
+        updateWrapper.set(
+                RunnerApplication::getAuditUser,
+                admin.getId()
+        );
+
+        updateWrapper.set(
+                RunnerApplication::getAuditTime,
+                now
+        );
+
+        updateWrapper.set(
+                RunnerApplication::getRejectReason,
+                null
+        );
+
+        updateWrapper.set(
+                RunnerApplication::getVersion,
+                application.getVersion() + 1
+        );
+
+        updateWrapper.set(
+                RunnerApplication::getUpdateUser,
+                admin.getId()
+        );
+
+        updateWrapper.set(
+                RunnerApplication::getUpdateTime,
+                now
+        );
+
+        int rows =
+                runnerApplicationMapper.update(
+                        null,
+                        updateWrapper
+                );
+
         if (rows != 1) {
-            throw new BusinessException(ErrorCodeEnum.SYSTEM_ERROR, "申请状态已变化，请刷新后重试");
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "申请状态已变化，请刷新后重试"
+            );
         }
 
-        updateUserRunnerStatus(application.getUserId(), RunnerStatusEnum.CERTIFIED.getCode(), admin.getId());
+        /*
+         * 2. 创建正式跑腿员档案。
+         */
+        createRunnerProfile(
+                application,
+                admin.getId(),
+                now
+        );
 
+        /*
+         * 3. 更新用户认证状态。
+         */
+        updateUserRunnerStatus(
+                application.getUserId(),
+                RunnerStatusEnum.CERTIFIED.getCode(),
+                admin.getId()
+        );
+
+        /*
+         * 4. 写管理员操作日志。
+         */
         adminOperationLogService.recordSuccess(
                 admin,
                 "跑腿员申请",
                 "审核通过",
                 application.getId(),
                 application.getApplicationNo(),
-                request == null ? null : request.getRemark(),
+                request == null
+                        ? null
+                        : request.getRemark(),
                 "审核通过"
         );
 
@@ -664,6 +774,177 @@ public class RunnerApplicationServiceImpl implements RunnerApplicationService {
         vo.setCreateTime(application.getCreateTime());
         vo.setUpdateTime(application.getUpdateTime());
         return vo;
+    }
+    /**
+     * 审核通过后创建正式跑腿员档案。
+     */
+    private RunnerProfile createRunnerProfile(
+            RunnerApplication application,
+            Long adminId,
+            LocalDateTime approvedTime) {
+
+        /*
+         * 先检查当前用户是否已经存在有效跑腿员档案。
+         */
+        RunnerProfile existing =
+                findRunnerProfileByUserId(
+                        application.getUserId()
+                );
+
+        if (existing != null) {
+            /*
+             * 正常情况下，待审核申请不应该已经拥有跑腿员档案。
+             *
+             * 如果已经存在，说明历史数据或业务流程有异常，
+             * 不应该再插入第二条，也不应该自动解除冻结或拉黑。
+             */
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "用户已存在跑腿员档案，请检查历史数据"
+            );
+        }
+
+        RunnerProfile profile =
+                new RunnerProfile();
+
+        profile.setSchoolId(
+                application.getSchoolId()
+        );
+
+        profile.setCampusId(
+                application.getCampusId()
+        );
+
+        profile.setRunnerNo(
+                generateRunnerNo()
+        );
+
+        profile.setUserId(
+                application.getUserId()
+        );
+
+        profile.setRealName(
+                application.getRealName()
+        );
+
+        profile.setPhone(
+                application.getPhone()
+        );
+
+        profile.setStudentNo(
+                application.getStudentNo()
+        );
+
+        profile.setCollege(
+                application.getCollege()
+        );
+
+        profile.setDormLocationId(
+                application.getDormLocationId()
+        );
+
+        profile.setDormLocationName(
+                application.getDormLocationName()
+        );
+
+        /*
+         * 新审核通过的跑腿员默认正常并允许接单。
+         */
+        profile.setRunnerStatus(
+                RUNNER_PROFILE_STATUS_NORMAL
+        );
+
+        profile.setCanAcceptOrder(
+                RUNNER_CAN_ACCEPT
+        );
+
+        profile.setTotalOrders(0);
+        profile.setCompletedOrders(0);
+        profile.setCancelCount(0);
+        profile.setComplaintCount(0);
+
+        profile.setRating(
+                new BigDecimal("5.00")
+        );
+
+        profile.setApprovedTime(
+                approvedTime
+        );
+
+        profile.setFrozenReason(null);
+
+        profile.setCreateTime(
+                approvedTime
+        );
+
+        profile.setUpdateTime(
+                approvedTime
+        );
+
+        profile.setCreateUser(
+                adminId
+        );
+
+        profile.setUpdateUser(
+                adminId
+        );
+
+        profile.setDeleted(
+                NOT_DELETED
+        );
+
+        int insertRows =
+                runnerProfileMapper.insert(
+                        profile
+                );
+
+        if (insertRows != 1
+                || profile.getId() == null) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "创建跑腿员档案失败"
+            );
+        }
+
+        return profile;
+    }
+
+    private RunnerProfile findRunnerProfileByUserId(
+            Long userId) {
+
+        LambdaQueryWrapper<RunnerProfile> wrapper =
+                new LambdaQueryWrapper<>();
+
+        wrapper.eq(
+                RunnerProfile::getUserId,
+                userId
+        );
+
+        wrapper.eq(
+                RunnerProfile::getDeleted,
+                NOT_DELETED
+        );
+
+        wrapper.last("LIMIT 1");
+
+        return runnerProfileMapper.selectOne(
+                wrapper
+        );
+    }
+    private String generateRunnerNo() {
+        String timePart =
+                LocalDateTime.now().format(
+                        DateTimeFormatter.ofPattern(
+                                "yyyyMMddHHmmssSSS"
+                        )
+                );
+
+        int randomPart =
+                ThreadLocalRandom.current()
+                        .nextInt(100000, 1000000);
+
+        return "RN" + timePart + randomPart;
     }
 
     private boolean isDeleted(Long deleted) {

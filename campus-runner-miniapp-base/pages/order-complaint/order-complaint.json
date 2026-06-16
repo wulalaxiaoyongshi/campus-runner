@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "发起投诉",
+  "usingComponents": {
+    "file-uploader": "/components/file-uploader/index"
+  },
+  "enablePullDownRefresh": true
+}

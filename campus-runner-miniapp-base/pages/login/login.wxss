@@ -26,7 +26,38 @@
 .subtitle {
   font-size: 28rpx;
   color: #888888;
-  margin-bottom: 80rpx;
+  margin-bottom: 56rpx;
+}
+
+.cached-login {
+  margin-bottom: 36rpx;
+  padding: 24rpx;
+  border-radius: 18rpx;
+  background-color: #f7f8fa;
+  text-align: left;
+}
+
+.cached-title {
+  color: #969799;
+  font-size: 24rpx;
+}
+
+.cached-user {
+  margin-top: 8rpx;
+  color: #323233;
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+.cached-tip {
+  margin-top: 10rpx;
+  color: #666666;
+  font-size: 24rpx;
+  line-height: 36rpx;
+}
+
+.secondary-row {
+  margin-top: 20rpx;
 }
 
 .tip {

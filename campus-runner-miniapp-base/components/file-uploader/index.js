@@ -206,11 +206,15 @@ Component({
         originalName: localFile.name || fileConst.getFileName(localFile.path),
         fileExt: fileConst.getFileExt(localFile.name || localFile.path),
         fileSize: localFile.size,
+        fileSizeText: fileConst.formatFileSize(localFile.size),
         mimeType: '',
         bizType: this.properties.bizType,
         previewUrl: '',
+        localPath: localFile.path,
         progress: 0,
-        uploading: true
+        uploading: true,
+        failed: false,
+        errorMessage: ''
       }
 
       const nextFiles = this.data.files.concat([uploadingFile])
@@ -239,10 +243,13 @@ Component({
           fileExt: uploaded.fileExt,
           mimeType: uploaded.mimeType,
           fileSize: uploaded.fileSize,
+          fileSizeText: fileConst.formatFileSize(uploaded.fileSize || localFile.size),
           bizType: uploaded.bizType,
           previewUrl: uploaded.previewUrl,
           progress: 100,
-          uploading: false
+          uploading: false,
+          failed: false,
+          errorMessage: ''
         })
 
         this.triggerEvent('uploaded', uploaded)
@@ -253,7 +260,97 @@ Component({
           icon: 'success'
         })
       } catch (error) {
-        this.removeFileByTempId(tempId)
+        this.updateFile(tempId, {
+          uploading: false,
+          failed: true,
+          progress: 0,
+          errorMessage: (error && error.message) || '上传失败'
+        })
+        this.triggerEvent('uploadfailed', {
+          file: localFile,
+          error
+        })
+        this.emitChange()
+      } finally {
+        this.setData({
+          uploading: false
+        })
+      }
+    },
+
+    /**
+     * 重试失败文件上传。
+     */
+    async retryFile(event) {
+      if (this.properties.disabled || this.data.uploading) {
+        return
+      }
+
+      const index = event.currentTarget.dataset.index
+      const file = this.data.files[index]
+
+      if (!file || !file.failed || !file.localPath) {
+        return
+      }
+
+      this.updateFile(file.tempId, {
+        uploading: true,
+        failed: false,
+        progress: 0,
+        errorMessage: ''
+      })
+
+      this.setData({
+        uploading: true
+      })
+
+      this.emitChange()
+
+      try {
+        const uploaded = await fileApi.uploadAppFile({
+          filePath: file.localPath,
+          bizType: this.properties.bizType,
+          onProgress: (progress) => {
+            this.updateFile(file.tempId, {
+              progress
+            })
+          }
+        })
+
+        this.updateFile(file.tempId, {
+          fileId: uploaded.fileId,
+          originalName: uploaded.originalName,
+          fileExt: uploaded.fileExt,
+          mimeType: uploaded.mimeType,
+          fileSize: uploaded.fileSize,
+          fileSizeText: fileConst.formatFileSize(uploaded.fileSize || file.fileSize),
+          bizType: uploaded.bizType,
+          previewUrl: uploaded.previewUrl,
+          progress: 100,
+          uploading: false,
+          failed: false,
+          errorMessage: ''
+        })
+
+        this.triggerEvent('uploaded', uploaded)
+        this.emitChange()
+
+        wx.showToast({
+          title: '上传成功',
+          icon: 'success'
+        })
+      } catch (error) {
+        this.updateFile(file.tempId, {
+          uploading: false,
+          failed: true,
+          progress: 0,
+          errorMessage: (error && error.message) || '上传失败'
+        })
+        this.triggerEvent('uploadfailed', {
+          file,
+          error
+        })
+        this.emitChange()
       } finally {
         this.setData({
           uploading: false
@@ -276,19 +373,6 @@ Component({
       this.setData({
         files
       })
-    },
-
-    /**
-     * 删除临时文件。
-     */
-    removeFileByTempId(tempId) {
-      const files = this.data.files.filter((item) => item.tempId !== tempId)
-
-      this.setData({
-        files
-      })
-
-      this.emitChange()
     },
 
     /**

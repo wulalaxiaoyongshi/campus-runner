@@ -66,6 +66,17 @@ public final class PermissionCodeConstant {
         public static final String CATEGORY_MANAGE = "category:manage";
         public static final String NOTICE_MANAGE = "notice:manage";
         public static final String COMPLAINT_HANDLE = "complaint:handle";
+        /**
+         * 投诉列表。
+         */
+        public static final String COMPLAINT_LIST =
+                "complaint:list";
+
+        /**
+         * 投诉详情。
+         */
+        public static final String COMPLAINT_DETAIL =
+                "complaint:detail";
 
         public static final String WALLET_LIST = "wallet:list";
         public static final String WALLET_FLOW_LIST = "wallet-flow:list";
@@ -311,6 +322,58 @@ public final class PermissionCodeConstant {
          * 冻结或解冻跑腿员。
          */
         public static final String RUNNER_STATUS = "runner:status";
+        /**
+         * 后台订单取消申请列表。
+         *
+         * 对应：
+         * GET /admin-api/v1/order-cancel-requests
+         */
+        public static final String ORDER_CANCEL_REQUEST_LIST =
+                "order-cancel-request:list";
+
+        /**
+         * 后台处理订单取消申请。
+         *
+         * 对应：
+         * POST /admin-api/v1/order-cancel-requests/{id}/handle
+         */
+        public static final String ORDER_CANCEL_REQUEST_HANDLE =
+                "order-cancel-request:handle";
+        /**
+         * 支付流水列表。
+         *
+         * 对应：
+         * GET /admin-api/v1/payment-records
+         */
+        public static final String PAYMENT_LIST =
+                "payment:list";
+
+        /**
+         * 退款流水列表。
+         *
+         * 对应：
+         * GET /admin-api/v1/refund-records
+         */
+        public static final String REFUND_LIST =
+                "refund:list";
+
+        /**
+         * 订单资金记录列表。
+         *
+         * 对应：
+         * GET /admin-api/v1/order-funds
+         */
+        public static final String ORDER_FUND_LIST =
+                "order-fund:list";
+
+        /**
+         * 平台收入流水列表。
+         *
+         * 对应：
+         * GET /admin-api/v1/platform-incomes
+         */
+        public static final String PLATFORM_INCOME_LIST =
+                "platform-income:list";
     }
 
     /**

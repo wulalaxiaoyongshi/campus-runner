@@ -62,6 +62,19 @@
   flex-shrink: 0;
 }
 
+.file-retry {
+  margin-left: 20rpx;
+  font-size: 26rpx;
+  color: #1989fa;
+  flex-shrink: 0;
+}
+
+.file-error {
+  margin-top: 8rpx;
+  color: #ee0a24;
+  font-size: 23rpx;
+}
+
 .upload-actions {
   display: flex;
   gap: 16rpx;

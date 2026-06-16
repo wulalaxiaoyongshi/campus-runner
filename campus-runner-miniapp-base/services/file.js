@@ -4,6 +4,7 @@
 
 const { BASE_URL } = require('../constants/api')
 const { uploadFile } = require('../utils/upload')
+const storage = require('../utils/storage')
 
 /**
  * 获取后端根地址。
@@ -75,6 +76,56 @@ async function uploadAvatar(filePath) {
   }
 }
 
+async function uploadAppFile(options) {
+  const result = await uploadFile({
+    url: '/files',
+    filePath: options.filePath,
+    name: 'file',
+    formData: {
+      bizType: options.bizType,
+      accessLevel: options.accessLevel || 1
+    }
+  })
+
+  if (typeof options.onProgress === 'function') {
+    options.onProgress(100)
+  }
+
+  return {
+    ...result,
+    previewUrl: normalizePublicUrl(result.previewUrl || result.fileUrl)
+  }
+}
+
+function downloadPreviewFile(fileId) {
+  const token = storage.getToken()
+
+  return new Promise((resolve, reject) => {
+    wx.downloadFile({
+      url: BASE_URL + `/files/${fileId}/preview`,
+      header: {
+        Authorization: token ? 'Bearer ' + token : ''
+      },
+      success(res) {
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          resolve({
+            tempFilePath: res.tempFilePath,
+            contentType: res.header && (res.header['Content-Type'] || res.header['content-type'])
+          })
+          return
+        }
+
+        reject({
+          httpStatus: res.statusCode
+        })
+      },
+      fail: reject
+    })
+  })
+}
+
 module.exports = {
-  uploadAvatar
+  uploadAvatar,
+  uploadAppFile,
+  downloadPreviewFile
 }

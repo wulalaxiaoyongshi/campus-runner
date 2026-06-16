@@ -15,12 +15,9 @@ public enum IdempotentBizTypeEnum {
     WITHDRAW_AUDIT(6, "提现审核"),
     COMPLAINT_HANDLE(7, "投诉处理"),
     ADMIN_FORCE_PROCESS(8, "管理员强制处理"),
-
-    /**
-     * 跑腿员接单、取件、配送、送达、申请取消。
-     */
-    RUNNER_ORDER_OPERATION(9, "跑腿员订单操作");
-
+    RUNNER_ORDER_OPERATION(9, "跑腿员订单操作"),
+    CREATE_COMPLAINT(10,"发起投诉"),
+    HANDLE_CANCEL_REQUEST(11, "处理取消申请");
     private final Integer code;
     private final String desc;
 }

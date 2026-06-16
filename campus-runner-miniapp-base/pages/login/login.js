@@ -13,16 +13,52 @@ const storage = require('../../utils/storage')
 
 Page({
   data: {
-    loading: false
+    loading: false,
+    hasToken: false,
+    cachedUserInfo: null
   },
 
   onLoad() {
     const token = storage.getToken()
 
     if (token) {
-      wx.switchTab({
-        url: '/pages/index/index'
+      this.setData({
+        hasToken: true,
+        cachedUserInfo: storage.getUserInfo()
       })
+    }
+  },
+
+  continueWithCachedLogin() {
+    if (!storage.getToken()) {
+      this.setData({
+        hasToken: false,
+        cachedUserInfo: null
+      })
+      return
+    }
+
+    wx.switchTab({
+      url: '/pages/index/index'
+    })
+  },
+
+  async switchAccountLogin() {
+    if (this.data.loading) {
+      return
+    }
+
+    try {
+      if (storage.getToken()) {
+        await authService.logout().catch(() => null)
+      }
+    } finally {
+      storage.clearLoginStorage()
+      this.setData({
+        hasToken: false,
+        cachedUserInfo: null
+      })
+      this.handleLogin()
     }
   },
 
@@ -30,6 +66,8 @@ Page({
     if (this.data.loading) {
       return
     }
+
+    storage.clearLoginStorage()
 
     this.setData({
       loading: true

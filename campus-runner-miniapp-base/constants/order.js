@@ -44,6 +44,15 @@ const ORDER_STATUS_TABS = [
   { label: '已取消', value: ORDER_STATUS.CANCELED }
 ]
 
+const RUNNER_ORDER_TABS = [
+  { label: '全部', value: '' },
+  { label: '取件', value: ORDER_STATUS.ACCEPTED },
+  { label: '配送', value: ORDER_STATUS.DELIVERING },
+  { label: '确认', value: ORDER_STATUS.WAIT_CONFIRM },
+  { label: '完成', value: ORDER_STATUS.COMPLETED },
+  { label: '处理中', value: ORDER_STATUS.PLATFORM_PROCESSING }
+]
+
 const ORDER_STATUS_MAP = {
   0: '待支付',
   1: '待接单',
@@ -121,16 +130,70 @@ function canConfirm(order) {
   )
 }
 
+function canComplain(order) {
+  return (
+    order &&
+    order.orderStatus === ORDER_STATUS.WAIT_CONFIRM &&
+    order.payStatus === ORDER_PAY_STATUS.PAID &&
+    order.fundStatus === ORDER_FUND_STATUS.FROZEN &&
+    !!order.deliveredTime
+  )
+}
+
+function canRunnerAccept(order) {
+  return order && order.orderStatus === ORDER_STATUS.WAIT_ACCEPT
+}
+
+function canRunnerPickup(order) {
+  return order && order.orderStatus === ORDER_STATUS.ACCEPTED
+}
+
+function canRunnerStartDelivery(order) {
+  return order && order.orderStatus === ORDER_STATUS.PICKED_UP
+}
+
+function canRunnerDelivered(order) {
+  return order && order.orderStatus === ORDER_STATUS.DELIVERING
+}
+
+function canRunnerRequestCancel(order) {
+  return (
+    order &&
+    (order.orderStatus === ORDER_STATUS.ACCEPTED ||
+      order.orderStatus === ORDER_STATUS.PICKED_UP ||
+      order.orderStatus === ORDER_STATUS.DELIVERING)
+  )
+}
+
+function getOrderStatusClass(order) {
+  const status = order && order.orderStatus
+
+  if (status === ORDER_STATUS.COMPLETED) return 'status-success'
+  if (status === ORDER_STATUS.CANCELED || status === ORDER_STATUS.CLOSED) return 'status-muted'
+  if (status === ORDER_STATUS.COMPLAINT_PROCESSING || status === ORDER_STATUS.PLATFORM_PROCESSING) return 'status-warning'
+  if (status === ORDER_STATUS.WAIT_PAY) return 'status-danger'
+
+  return 'status-primary'
+}
+
 module.exports = {
   ORDER_STATUS,
   ORDER_PAY_STATUS,
   ORDER_FUND_STATUS,
   ORDER_STATUS_TABS,
+  RUNNER_ORDER_TABS,
   CANCEL_REASON_OPTIONS,
   getOrderStatusText,
   getPayStatusText,
   getFundStatusText,
   canMockPay,
   canCancel,
-  canConfirm
+  canConfirm,
+  canComplain,
+  canRunnerAccept,
+  canRunnerPickup,
+  canRunnerStartDelivery,
+  canRunnerDelivered,
+  canRunnerRequestCancel,
+  getOrderStatusClass
 }

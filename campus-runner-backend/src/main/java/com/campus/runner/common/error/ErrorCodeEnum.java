@@ -61,6 +61,15 @@ public enum ErrorCodeEnum implements ErrorCode {
     WX_SERVICE_ERROR(41002, "微信服务调用失败"),
     WX_OPENID_EMPTY(41003, "微信 openid 获取失败"),
 
+    COMPLAINT_NOT_FOUND(42001, "投诉记录不存在"),
+    COMPLAINT_STATUS_NOT_ALLOWED(42002, "投诉状态不允许当前操作"),
+    COMPLAINT_ALREADY_EXISTS(42003, "当前订单已存在待处理投诉"),
+    COMPLAINT_EVIDENCE_INVALID(42004, "投诉证据文件不合法"),
+
+    CANCEL_REQUEST_NOT_FOUND(43001, "取消申请不存在"),
+    CANCEL_REQUEST_STATUS_NOT_ALLOWED(43002, "取消申请状态不允许当前操作"),
+    CANCEL_REQUEST_ORIGIN_STATUS_NOT_FOUND(43003, "无法找到取消申请前的订单状态"),
+
     WALLET_NOT_FOUND(51001, "钱包不存在"),
     WALLET_BALANCE_NOT_ENOUGH(51002, "钱包余额不足"),
     WALLET_FROZEN(51003, "钱包已被冻结"),

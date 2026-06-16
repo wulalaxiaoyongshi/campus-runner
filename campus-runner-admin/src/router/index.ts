@@ -221,7 +221,19 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
           icon: 'ep:bell',
           permission: 'notice:list'
         }
-      },
+      }
+    ]
+  },
+  {
+    path: '/order-manage',
+    component: Layout,
+    redirect: '/order-manage/orders',
+    name: 'OrderManage',
+    meta: {
+      title: '订单管理',
+      icon: 'ep:tickets'
+    },
+    children: [
       {
         path: 'orders',
         name: 'AdminOrderManage',
@@ -230,6 +242,78 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
           title: '订单列表',
           icon: 'ep:tickets',
           permission: 'order:list'
+        }
+      },
+      {
+        path: 'complaints',
+        name: 'AdminComplaintManage',
+        component: () => import('@/views/AdminComplaint/index.vue'),
+        meta: {
+          title: '投诉管理',
+          icon: 'ep:warning',
+          permission: 'complaint:list'
+        }
+      },
+      {
+        path: 'cancel-requests',
+        name: 'AdminCancelRequestManage',
+        component: () => import('@/views/AdminCancelRequest/index.vue'),
+        meta: {
+          title: '取消申请',
+          icon: 'ep:circle-close',
+          permission: 'order-cancel-request:list'
+        }
+      }
+    ]
+  },
+  {
+    path: '/finance-manage',
+    component: Layout,
+    redirect: '/finance-manage/payment-records',
+    name: 'FinanceManage',
+    meta: {
+      title: '财务管理',
+      icon: 'ep:money'
+    },
+    children: [
+      {
+        path: 'payment-records',
+        name: 'AdminPaymentRecordManage',
+        component: () => import('@/views/AdminFinance/PaymentRecords.vue'),
+        meta: {
+          title: '支付流水',
+          icon: 'ep:credit-card',
+          permission: 'payment:list'
+        }
+      },
+      {
+        path: 'refund-records',
+        name: 'AdminRefundRecordManage',
+        component: () => import('@/views/AdminFinance/RefundRecords.vue'),
+        meta: {
+          title: '退款流水',
+          icon: 'ep:refresh-left',
+          permission: 'refund:list'
+        }
+      },
+      {
+        path: 'order-funds',
+        name: 'AdminOrderFundManage',
+        component: () => import('@/views/AdminFinance/OrderFunds.vue'),
+        meta: {
+          title: '订单资金',
+          icon: 'ep:wallet',
+          permission: 'order-fund:list'
+        }
+      },
+      {
+        path: 'platform-incomes',
+        name: 'AdminPlatformIncomeManage',
+        component: () => import('@/views/AdminFinance/PlatformIncomes.vue'),
+        meta: {
+          title: '平台收入',
+          icon: 'ep:coin',
+          permission: 'platform-income:list'
         }
       }
     ]

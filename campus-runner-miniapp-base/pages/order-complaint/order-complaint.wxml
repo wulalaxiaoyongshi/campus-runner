@@ -1,0 +1,85 @@
+<view class="complaint-page">
+  <view wx:if="{{loading && !order}}" class="card loading-card">正在加载订单...</view>
+
+  <view wx:elif="{{loaded && !order}}" class="card empty-card">
+    <view class="empty-title">订单不存在或加载失败</view>
+    <button class="secondary-btn reload-btn" bindtap="loadOrderDetail">重新加载</button>
+  </view>
+
+  <block wx:else>
+    <view class="card order-card">
+      <view class="order-card-header">
+        <view>
+          <view class="order-no">{{order.orderNo}}</view>
+          <view class="order-status {{statusClass}}">{{order.orderStatusTextDisplay}}</view>
+        </view>
+        <view class="order-status-sub">
+          <view>支付：{{order.payStatusTextDisplay}}</view>
+          <view>资金：{{order.fundStatusTextDisplay}}</view>
+        </view>
+      </view>
+      <view class="order-hint">{{order.statusHint}}</view>
+    </view>
+
+    <view class="card form-card">
+      <view class="section-title">投诉类型</view>
+      <view class="type-list">
+        <view
+          wx:for="{{complaintTypes}}"
+          wx:key="value"
+          class="type-item {{complaintType === item.value ? 'active' : ''}}"
+          data-value="{{item.value}}"
+          bindtap="onComplaintTypeTap"
+        >
+          <view class="type-dot"></view>
+          <view class="type-text">{{item.label}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card form-card">
+      <view class="section-title">投诉内容</view>
+      <textarea
+        class="content-input"
+        maxlength="{{contentMaxLength}}"
+        value="{{complaintContent}}"
+        placeholder="请说明投诉原因、发生经过和希望平台协助处理的内容"
+        bindinput="onComplaintContentInput"
+      />
+      <view class="input-footer">
+        <text>至少 {{contentMinLength}} 个字</text>
+        <text>{{complaintContent.length || 0}}/{{contentMaxLength}}</text>
+      </view>
+    </view>
+
+    <view class="card form-card">
+      <view class="section-header">
+        <view class="section-title">投诉证据</view>
+        <view class="section-count">{{evidenceFileIds.length}}/{{maxEvidenceCount}}</view>
+      </view>
+      <view class="section-desc">请上传图片证据，提交时仅会发送后端返回的文件 ID。</view>
+      <file-uploader
+        bizType="{{evidenceBizType}}"
+        maxCount="{{maxEvidenceCount}}"
+        value="{{evidenceFiles}}"
+        disabled="{{submitting || !canSubmitComplaint}}"
+        showPdf="{{false}}"
+        bind:change="onEvidenceChange"
+        bind:uploadfailed="onEvidenceUploadFailed"
+      />
+    </view>
+
+    <view class="submit-spacer"></view>
+
+    <view class="submit-bar">
+      <button
+        class="submit-btn"
+        loading="{{submitting}}"
+        disabled="{{submitting || confirmingSubmit || !canSubmitComplaint}}"
+        bindtap="submitComplaint"
+      >
+        {{submitting ? '提交中...' : '提交投诉'}}
+      </button>
+    </view>
+  </block>
+</view>

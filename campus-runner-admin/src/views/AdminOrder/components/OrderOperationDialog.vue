@@ -59,6 +59,12 @@ const ensureRequestId = () => {
   }
 }
 
+const clearRequestIdOnBusinessChange = () => {
+  if (visible.value && !submitting.value) {
+    requestId.value = ''
+  }
+}
+
 const resetState = () => {
   form.reason = ''
   form.refundFlag = false
@@ -192,7 +198,11 @@ const handleSubmit = async () => {
       </ElFormItem>
 
       <ElFormItem v-if="operationType === 'forceCancel'" label="退款处理">
-        <ElCheckbox v-model="form.refundFlag" :disabled="refundFlagDisabled">
+        <ElCheckbox
+          v-model="form.refundFlag"
+          :disabled="refundFlagDisabled"
+          @change="clearRequestIdOnBusinessChange"
+        >
           已支付订单同步生成模拟退款记录
         </ElCheckbox>
       </ElFormItem>
@@ -205,6 +215,7 @@ const handleSubmit = async () => {
           maxlength="255"
           show-word-limit
           :placeholder="`请输入${config.reasonLabel}`"
+          @input="clearRequestIdOnBusinessChange"
         />
       </ElFormItem>
     </ElForm>

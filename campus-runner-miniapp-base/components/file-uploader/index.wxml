@@ -23,7 +23,20 @@
             <progress percent="{{item.progress}}" stroke-width="4" active />
             <text class="progress-text">{{item.progress}}%</text>
           </view>
+
+          <view class="file-error" wx:if="{{item.failed}}">
+            {{item.errorMessage || '上传失败'}}
+          </view>
         </view>
+      </view>
+
+      <view
+        class="file-retry"
+        wx:if="{{!disabled && item.failed}}"
+        bindtap="retryFile"
+        data-index="{{index}}"
+      >
+        重试
       </view>
 
       <view
@@ -59,6 +72,6 @@
   </view>
 
   <view class="upload-tip">
-    支持 jpg、jpeg、png、webp、pdf，单个文件不超过 10MB
+    {{showPdf ? '支持 jpg、jpeg、png、webp、pdf，单个文件不超过 10MB' : '支持 jpg、jpeg、png、webp，单个文件不超过 10MB'}}
   </view>
 </view>
