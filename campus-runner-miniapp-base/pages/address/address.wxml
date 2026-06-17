@@ -1,4 +1,4 @@
-<view class="container">
+<view class="container safe-container">
   <view class="page-header">
     <view class="page-title">我的地址</view>
     <view class="page-desc">管理你的常用收货地址、宿舍地址和校园地点</view>

@@ -1,3 +1,7 @@
+.profile-edit-page {
+  padding-bottom: calc(160rpx + env(safe-area-inset-bottom));
+}
+
 .form-card {
   margin-bottom: 32rpx;
 }
@@ -66,6 +70,6 @@
   font-size: 24rpx;
 }
 
-.submit-btn {
-  margin-top: 32rpx;
+.save-btn {
+  width: 100% !important;
 }

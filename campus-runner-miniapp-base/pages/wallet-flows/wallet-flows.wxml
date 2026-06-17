@@ -1,0 +1,85 @@
+<view class="container safe-container">
+  <view class="page-header">
+    <view class="page-title">钱包流水</view>
+    <view class="page-desc">收入、支出、冻结与解冻记录</view>
+  </view>
+
+  <scroll-view scroll-x class="tabs-scroll">
+    <view class="tabs-row">
+      <view
+        wx:for="{{flowTypeTabs}}"
+        wx:key="value"
+        wx:for-item="tab"
+        class="type-tab {{flowType === tab.value ? 'active' : ''}}"
+        data-value="{{tab.value}}"
+        bindtap="handleTypeChange"
+      >
+        {{tab.label}}
+      </view>
+    </view>
+  </scroll-view>
+
+  <scroll-view scroll-x class="filter-scroll">
+    <view class="filter-row">
+      <picker mode="date" bindchange="onBeginDateChange">
+        <view class="filter-pill">{{beginTime ? beginTime.slice(0, 10) : '开始'}}</view>
+      </picker>
+      <picker mode="date" bindchange="onEndDateChange">
+        <view class="filter-pill">{{endTime ? endTime.slice(0, 10) : '结束'}}</view>
+      </picker>
+      <button class="clear-btn" bindtap="clearFilters">重置</button>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{loading && records.length === 0}}" class="card state-card">正在加载流水...</view>
+
+  <view wx:elif="{{loadError && records.length === 0}}" class="card state-card">
+    <view class="state-title">流水加载失败</view>
+    <view class="state-desc">请检查网络后重试</view>
+    <button class="secondary-btn state-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <view wx:elif="{{loaded && records.length === 0}}" class="card state-card">
+    <view class="state-title">暂无流水</view>
+    <view class="state-desc">当前筛选下没有钱包变动记录</view>
+  </view>
+
+  <block wx:else>
+    <view wx:for="{{records}}" wx:key="flowId" wx:for-item="item" class="flow-card">
+      <view class="flow-top">
+        <view>
+          <view class="flow-title">{{item.flowTypeTextDisplay}}</view>
+          <view class="flow-time">{{item.createTimeText}}</view>
+        </view>
+        <view class="amount {{item.directionClass}}">{{item.amountText}}</view>
+      </view>
+
+      <view class="flow-tags">
+        <view class="direction-tag {{item.directionClass}}">{{item.directionTextDisplay}}</view>
+        <view class="status-tag">{{item.flowStatusTextDisplay}}</view>
+      </view>
+
+      <view class="info-block">
+        <view class="info-row">
+          <text class="label">业务编号</text>
+          <text class="value">{{item.bizNo || item.relatedOrderNo || item.flowNo || '-'}}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">可用余额</text>
+          <text class="value">{{item.availableBeforeText}} → {{item.availableAfterText}}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">冻结余额</text>
+          <text class="value">{{item.frozenBeforeText}} → {{item.frozenAfterText}}</text>
+        </view>
+        <view class="info-row" wx:if="{{item.remark}}">
+          <text class="label">备注</text>
+          <text class="value">{{item.remark}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{loadingMore}}" class="load-more-text">正在加载更多...</view>
+    <view wx:elif="{{noMore && records.length > 0}}" class="load-more-text">没有更多流水了</view>
+  </block>
+</view>

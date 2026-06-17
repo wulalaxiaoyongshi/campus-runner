@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.campus.runner.modules.dashboard.mapper.AdminDashboardMapper">
+
+    <!--
+        管理端工作台概览统计。
+
+        设计原则：
+
+        1. 不使用多表 JOIN。
+           订单、投诉、申请、提现和收入是相互独立的业务表，
+           使用 JOIN 容易因为一对多关联造成统计结果被重复放大。
+
+        2. 每个指标使用独立的标量子查询。
+
+        3. 普通管理员传入 schoolId、campusId；
+           超级管理员两个字段为空，统计全平台。
+
+        4. 所有统计都排除逻辑删除数据。
+
+        5. 今日统计使用左闭右开时间范围：
+           >= todayStart
+           < tomorrowStart
+    -->
+    <select id="selectOverview"
+            resultType="com.campus.runner.modules.dashboard.vo.AdminDashboardOverviewVO">
+
+        SELECT
+
+        /* ==================================================
+        1. 今日创建订单数量
+        ================================================== */
+        (
+        SELECT COUNT(*)
+        FROM campus_order co
+        WHERE co.deleted = 0
+        AND co.create_time <![CDATA[ >= ]]> #{query.todayStart}
+        AND co.create_time <![CDATA[ < ]]> #{query.tomorrowStart}
+
+        <if test="query.schoolId != null">
+            AND co.school_id = #{query.schoolId}
+        </if>
+
+        <if test="query.campusId != null">
+            AND co.campus_id = #{query.campusId}
+        </if>
+        ) AS todayOrderCount,
+
+        /* ==================================================
+        2. 今日完成订单数量
+
+        这里按 complete_time 统计，
+        不能使用 create_time。
+        ================================================== */
+        (
+        SELECT COUNT(*)
+        FROM campus_order co
+        WHERE co.deleted = 0
+        AND co.order_status = #{query.completedOrderStatus}
+        AND co.complete_time <![CDATA[ >= ]]> #{query.todayStart}
+        AND co.complete_time <![CDATA[ < ]]> #{query.tomorrowStart}
+
+        <if test="query.schoolId != null">
+            AND co.school_id = #{query.schoolId}
+        </if>
+
+        <if test="query.campusId != null">
+            AND co.campus_id = #{query.campusId}
+        </if>
+        ) AS todayCompletedOrderCount,
+
+        /* ==================================================
+        3. 当前待接单订单数量
+
+        这是当前状态统计，不限制创建日期。
+        ================================================== */
+        (
+        SELECT COUNT(*)
+        FROM campus_order co
+        WHERE co.deleted = 0
+        AND co.order_status = #{query.waitingAcceptOrderStatus}
+
+        <if test="query.schoolId != null">
+            AND co.school_id = #{query.schoolId}
+        </if>
+
+        <if test="query.campusId != null">
+            AND co.campus_id = #{query.campusId}
+        </if>
+        ) AS waitingAcceptOrderCount,
+
+        /* ==================================================
+        4. 当前处理中的投诉数量
+
+        当前严格统计 complaint_status = 1。
+        ================================================== */
+        (
+        SELECT COUNT(*)
+        FROM order_complaint oc
+        WHERE oc.deleted = 0
+        AND oc.complaint_status =
+        #{query.processingComplaintStatus}
+
+        <if test="query.schoolId != null">
+            AND oc.school_id = #{query.schoolId}
+        </if>
+
+        <if test="query.campusId != null">
+            AND oc.campus_id = #{query.campusId}
+        </if>
+        ) AS processingComplaintCount,
+
+        /* ==================================================
+        5. 当前待审核跑腿员申请数量
+        ================================================== */
+        (
+        SELECT COUNT(*)
+        FROM runner_application ra
+        WHERE ra.deleted = 0
+        AND ra.audit_status =
+        #{query.pendingRunnerApplicationStatus}
+
+        <if test="query.schoolId != null">
+            AND ra.school_id = #{query.schoolId}
+        </if>
+
+        <if test="query.campusId != null">
+            AND ra.campus_id = #{query.campusId}
+        </if>
+        ) AS pendingRunnerApplicationCount,
+
+        /* ==================================================
+        6. 当前待审核提现数量
+        ================================================== */
+        (
+        SELECT COUNT(*)
+        FROM withdraw_record wr
+        WHERE wr.deleted = 0
+        AND wr.withdraw_status =
+        #{query.pendingWithdrawStatus}
+
+        <if test="query.schoolId != null">
+            AND wr.school_id = #{query.schoolId}
+        </if>
+
+        <if test="query.campusId != null">
+            AND wr.campus_id = #{query.campusId}
+        </if>
+        ) AS pendingWithdrawCount,
+
+        /* ==================================================
+        7. 今日已入账平台收入
+
+        必须统计 platform_income_record，
+        不能直接对订单佣金字段求和。
+        ================================================== */
+        (
+        SELECT COALESCE(
+        SUM(pir.income_amount),
+        0.00
+        )
+        FROM platform_income_record pir
+        WHERE pir.deleted = 0
+        AND pir.income_status =
+        #{query.recordedPlatformIncomeStatus}
+        AND pir.income_time <![CDATA[ >= ]]> #{query.todayStart}
+        AND pir.income_time <![CDATA[ < ]]> #{query.tomorrowStart}
+
+        <if test="query.schoolId != null">
+            AND pir.school_id = #{query.schoolId}
+        </if>
+
+        <if test="query.campusId != null">
+            AND pir.campus_id = #{query.campusId}
+        </if>
+        ) AS todayPlatformIncome
+
+    </select>
+
+</mapper>

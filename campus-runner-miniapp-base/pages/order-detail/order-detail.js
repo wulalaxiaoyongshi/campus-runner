@@ -6,6 +6,7 @@ const auth = require('../../utils/auth')
 const orderService = require('../../services/order')
 const runnerOrderService = require('../../services/runner-order')
 const { createRequestId } = require('../../utils/request-id')
+const { formatMoney, formatDateTime } = require('../../utils/format')
 const {
   CANCEL_REASON_OPTIONS,
   canCancel,
@@ -246,19 +247,19 @@ Page({
       orderStatusTextDisplay: getOrderStatusText(order),
       payStatusTextDisplay: getPayStatusText(order),
       fundStatusTextDisplay: getFundStatusText(order),
-      orderAmountText: this.formatMoney(order.orderAmount),
-      platformCommissionAmountText: this.formatMoney(order.platformCommissionAmount),
-      runnerIncomeAmountText: this.formatMoney(order.runnerIncomeAmount),
-      expectDeliveryTimeText: this.formatDateTime(order.expectDeliveryTime),
-      createTimeText: this.formatDateTime(order.createTime),
-      updateTimeText: this.formatDateTime(order.updateTime),
-      payTimeText: this.formatDateTime(order.payTime),
-      acceptTimeText: this.formatDateTime(order.acceptTime),
-      pickupTimeText: this.formatDateTime(order.pickupTime),
-      deliveryStartTimeText: this.formatDateTime(order.deliveryStartTime),
-      deliveredTimeText: this.formatDateTime(order.deliveredTime),
-      completeTimeText: this.formatDateTime(order.completeTime),
-      cancelTimeText: this.formatDateTime(order.cancelTime)
+      orderAmountText: formatMoney(order.orderAmount, '-'),
+      platformCommissionAmountText: formatMoney(order.platformCommissionAmount, '-'),
+      runnerIncomeAmountText: formatMoney(order.runnerIncomeAmount, '-'),
+      expectDeliveryTimeText: formatDateTime(order.expectDeliveryTime),
+      createTimeText: formatDateTime(order.createTime),
+      updateTimeText: formatDateTime(order.updateTime),
+      payTimeText: formatDateTime(order.payTime),
+      acceptTimeText: formatDateTime(order.acceptTime),
+      pickupTimeText: formatDateTime(order.pickupTime),
+      deliveryStartTimeText: formatDateTime(order.deliveryStartTime),
+      deliveredTimeText: formatDateTime(order.deliveredTime),
+      completeTimeText: formatDateTime(order.completeTime),
+      cancelTimeText: formatDateTime(order.cancelTime)
     }
   },
 
@@ -274,20 +275,9 @@ Page({
   formatStatusLog(log) {
     return {
       ...log,
-      createTimeText: this.formatDateTime(log.createTime),
+      createTimeText: formatDateTime(log.createTime),
       statusText: `${log.fromStatusText || '初始'} -> ${log.toStatusText || '-'}`
     }
-  },
-
-  formatMoney(value) {
-    if (value === undefined || value === null || value === '') return '-'
-    const numberValue = Number(value)
-    return Number.isFinite(numberValue) ? `¥${numberValue.toFixed(2)}` : '-'
-  },
-
-  formatDateTime(value) {
-    if (!value) return '-'
-    return String(value).replace(/-/g, '/').slice(0, 16)
   },
 
   ensureMockPayRequestId() {

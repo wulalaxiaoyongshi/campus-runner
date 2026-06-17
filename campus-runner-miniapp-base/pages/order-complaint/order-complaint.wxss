@@ -148,39 +148,8 @@
   line-height: 42rpx;
 }
 
-.input-footer {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 12rpx;
-  color: #969799;
-  font-size: 24rpx;
-}
-
-.submit-spacer {
-  height: 150rpx;
-}
-
-.submit-bar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 10;
-  padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
-  background-color: #ffffff;
-  box-shadow: 0 -8rpx 24rpx rgba(0, 0, 0, 0.06);
-}
-
 .submit-btn {
   width: 100% !important;
-  height: 88rpx;
-  line-height: 88rpx;
-  padding: 0;
-  margin: 0 !important;
-  border-radius: 44rpx;
-  background-color: #1989fa;
-  color: #ffffff;
-  font-size: 32rpx;
 }
 
 button::after {

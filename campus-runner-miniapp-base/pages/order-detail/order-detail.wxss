@@ -4,6 +4,10 @@
   color: #666666;
 }
 
+.order-detail-page {
+  padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
+}
+
 .empty-title {
   color: #333333;
   font-size: 32rpx;

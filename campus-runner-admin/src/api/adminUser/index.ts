@@ -21,8 +21,10 @@ import type {
  *
  * @param params 查询参数
  */
-export const getAdminUserPageApi = (params: AdminUserPageQueryParams) => {
-  return request.get<PageResult<AdminUserPageVO>>({
+export const getAdminUserPageApi = (
+  params: AdminUserPageQueryParams
+): Promise<IResponse<PageResult<AdminUserPageVO>>> => {
+  return request.get({
     url: '/users',
     params
   })
@@ -33,8 +35,8 @@ export const getAdminUserPageApi = (params: AdminUserPageQueryParams) => {
  *
  * @param userId 用户 ID
  */
-export const getAdminUserDetailApi = (userId: number) => {
-  return request.get<AdminUserDetailVO>({
+export const getAdminUserDetailApi = (userId: number): Promise<IResponse<AdminUserDetailVO>> => {
+  return request.get({
     url: `/users/${userId}`
   })
 }
@@ -45,8 +47,11 @@ export const getAdminUserDetailApi = (userId: number) => {
  * @param userId 用户 ID
  * @param data 修改参数
  */
-export const updateAdminUserStatusApi = (userId: number, data: AdminUserStatusUpdateDTO) => {
-  return request.patch<AdminUserDetailVO>({
+export const updateAdminUserStatusApi = (
+  userId: number,
+  data: AdminUserStatusUpdateDTO
+): Promise<IResponse<AdminUserDetailVO>> => {
+  return request.patch({
     url: `/users/${userId}/status`,
     data
   })

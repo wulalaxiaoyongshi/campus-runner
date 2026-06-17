@@ -1,23 +1,47 @@
-.user-card {
+.safe-container {
+  padding-bottom: calc(32rpx + env(safe-area-inset-bottom));
+}
+
+.profile-card {
   display: flex;
   align-items: center;
-  margin-bottom: 24rpx;
+  margin-bottom: 22rpx;
+  padding: 30rpx;
+  border-radius: 24rpx;
+  background-color: #ffffff;
+  box-shadow: 0 8rpx 22rpx rgba(31, 35, 41, 0.04);
+}
+
+.avatar-box {
+  flex-shrink: 0;
+  width: 112rpx;
+  height: 112rpx;
+  margin-right: 22rpx;
+}
+
+.avatar-img,
+.avatar-placeholder {
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: 50%;
+}
+
+.avatar-img {
+  background-color: #f6f8fb;
 }
 
 .avatar-placeholder {
-  width: 120rpx;
-  height: 120rpx;
-  line-height: 120rpx;
-  border-radius: 60rpx;
+  line-height: 112rpx;
   background-color: #1989fa;
   color: #ffffff;
-  font-size: 44rpx;
+  font-size: 42rpx;
   font-weight: 700;
   text-align: center;
 }
 
-.info {
-  margin-left: 24rpx;
+.profile-info {
+  flex: 1;
+  min-width: 0;
 }
 
 .nickname {
@@ -27,98 +51,95 @@
 }
 
 .sub-info {
-  margin-top: 10rpx;
-  color: #999999;
+  margin-top: 8rpx;
+  color: #86909c;
   font-size: 24rpx;
 }
 
-.info-card {
-  margin-bottom: 24rpx;
+.edit-btn {
+  flex-shrink: 0;
+  width: 108rpx !important;
+  height: 60rpx;
+  line-height: 60rpx;
+  margin: 0 !important;
+  padding: 0;
+  border-radius: 30rpx;
+  color: #1989fa;
+  background-color: #e8f3ff;
+  font-size: 25rpx;
 }
 
-.row {
+.status-card,
+.menu-card,
+.info-card {
+  margin-bottom: 22rpx;
+}
+
+.status-top {
   display: flex;
   justify-content: space-between;
-  padding: 24rpx 0;
-  border-bottom: 1rpx solid #eeeeee;
+  align-items: flex-start;
 }
 
-.row:last-child {
-  border-bottom: none;
+.status-desc {
+  margin-top: 8rpx;
+  color: #86909c;
+  font-size: 24rpx;
+  line-height: 36rpx;
 }
 
-.label {
-  color: #666666;
-  font-size: 28rpx;
-}
-
-.value {
-  color: #323233;
-  font-size: 28rpx;
-}
-
-.runner-card {
-  margin-bottom: 24rpx;
-}
-
-.runner-title {
-  color: #1f2329;
-  font-size: 32rpx;
-  font-weight: 700;
-}
-
-.runner-desc {
-  margin-top: 12rpx;
-  color: #666666;
-  font-size: 26rpx;
-  line-height: 1.6;
-}
-
-.user-card {
+.status-actions {
   display: flex;
-  align-items: center;
-  margin-bottom: 24rpx;
+  margin-top: 26rpx;
 }
 
-.avatar-box {
-  width: 128rpx;
-  height: 128rpx;
-  margin-right: 24rpx;
-  flex-shrink: 0;
-}
-
-.avatar-img {
-  width: 128rpx;
-  height: 128rpx;
-  border-radius: 50%;
-  background-color: #f7f8fa;
-}
-
-.avatar-placeholder {
-  width: 128rpx;
-  height: 128rpx;
-  line-height: 128rpx;
-  border-radius: 50%;
-  background-color: #1989fa;
-  color: #ffffff;
-  font-size: 48rpx;
-  font-weight: 600;
-  text-align: center;
-}
-
-.info {
+.runner-main-btn,
+.runner-sub-btn {
+  width: auto !important;
   flex: 1;
-  min-width: 0;
 }
 
-.nickname {
-  font-size: 36rpx;
-  font-weight: 700;
+.runner-sub-btn {
+  margin-left: 18rpx !important;
+}
+
+.menu-card {
+  padding: 0 28rpx;
+}
+
+.menu-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 104rpx;
+  padding: 22rpx 0;
+}
+
+.menu-item + .menu-item {
+  border-top: 1rpx solid #f2f3f5;
+}
+
+.menu-title {
   color: #1f2329;
-  margin-bottom: 8rpx;
+  font-size: 29rpx;
+  font-weight: 600;
 }
 
-.sub-info {
-  font-size: 26rpx;
-  color: #999999;
+.menu-desc {
+  margin-top: 6rpx;
+  color: #86909c;
+  font-size: 23rpx;
+}
+
+.menu-arrow {
+  color: #c9cdd4;
+  font-size: 44rpx;
+}
+
+.info-card .section-title {
+  margin-bottom: 12rpx;
+}
+
+.logout-row {
+  margin-top: 8rpx;
 }

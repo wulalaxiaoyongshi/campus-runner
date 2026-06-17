@@ -1,0 +1,76 @@
+<view class="container safe-container">
+  <view class="balance-card">
+    <view class="balance-label">当前可用余额</view>
+    <view class="balance-value">{{availableBalanceText}}</view>
+    <view class="balance-desc">{{amountHint}}</view>
+  </view>
+
+  <view class="card form-card">
+    <view class="section-title">提现金额</view>
+    <view class="amount-input-row">
+      <text class="currency">¥</text>
+      <input
+        class="amount-input"
+        type="digit"
+        value="{{form.withdrawAmount}}"
+        placeholder="请输入提现金额"
+        disabled="{{submitting}}"
+        bindinput="onAmountInput"
+      />
+    </view>
+  </view>
+
+  <view class="card form-card">
+    <view class="section-title">收款账户</view>
+
+    <view class="form-item">
+      <view class="form-label">账户类型</view>
+      <picker
+        range="{{accountTypeRange}}"
+        value="{{accountTypeIndex}}"
+        disabled="{{submitting}}"
+        bindchange="onAccountTypeChange"
+      >
+        <view class="picker-value">{{accountTypeRange[accountTypeIndex]}}</view>
+      </picker>
+    </view>
+
+    <view class="form-item">
+      <view class="form-label">收款人姓名</view>
+      <input
+        class="form-input"
+        value="{{form.accountName}}"
+        maxlength="64"
+        placeholder="{{form.withdrawAccountType === 1 ? '线下人工可不填' : '请输入收款人姓名'}}"
+        disabled="{{submitting}}"
+        bindinput="onAccountNameInput"
+      />
+    </view>
+
+    <view class="form-item">
+      <view class="form-label">收款账号</view>
+      <input
+        class="form-input"
+        value="{{form.accountNo}}"
+        maxlength="128"
+        placeholder="{{form.withdrawAccountType === 1 ? '线下人工可不填' : '请输入收款账号'}}"
+        disabled="{{submitting}}"
+        bindinput="onAccountNoInput"
+      />
+    </view>
+
+    <view class="form-tip">收款账号只用于本次提现申请，页面不会展示完整账号。</view>
+  </view>
+
+  <view class="bottom-action-spacer"></view>
+  <view class="bottom-action-bar">
+    <button
+      class="primary-btn submit-btn"
+      loading="{{submitting}}"
+      disabled="{{submitting || loadingWallet}}"
+      bindtap="handleSubmit"
+    >
+      {{submitting ? '提交中...' : '提交提现申请'}}
+    </button>
+  </view>
+</view>

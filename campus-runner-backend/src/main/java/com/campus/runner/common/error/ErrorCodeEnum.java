@@ -75,6 +75,18 @@ public enum ErrorCodeEnum implements ErrorCode {
     WALLET_FROZEN(51003, "钱包已被冻结"),
     WALLET_INIT_FAILED(51004, "钱包初始化失败"),
 
+    WITHDRAW_NOT_FOUND(52001, "提现记录不存在"),
+    WITHDRAW_STATUS_NOT_ALLOWED(52002, "提现状态不允许当前操作"),
+    WITHDRAW_AMOUNT_INVALID(52003, "提现金额不合法"),
+    WITHDRAW_ACCOUNT_INVALID(52004, "提现收款账户不合法"),
+    WITHDRAW_CONCURRENT_OPERATION(52005, "提现状态已发生变化，请刷新后重试"),
+    /**
+     * 消息不存在或不属于当前用户。
+     *
+     * 为防止泄露其他用户消息是否存在，
+     * 不区分“消息不存在”和“没有访问权限”。
+     */
+    MESSAGE_NOT_FOUND(53001, "消息不存在或无权访问"),
     SYSTEM_ERROR(99999, "系统异常");
 
     private final Integer code;

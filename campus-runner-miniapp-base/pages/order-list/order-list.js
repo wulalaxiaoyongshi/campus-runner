@@ -4,8 +4,10 @@
 
 const auth = require('../../utils/auth')
 const orderService = require('../../services/order')
+const { formatMoney, formatDateTime } = require('../../utils/format')
 const {
   ORDER_STATUS_TABS,
+  getOrderStatusClass,
   getOrderStatusText,
   getPayStatusText
 } = require('../../constants/order')
@@ -153,25 +155,13 @@ Page({
     return {
       ...item,
       orderStatusTextDisplay: getOrderStatusText(item),
+      statusClass: getOrderStatusClass(item),
       payStatusTextDisplay: getPayStatusText(item),
-      amountText: this.formatMoney(item.orderAmount),
-      createTimeText: this.formatDateTime(item.createTime),
-      expectDeliveryTimeText: this.formatDateTime(item.expectDeliveryTime),
+      amountText: formatMoney(item.orderAmount),
+      createTimeText: formatDateTime(item.createTime, ''),
+      expectDeliveryTimeText: formatDateTime(item.expectDeliveryTime, ''),
       mainAddress: item.deliveryAddressDetail || item.deliveryLocationName || '-'
     }
-  },
-
-  formatMoney(value) {
-    const numberValue = Number(value || 0)
-    return `¥${numberValue.toFixed(2)}`
-  },
-
-  formatDateTime(value) {
-    if (!value) {
-      return ''
-    }
-
-    return String(value).replace(/-/g, '/').slice(0, 16)
   },
 
   goOrderDetail(event) {

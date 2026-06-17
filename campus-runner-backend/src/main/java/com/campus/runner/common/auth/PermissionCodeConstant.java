@@ -83,7 +83,7 @@ public final class PermissionCodeConstant {
 
         public static final String WITHDRAW_LIST = "withdraw:list";
         public static final String WITHDRAW_AUDIT = "withdraw:audit";
-
+        public static final String WITHDRAW_DETAIL = "withdraw:detail";
         public static final String SYSTEM_CONFIG_MANAGE = "system-config:manage";
 
         /**
@@ -374,6 +374,33 @@ public final class PermissionCodeConstant {
          */
         public static final String PLATFORM_INCOME_LIST =
                 "platform-income:list";
+
+        /**
+         * 管理员操作日志列表。
+         *
+         * 对应接口：
+         * GET /admin-api/v1/audit-logs
+         */
+        public static final String AUDIT_LOG_LIST =
+                "audit-log:list";
+
+        /**
+         * 登录日志列表。
+         *
+         * 对应接口：
+         * GET /admin-api/v1/login-logs
+         */
+        public static final String LOGIN_LOG_LIST =
+                "login-log:list";
+
+        /**
+         * 幂等记录列表。
+         *
+         * 对应接口：
+         * GET /admin-api/v1/idempotent-records
+         */
+        public static final String IDEMPOTENT_RECORD_LIST =
+                "idempotent-record:list";
     }
 
     /**

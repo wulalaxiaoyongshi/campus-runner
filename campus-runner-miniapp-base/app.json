@@ -8,6 +8,11 @@
     "pages/order-create/order-create",
     "pages/order-detail/order-detail",
     "pages/order-complaint/order-complaint",
+    "pages/wallet/wallet",
+    "pages/wallet-flows/wallet-flows",
+    "pages/withdraw-list/withdraw-list",
+    "pages/withdraw-apply/withdraw-apply",
+    "pages/message-center/message-center",
     "pages/profile/profile",
     "pages/profile-edit/profile-edit",
     "pages/location/location",
@@ -19,7 +24,7 @@
     "pages/address-edit/address-edit"
   ],
   "window": {
-    "navigationBarTitleText": "校园跑跑",
+    "navigationBarTitleText": "校园跑腿",
     "navigationBarBackgroundColor": "#1989fa",
     "navigationBarTextStyle": "white",
     "backgroundColor": "#f7f8fa"

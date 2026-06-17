@@ -1,4 +1,4 @@
-<view class="container">
+<view class="container safe-container">
   <view class="page-header">
     <view class="page-title">校园地点字典</view>
     <view class="page-desc">查看校园内可用的快递站、宿舍楼、教学楼、食堂和公共区域</view>

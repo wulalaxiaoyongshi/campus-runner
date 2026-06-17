@@ -39,7 +39,7 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
         }
       }),
       VueJsx(),
-      progress(),
+      process.stderr.isTTY ? progress() : undefined,
       env.VITE_USE_ALL_ELEMENT_PLUS_STYLE === 'false'
         ? createStyleImportPlugin({
             resolves: [ElementPlusResolve()],

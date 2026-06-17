@@ -2,6 +2,7 @@ const auth = require('../../utils/auth')
 const runnerOrderService = require('../../services/runner-order')
 const categoryService = require('../../services/category')
 const { createRequestId } = require('../../utils/request-id')
+const { formatMoney, formatDateTime } = require('../../utils/format')
 const {
   RUNNER_ORDER_TABS,
   canRunnerPickup,
@@ -185,14 +186,14 @@ Page({
       ...item,
       orderStatusTextDisplay: getOrderStatusText(item),
       statusClass: getOrderStatusClass(item),
-      runnerIncomeAmountText: this.formatMoney(item.runnerIncomeAmount),
-      orderAmountText: this.formatMoney(item.orderAmount),
-      expectDeliveryTimeText: this.formatDateTime(item.expectDeliveryTime),
-      createTimeText: this.formatDateTime(item.createTime),
-      acceptTimeText: this.formatDateTime(item.acceptTime),
-      pickupTimeText: this.formatDateTime(item.pickupTime),
-      deliveryStartTimeText: this.formatDateTime(item.deliveryStartTime),
-      deliveredTimeText: this.formatDateTime(item.deliveredTime),
+      runnerIncomeAmountText: formatMoney(item.runnerIncomeAmount),
+      orderAmountText: formatMoney(item.orderAmount),
+      expectDeliveryTimeText: formatDateTime(item.expectDeliveryTime),
+      createTimeText: formatDateTime(item.createTime),
+      acceptTimeText: formatDateTime(item.acceptTime),
+      pickupTimeText: formatDateTime(item.pickupTime),
+      deliveryStartTimeText: formatDateTime(item.deliveryStartTime),
+      deliveredTimeText: formatDateTime(item.deliveredTime),
       primaryActionType: action.type,
       primaryActionText: action.text,
       primaryActionDisabled: action.disabled,
@@ -217,17 +218,6 @@ Page({
       return { type: '', text: '平台处理中', disabled: true }
     }
     return { type: 'detail', text: '查看详情', disabled: false }
-  },
-
-  formatMoney(value) {
-    if (value === undefined || value === null || value === '') return '¥0.00'
-    const numberValue = Number(value)
-    return Number.isFinite(numberValue) ? `¥${numberValue.toFixed(2)}` : '¥0.00'
-  },
-
-  formatDateTime(value) {
-    if (!value) return '-'
-    return String(value).replace(/-/g, '/').slice(0, 16)
   },
 
   handleStatusChange(event) {

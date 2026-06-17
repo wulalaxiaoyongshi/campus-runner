@@ -3,17 +3,18 @@
 }
 
 .file-list {
-  margin-bottom: 20rpx;
+  margin-bottom: 18rpx;
 }
 
 .file-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20rpx;
-  margin-bottom: 16rpx;
-  background-color: #f7f8fa;
+  min-height: 104rpx;
+  padding: 18rpx;
+  margin-bottom: 14rpx;
   border-radius: 16rpx;
+  background-color: #f6f8fb;
 }
 
 .file-main {
@@ -24,16 +25,17 @@
 }
 
 .file-icon {
-  width: 72rpx;
-  height: 72rpx;
-  line-height: 72rpx;
-  border-radius: 12rpx;
-  background-color: #1989fa;
-  color: #ffffff;
-  font-size: 24rpx;
-  text-align: center;
-  margin-right: 20rpx;
   flex-shrink: 0;
+  width: 68rpx;
+  height: 68rpx;
+  line-height: 68rpx;
+  margin-right: 18rpx;
+  border-radius: 16rpx;
+  background-color: #e8f3ff;
+  color: #1989fa;
+  font-size: 23rpx;
+  font-weight: 600;
+  text-align: center;
 }
 
 .file-info {
@@ -42,8 +44,8 @@
 }
 
 .file-name {
-  font-size: 28rpx;
-  color: #323233;
+  color: #1f2329;
+  font-size: 27rpx;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -51,22 +53,25 @@
 
 .file-meta {
   margin-top: 6rpx;
-  font-size: 24rpx;
-  color: #969799;
+  color: #86909c;
+  font-size: 23rpx;
+}
+
+.file-remove,
+.file-retry {
+  flex-shrink: 0;
+  min-width: 72rpx;
+  margin-left: 16rpx;
+  font-size: 25rpx;
+  text-align: right;
 }
 
 .file-remove {
-  margin-left: 20rpx;
-  font-size: 26rpx;
   color: #ee0a24;
-  flex-shrink: 0;
 }
 
 .file-retry {
-  margin-left: 20rpx;
-  font-size: 26rpx;
   color: #1989fa;
-  flex-shrink: 0;
 }
 
 .file-error {
@@ -82,14 +87,15 @@
 
 .upload-btn {
   flex: 1;
-  height: 72rpx;
-  line-height: 72rpx;
+  height: 76rpx;
+  line-height: 76rpx;
   padding: 0;
   margin: 0;
-  border-radius: 36rpx;
-  font-size: 28rpx;
+  border-radius: 38rpx;
   color: #ffffff;
   background-color: #1989fa;
+  font-size: 27rpx;
+  font-weight: 600;
 }
 
 .upload-btn.outline {
@@ -103,9 +109,10 @@
 }
 
 .upload-tip {
-  margin-top: 16rpx;
-  font-size: 24rpx;
-  color: #969799;
+  margin-top: 14rpx;
+  color: #86909c;
+  font-size: 23rpx;
+  line-height: 34rpx;
 }
 
 .progress-wrap {
@@ -115,6 +122,6 @@
 .progress-text {
   display: block;
   margin-top: 4rpx;
-  font-size: 22rpx;
   color: #1989fa;
+  font-size: 22rpx;
 }

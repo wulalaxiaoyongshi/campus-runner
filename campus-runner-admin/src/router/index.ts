@@ -24,7 +24,7 @@ export const constantRouterMap: AppRouteRecordRaw[] = [
   {
     path: '/',
     component: Layout,
-    redirect: '/user-manage/app-users',
+    redirect: '/dashboard/overview',
     name: 'Root',
     meta: {
       hidden: true
@@ -91,6 +91,29 @@ export const constantRouterMap: AppRouteRecordRaw[] = [
  * 4. component 路径必须和 src/views/AdminUser/index.vue 完全一致。
  */
 export const asyncRouterMap: AppRouteRecordRaw[] = [
+  {
+    path: '/dashboard',
+    component: Layout,
+    redirect: '/dashboard/overview',
+    name: 'Dashboard',
+    meta: {
+      title: '工作台',
+      icon: 'ep:odometer',
+      permission: 'dashboard:view'
+    },
+    children: [
+      {
+        path: 'overview',
+        name: 'AdminDashboardOverview',
+        component: () => import('@/views/AdminDashboard/index.vue'),
+        meta: {
+          title: '数据概览',
+          icon: 'ep:data-analysis',
+          permission: 'dashboard:view'
+        }
+      }
+    ]
+  },
   {
     path: '/user-manage',
     component: Layout,
@@ -221,6 +244,36 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
           icon: 'ep:bell',
           permission: 'notice:list'
         }
+      },
+      {
+        path: 'audit-logs',
+        name: 'AdminAuditLogManage',
+        component: () => import('@/views/AdminLogs/AuditLogs.vue'),
+        meta: {
+          title: '审计日志',
+          icon: 'ep:document',
+          permission: 'audit-log:list'
+        }
+      },
+      {
+        path: 'login-logs',
+        name: 'AdminLoginLogManage',
+        component: () => import('@/views/AdminLogs/LoginLogs.vue'),
+        meta: {
+          title: '登录日志',
+          icon: 'ep:monitor',
+          permission: 'login-log:list'
+        }
+      },
+      {
+        path: 'idempotent-records',
+        name: 'AdminIdempotentRecordManage',
+        component: () => import('@/views/AdminIdempotent/index.vue'),
+        meta: {
+          title: '幂等记录',
+          icon: 'ep:key',
+          permission: 'idempotent-record:list'
+        }
       }
     ]
   },
@@ -276,6 +329,36 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
       icon: 'ep:money'
     },
     children: [
+      {
+        path: 'wallets',
+        name: 'AdminWalletManage',
+        component: () => import('@/views/AdminWallet/index.vue'),
+        meta: {
+          title: '钱包账户',
+          icon: 'ep:wallet',
+          permission: 'wallet:list'
+        }
+      },
+      {
+        path: 'wallet-flows',
+        name: 'AdminWalletFlowManage',
+        component: () => import('@/views/AdminWalletFlows/index.vue'),
+        meta: {
+          title: '钱包流水',
+          icon: 'ep:list',
+          permission: 'wallet-flow:list'
+        }
+      },
+      {
+        path: 'withdraws',
+        name: 'AdminWithdrawManage',
+        component: () => import('@/views/AdminWithdraw/index.vue'),
+        meta: {
+          title: '提现管理',
+          icon: 'ep:bank-card',
+          permission: 'withdraw:list'
+        }
+      },
       {
         path: 'payment-records',
         name: 'AdminPaymentRecordManage',

@@ -1,9 +1,11 @@
-<view class="container">
+<view class="container safe-container login-page">
   <view class="login-card card">
-    <view class="logo">跑</view>
+    <view class="logo-wrap">
+      <view class="logo">跑</view>
+    </view>
 
-    <view class="title">校园跑跑</view>
-    <view class="subtitle">校园跑腿服务平台</view>
+    <view class="title">校园跑腿</view>
+    <view class="subtitle">发布订单、接单配送、查看钱包与消息</view>
 
     <view wx:if="{{hasToken}}" class="cached-login">
       <view class="cached-title">当前已登录</view>

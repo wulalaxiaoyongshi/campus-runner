@@ -7,6 +7,7 @@
  */
 
 const noticeService = require('../../services/notice')
+const { formatDateTime } = require('../../utils/format')
 
 const NOTICE_TYPE_MAP = {
   1: '普通公告',
@@ -95,20 +96,9 @@ Page({
     return {
       ...notice,
       typeName: NOTICE_TYPE_MAP[notice.noticeType] || '公告',
-      publishTimeText: this.formatDateTime(notice.publishTime),
+      publishTimeText: formatDateTime(notice.publishTime, ''),
       contentText: notice.noticeContent || ''
     }
-  },
-
-  /**
-   * 格式化时间。
-   */
-  formatDateTime(value) {
-    if (!value) {
-      return ''
-    }
-
-    return String(value).replace(/-/g, '/').slice(0, 16)
   },
 
   /**

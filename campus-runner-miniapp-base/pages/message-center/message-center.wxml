@@ -1,0 +1,86 @@
+<view class="container safe-container">
+  <view class="page-header">
+    <view>
+      <view class="page-title">消息中心</view>
+      <view class="page-desc">订单、提现和系统通知</view>
+    </view>
+    <button
+      class="text-btn"
+      loading="{{readAllSubmitting}}"
+      disabled="{{readAllSubmitting || loading}}"
+      bindtap="handleReadAll"
+    >
+      全部已读
+    </button>
+  </view>
+
+  <view class="read-tabs">
+    <view
+      wx:for="{{readTabs}}"
+      wx:key="value"
+      wx:for-item="tab"
+      class="read-tab {{readStatus === tab.value ? 'active' : ''}}"
+      data-value="{{tab.value}}"
+      bindtap="handleReadStatusChange"
+    >
+      {{tab.label}}
+    </view>
+  </view>
+
+  <view wx:if="{{loading && records.length === 0}}" class="card state-card">正在加载消息...</view>
+
+  <view wx:elif="{{loadError && records.length === 0}}" class="card state-card">
+    <view class="state-title">消息加载失败</view>
+    <view class="state-desc">请检查网络后重试</view>
+    <button class="secondary-btn state-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <view wx:elif="{{loaded && records.length === 0}}" class="card state-card">
+    <view class="state-title">暂无消息</view>
+    <view class="state-desc">当前筛选下没有站内消息</view>
+  </view>
+
+  <block wx:else>
+    <view
+      wx:for="{{records}}"
+      wx:key="messageId"
+      wx:for-item="item"
+      class="message-card {{item.unread ? 'unread-card' : ''}}"
+      data-id="{{item.messageId}}"
+      bindtap="handleMessageTap"
+    >
+      <view class="message-top">
+        <view class="title-wrap">
+          <view wx:if="{{item.unread}}" class="unread-dot"></view>
+          <view class="message-title">{{item.messageTitle || '消息通知'}}</view>
+        </view>
+        <view class="type-tag">{{item.messageTypeTextDisplay}}</view>
+      </view>
+
+      <view class="message-content">{{item.messageContent || '-'}}</view>
+
+      <view class="message-meta">
+        <text>{{item.bizTypeText || '无关联'}}</text>
+        <text wx:if="{{item.bizNo}}"> · {{item.bizNo}}</text>
+      </view>
+
+      <view class="message-footer">
+        <view class="time">{{item.createTimeText}}</view>
+        <button
+          wx:if="{{item.unread}}"
+          class="read-btn"
+          loading="{{readSubmittingId === item.messageId}}"
+          disabled="{{readSubmittingId === item.messageId}}"
+          data-id="{{item.messageId}}"
+          catchtap="handleMarkRead"
+        >
+          标记已读
+        </button>
+        <view wx:else class="read-text">{{item.readStatusTextDisplay}}</view>
+      </view>
+    </view>
+
+    <view wx:if="{{loadingMore}}" class="load-more-text">正在加载更多...</view>
+    <view wx:elif="{{noMore && records.length > 0}}" class="load-more-text">没有更多消息了</view>
+  </block>
+</view>

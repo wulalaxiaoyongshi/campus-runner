@@ -10,6 +10,7 @@
  */
 
 const noticeService = require('../../services/notice')
+const { formatDateTime } = require('../../utils/format')
 
 const NOTICE_TYPE_TABS = [
   { label: '全部', value: '' },
@@ -167,7 +168,7 @@ Page({
     return {
       ...item,
       typeName: NOTICE_TYPE_MAP[item.noticeType] || '公告',
-      publishTimeText: this.formatDateTime(item.publishTime),
+      publishTimeText: formatDateTime(item.publishTime, ''),
       contentPreview: this.getContentPreview(content),
       topText: item.topFlag === 1 ? '置顶' : ''
     }
@@ -188,17 +189,6 @@ Page({
     }
 
     return `${text.slice(0, 60)}...`
-  },
-
-  /**
-   * 格式化时间。
-   */
-  formatDateTime(value) {
-    if (!value) {
-      return ''
-    }
-
-    return String(value).replace(/-/g, '/').slice(0, 16)
   },
 
   /**

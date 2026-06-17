@@ -50,8 +50,11 @@ export const usePermissionStore = defineStore('permission', {
           // 模拟前端过滤菜单
           routerMap = generateRoutesByFrontEnd(cloneDeep(asyncRouterMap), routers as string[])
         } else {
-          // 直接读取静态路由表
-          routerMap = cloneDeep(asyncRouterMap)
+          // 直接读取静态路由表，并按 meta.permission 过滤菜单
+          routerMap = filterRoutesByPermission(
+            cloneDeep(asyncRouterMap),
+            (routers as string[] | undefined) || []
+          )
         }
         // 动态路由，404一定要放到最后面
         this.addRouters = routerMap.concat([
@@ -84,4 +87,41 @@ export const usePermissionStore = defineStore('permission', {
 
 export const usePermissionStoreWithOut = () => {
   return usePermissionStore(store)
+}
+
+const hasRoutePermission = (route: AppRouteRecordRaw, permissions: string[]): boolean => {
+  const permission = route.meta?.permission as string | undefined
+
+  if (!permission) {
+    return true
+  }
+
+  return permissions.includes('*') || permissions.includes(permission)
+}
+
+const filterRoutesByPermission = (
+  routes: AppRouteRecordRaw[],
+  permissions: string[]
+): AppRouteRecordRaw[] => {
+  const result: AppRouteRecordRaw[] = []
+
+  routes.forEach((route) => {
+    if (!hasRoutePermission(route, permissions)) {
+      return
+    }
+
+    const nextRoute = { ...route }
+
+    if (route.children?.length) {
+      nextRoute.children = filterRoutesByPermission(route.children, permissions)
+
+      if (!nextRoute.children.length) {
+        return
+      }
+    }
+
+    result.push(nextRoute)
+  })
+
+  return result
 }

@@ -1,4 +1,4 @@
-<view class="container">
+<view class="container safe-container profile-edit-page">
   <view class="card form-card">
     <view class="form-item">
       <view class="label">头像</view>
@@ -93,9 +93,10 @@
     </view>
   </view>
 
-  <view class="btn-row">
+  <view class="bottom-action-spacer"></view>
+  <view class="bottom-action-bar">
     <button
-      class="primary-btn"
+      class="primary-btn save-btn"
       loading="{{loading}}"
       disabled="{{loading || avatarUploading}}"
       bindtap="handleSubmit"

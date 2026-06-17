@@ -6,7 +6,6 @@
  * 2. 加载启用分类列表。
  * 3. 检查是否登录。
  * 4. 登录后加载当前用户信息。
- * 5. 提供文件上传测试入口。
  */
 
 const auth = require('../../utils/auth')
@@ -144,14 +143,6 @@ Page({
   },
 
   /**
-   * 跳转到文件上传测试页面。
-   */
-  goFileDemo() {
-    wx.navigateTo({
-      url: '/pages/file-demo/file-demo'
-    })
-  },
-  /**
    * 跳转公告中心。
    */
   goNotice() {
@@ -195,6 +186,16 @@ Page({
   goRunnerOrders() {
     wx.navigateTo({
       url: '/pages/runner-orders/runner-orders'
+    })
+  },
+  goWallet() {
+    wx.navigateTo({
+      url: '/pages/wallet/wallet'
+    })
+  },
+  goMessages() {
+    wx.navigateTo({
+      url: '/pages/message-center/message-center'
     })
   }
 })

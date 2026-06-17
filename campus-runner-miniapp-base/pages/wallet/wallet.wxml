@@ -1,0 +1,75 @@
+<view class="container safe-container">
+  <view class="page-header">
+    <view>
+      <view class="page-title">我的钱包</view>
+      <view class="page-desc">余额、提现和钱包流水</view>
+    </view>
+    <button class="text-btn" bindtap="goMessages">消息</button>
+  </view>
+
+  <view wx:if="{{loading && !wallet}}" class="card state-card">正在加载钱包...</view>
+
+  <view wx:elif="{{loadError && !wallet}}" class="card state-card">
+    <view class="state-title">钱包加载失败</view>
+    <view class="state-desc">请检查网络后重试</view>
+    <button class="secondary-btn state-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <view wx:elif="{{loaded && !wallet}}" class="card state-card">
+    <view class="state-title">暂无钱包信息</view>
+    <view class="state-desc">钱包由服务端创建和维护</view>
+  </view>
+
+  <block wx:else>
+    <view class="balance-card">
+      <view class="balance-top">
+        <view>
+          <view class="balance-label">可用余额</view>
+          <view class="balance-value">{{wallet.availableBalanceText}}</view>
+        </view>
+        <view class="status-tag {{wallet.statusClass}}">{{wallet.statusText}}</view>
+      </view>
+      <view class="account-no">{{wallet.accountNo || '-'}}</view>
+      <view class="balance-actions">
+        <button class="primary-btn wallet-action-btn" bindtap="goWithdrawApply">申请提现</button>
+        <button class="secondary-btn wallet-action-btn" bindtap="goWithdraws">提现记录</button>
+      </view>
+    </view>
+
+    <view class="summary-grid">
+      <view class="summary-card">
+        <view class="summary-label">冻结余额</view>
+        <view class="summary-value">{{wallet.frozenBalanceText}}</view>
+      </view>
+      <view class="summary-card">
+        <view class="summary-label">累计收入</view>
+        <view class="summary-value">{{wallet.totalIncomeText}}</view>
+      </view>
+      <view class="summary-card">
+        <view class="summary-label">累计提现</view>
+        <view class="summary-value">{{wallet.totalWithdrawText}}</view>
+      </view>
+      <view class="summary-card">
+        <view class="summary-label">更新时间</view>
+        <view class="summary-value small">{{wallet.updateTimeText}}</view>
+      </view>
+    </view>
+
+    <view class="card menu-card">
+      <view class="menu-item" bindtap="goFlows">
+        <view>
+          <view class="menu-title">钱包流水</view>
+          <view class="menu-desc">查看收入、支出、冻结和解冻记录</view>
+        </view>
+        <view class="menu-arrow">›</view>
+      </view>
+      <view class="menu-item" bindtap="goWithdraws">
+        <view>
+          <view class="menu-title">提现记录</view>
+          <view class="menu-desc">查看提现审核和到账状态</view>
+        </view>
+        <view class="menu-arrow">›</view>
+      </view>
+    </view>
+  </block>
+</view>

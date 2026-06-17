@@ -1,4 +1,4 @@
-<view class="container">
+<view class="container safe-container">
   <view class="page-title">文件上传</view>
 
   <view class="card form-card">

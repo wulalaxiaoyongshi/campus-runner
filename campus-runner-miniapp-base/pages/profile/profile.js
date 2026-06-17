@@ -22,6 +22,7 @@ Page({
     loading: false,
     userInfo: null,
     runnerStatusText: '',
+    runnerStatusClass: '',
     runnerActionText: ''
   },
 
@@ -49,6 +50,7 @@ Page({
       this.setData({
         userInfo: normalizedUserInfo,
         runnerStatusText: getRunnerStatusText(userInfo.runnerStatus),
+        runnerStatusClass: this.getRunnerStatusClass(userInfo.runnerStatus),
         runnerActionText: this.buildRunnerActionText(userInfo.runnerStatus)
       })
 
@@ -100,6 +102,13 @@ Page({
     return '查看跑腿员状态'
   },
 
+  getRunnerStatusClass(runnerStatus) {
+    if (runnerStatus === 2) return 'status-success'
+    if (runnerStatus === 1) return 'status-warning'
+    if (runnerStatus === 3 || runnerStatus === 4) return 'status-danger'
+    return 'status-muted'
+  },
+
   goEditProfile() {
     wx.navigateTo({
       url: '/pages/profile-edit/profile-edit'
@@ -128,6 +137,16 @@ Page({
   goRunnerStatus() {
     wx.navigateTo({
       url: '/pages/runner-status/runner-status'
+    })
+  },
+  goWallet() {
+    wx.navigateTo({
+      url: '/pages/wallet/wallet'
+    })
+  },
+  goMessages() {
+    wx.navigateTo({
+      url: '/pages/message-center/message-center'
     })
   },
 

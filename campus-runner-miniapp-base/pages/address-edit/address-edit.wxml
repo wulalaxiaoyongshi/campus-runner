@@ -1,4 +1,4 @@
-<view class="container">
+<view class="container safe-container address-edit-page">
   <view class="card form-card">
     <view class="form-title">
       {{mode === 'edit' ? '编辑地址' : '新增地址'}}
@@ -74,9 +74,10 @@
     </view>
   </view>
 
-  <view class="btn-row">
+  <view class="bottom-action-spacer"></view>
+  <view class="bottom-action-bar">
     <button
-      class="primary-btn"
+      class="primary-btn save-btn"
       loading="{{submitting}}"
       disabled="{{submitting}}"
       bindtap="handleSubmit"

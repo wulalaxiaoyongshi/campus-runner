@@ -153,6 +153,27 @@ campus-runner:
       # 是否启用验证码校验，第一版先 false
       captcha-enabled: false
 
+  # 工作台“今日”统计使用的业务时区。
+  business-time-zone: Asia/Shanghai
+
+  dashboard:
+    # 工作台统计缓存秒数。
+    # 设置为 0 可以关闭缓存。
+    cache-ttl-seconds: 30
+  withdraw:
+    # 单笔最低提现金额。
+    min-amount: 10.00
+    # 单笔最高提现金额。
+    max-amount: 100.00
+    # 第一版手续费为 0。
+    fee: 0.00
+  # Base64 编码的 AES 密钥。
+  # 生产环境必须通过环境变量配置，禁止提交真实密钥到 Git。
+    account-encryption-key: ${WITHDRAW_ACCOUNT_AES_KEY:}
+
+
+
+
 sa-token:
   # token 名称。前端请求头用 Authorization。
   token-name: Authorization

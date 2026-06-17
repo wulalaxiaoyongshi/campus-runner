@@ -1,4 +1,4 @@
-<view class="container">
+<view class="container safe-container runner-status-page">
   <view class="page-header">
     <view class="page-title">跑腿员状态</view>
     <view class="page-desc">查看你的跑腿员认证申请进度</view>

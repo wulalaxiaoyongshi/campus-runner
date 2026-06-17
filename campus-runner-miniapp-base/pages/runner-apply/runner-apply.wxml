@@ -1,4 +1,4 @@
-<view class="container">
+<view class="container safe-container runner-apply-page">
   <view class="page-header">
     <view class="page-title">跑腿员申请</view>
     <view class="page-desc">提交认证资料后，管理员审核通过即可成为跑腿员</view>
@@ -114,9 +114,10 @@
       <view class="rule-item">4. 如审核拒绝，可根据拒绝原因修改后重新提交。</view>
     </view>
 
-    <view class="btn-row">
+    <view class="bottom-action-spacer"></view>
+    <view class="bottom-action-bar">
       <button
-        class="primary-btn"
+        class="primary-btn submit-btn"
         loading="{{submitting}}"
         disabled="{{submitting || studentCardUploading}}"
         bindtap="handleSubmit"

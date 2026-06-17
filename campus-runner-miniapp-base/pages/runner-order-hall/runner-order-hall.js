@@ -3,6 +3,7 @@ const runnerOrderService = require('../../services/runner-order')
 const categoryService = require('../../services/category')
 const locationService = require('../../services/location')
 const { createRequestId } = require('../../utils/request-id')
+const { formatMoney, formatDateTime } = require('../../utils/format')
 const {
   canRunnerAccept,
   getOrderStatusClass,
@@ -182,23 +183,12 @@ Page({
       ...item,
       orderStatusTextDisplay: getOrderStatusText(item),
       statusClass: getOrderStatusClass(item),
-      runnerIncomeAmountText: this.formatMoney(item.runnerIncomeAmount),
-      orderAmountText: this.formatMoney(item.orderAmount),
-      expectDeliveryTimeText: this.formatDateTime(item.expectDeliveryTime),
-      createTimeText: this.formatDateTime(item.createTime),
+      runnerIncomeAmountText: formatMoney(item.runnerIncomeAmount),
+      orderAmountText: formatMoney(item.orderAmount),
+      expectDeliveryTimeText: formatDateTime(item.expectDeliveryTime),
+      createTimeText: formatDateTime(item.createTime),
       canAccept: canRunnerAccept(item)
     }
-  },
-
-  formatMoney(value) {
-    if (value === undefined || value === null || value === '') return '¥0.00'
-    const numberValue = Number(value)
-    return Number.isFinite(numberValue) ? `¥${numberValue.toFixed(2)}` : '¥0.00'
-  },
-
-  formatDateTime(value) {
-    if (!value) return '-'
-    return String(value).replace(/-/g, '/').slice(0, 16)
   },
 
   onCategoryChange(event) {

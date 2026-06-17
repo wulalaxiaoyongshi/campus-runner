@@ -1,52 +1,59 @@
-.page-header {
-  margin-bottom: 24rpx;
-}
-
-.page-desc {
-  margin-top: 12rpx;
-  color: #666666;
-  font-size: 26rpx;
-  line-height: 40rpx;
-}
-
-.loading-card {
-  text-align: center;
-  color: #666666;
+.safe-container {
+  padding-bottom: calc(160rpx + env(safe-area-inset-bottom));
 }
 
 .form-card {
-  padding-bottom: 36rpx;
+  margin-bottom: 20rpx;
+}
+
+.section-title {
+  margin-bottom: 18rpx;
+}
+
+.route-hint {
+  margin: -4rpx 0 12rpx;
+  color: #86909c;
+  font-size: 24rpx;
+  line-height: 36rpx;
 }
 
 .form-item {
-  padding: 22rpx 0;
-  border-bottom: 1rpx solid #eeeeee;
+  padding: 18rpx 0;
 }
 
-.form-item:last-child {
-  border-bottom: none;
+.form-item + .form-item {
+  border-top: 1rpx solid #f2f3f5;
 }
 
 .form-label {
-  margin-bottom: 14rpx;
-  color: #323233;
-  font-size: 28rpx;
+  margin-bottom: 12rpx;
+  color: #1f2329;
+  font-size: 27rpx;
   font-weight: 600;
+}
+
+.form-label.required::after {
+  content: " *";
+  color: #ee0a24;
 }
 
 .form-input,
 .picker-value,
 .form-textarea {
-  width: 100%;
-  min-height: 72rpx;
-  padding: 18rpx 20rpx;
-  border-radius: 12rpx;
-  background-color: #f7f8fa;
-  color: #323233;
-  font-size: 28rpx;
+  min-height: 78rpx;
 }
 
 .form-textarea {
-  height: 160rpx;
-  line-height: 40rpx;
+  height: 170rpx;
+}
+
+.word-count {
+  margin-top: 8rpx;
+  color: #86909c;
+  font-size: 23rpx;
+  text-align: right;
+}
+
+.submit-btn {
+  width: 100% !important;
 }

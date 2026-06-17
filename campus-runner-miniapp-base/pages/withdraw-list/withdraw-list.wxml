@@ -1,0 +1,115 @@
+<view class="container safe-container">
+  <view class="page-header">
+    <view>
+      <view class="page-title">提现记录</view>
+      <view class="page-desc">查看提现审核和到账状态</view>
+    </view>
+    <button class="text-btn" bindtap="goApply">申请</button>
+  </view>
+
+  <scroll-view scroll-x class="tabs-scroll">
+    <view class="tabs-row">
+      <view
+        wx:for="{{statusTabs}}"
+        wx:key="value"
+        wx:for-item="tab"
+        class="status-tab {{withdrawStatus === tab.value ? 'active' : ''}}"
+        data-value="{{tab.value}}"
+        bindtap="handleStatusChange"
+      >
+        {{tab.label}}
+      </view>
+    </view>
+  </scroll-view>
+
+  <scroll-view scroll-x class="filter-scroll">
+    <view class="filter-row">
+      <picker mode="date" bindchange="onBeginDateChange">
+        <view class="filter-pill">{{beginTime ? beginTime.slice(0, 10) : '开始'}}</view>
+      </picker>
+      <picker mode="date" bindchange="onEndDateChange">
+        <view class="filter-pill">{{endTime ? endTime.slice(0, 10) : '结束'}}</view>
+      </picker>
+      <button class="clear-btn" bindtap="clearFilters">重置</button>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{loading && records.length === 0}}" class="card state-card">正在加载提现记录...</view>
+
+  <view wx:elif="{{loadError && records.length === 0}}" class="card state-card">
+    <view class="state-title">提现记录加载失败</view>
+    <view class="state-desc">请检查网络后重试</view>
+    <button class="secondary-btn state-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <view wx:elif="{{loaded && records.length === 0}}" class="card state-card">
+    <view class="state-title">暂无提现记录</view>
+    <view class="state-desc">有可用余额后可以发起提现申请</view>
+    <button class="secondary-btn state-btn" bindtap="goApply">去申请提现</button>
+  </view>
+
+  <block wx:else>
+    <view wx:for="{{records}}" wx:key="withdrawId" wx:for-item="item" class="withdraw-card">
+      <view class="card-top">
+        <view>
+          <view class="withdraw-no">{{item.withdrawNo || '-'}}</view>
+          <view class="amount">{{item.withdrawAmountText}}</view>
+        </view>
+        <view class="status-tag {{item.statusClass}}">{{item.statusTextDisplay}}</view>
+      </view>
+
+      <view class="settle-row">
+        <view>
+          <view class="settle-label">手续费</view>
+          <view class="settle-value">{{item.withdrawFeeText}}</view>
+        </view>
+        <view>
+          <view class="settle-label">实际到账</view>
+          <view class="settle-value strong">{{item.actualArrivalAmountText}}</view>
+        </view>
+      </view>
+
+      <view class="info-block">
+        <view class="info-row">
+          <text class="label">收款方式</text>
+          <text class="value">{{item.accountTypeTextDisplay}}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">收款人</text>
+          <text class="value">{{item.accountName || '-'}}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">收款账号</text>
+          <text class="value">{{item.accountNoMasked || '-'}}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">申请时间</text>
+          <text class="value">{{item.createTimeText}}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">审核时间</text>
+          <text class="value">{{item.auditTimeText}}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">完成时间</text>
+          <text class="value">{{item.completeTimeText}}</text>
+        </view>
+        <view class="info-row" wx:if="{{item.rejectReason}}">
+          <text class="label">拒绝原因</text>
+          <text class="value danger-text">{{item.rejectReason}}</text>
+        </view>
+        <view class="info-row" wx:if="{{item.failReason}}">
+          <text class="label">失败原因</text>
+          <text class="value danger-text">{{item.failReason}}</text>
+        </view>
+        <view class="info-row" wx:if="{{item.remark}}">
+          <text class="label">备注</text>
+          <text class="value">{{item.remark}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{loadingMore}}" class="load-more-text">正在加载更多...</view>
+    <view wx:elif="{{noMore && records.length > 0}}" class="load-more-text">没有更多提现记录了</view>
+  </block>
+</view>

@@ -1,0 +1,96 @@
+.safe-container {
+  padding-bottom: calc(150rpx + env(safe-area-inset-bottom));
+}
+
+.balance-card {
+  margin-bottom: 22rpx;
+  padding: 32rpx;
+  border-radius: 24rpx;
+  background-color: #ffffff;
+  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.04);
+}
+
+.balance-label {
+  color: #969799;
+  font-size: 24rpx;
+}
+
+.balance-value {
+  margin-top: 10rpx;
+  color: #1f2329;
+  font-size: 54rpx;
+  font-weight: 700;
+}
+
+.balance-desc {
+  margin-top: 12rpx;
+  color: #969799;
+  font-size: 24rpx;
+  line-height: 36rpx;
+}
+
+.form-card {
+  margin-bottom: 20rpx;
+}
+
+.section-title {
+  margin-bottom: 20rpx;
+  color: #323233;
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+.amount-input-row {
+  display: flex;
+  align-items: center;
+  padding: 20rpx 0;
+}
+
+.currency {
+  margin-right: 16rpx;
+  color: #323233;
+  font-size: 44rpx;
+  font-weight: 700;
+}
+
+.amount-input {
+  flex: 1;
+  height: 80rpx;
+  color: #323233;
+  font-size: 44rpx;
+  font-weight: 700;
+}
+
+.form-item {
+  margin-top: 22rpx;
+}
+
+.form-label {
+  margin-bottom: 12rpx;
+  color: #323233;
+  font-size: 27rpx;
+  font-weight: 600;
+}
+
+.picker-value,
+.form-input {
+  width: 100%;
+  height: 80rpx;
+  line-height: 80rpx;
+  padding: 0 22rpx;
+  border-radius: 14rpx;
+  background-color: #f7f8fa;
+  color: #323233;
+  font-size: 28rpx;
+}
+
+.form-tip {
+  margin-top: 18rpx;
+  color: #969799;
+  font-size: 24rpx;
+  line-height: 36rpx;
+}
+
+.submit-btn {
+  width: 100% !important;
+}

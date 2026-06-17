@@ -41,7 +41,7 @@ router.beforeEach(async (to, _from, next) => {
        */
       await userStore.getCurrentUser()
 
-      await permissionStore.generateRoutes('static').catch(() => {})
+      await permissionStore.generateRoutes('static', userStore.getPermissions).catch(() => {})
 
       permissionStore.getAddRouters.forEach((route) => {
         const routeName = route.name as string | undefined

@@ -1,21 +1,39 @@
-<view class="container">
-  <view class="card welcome-card">
-    <view class="page-title">校园跑跑</view>
-    <view class="desc">欢迎使用校园跑腿服务平台</view>
+<view class="container safe-container">
+  <view class="hero-card">
+    <view class="hero-top">
+      <view>
+        <view class="page-title">校园跑腿</view>
+        <view class="hero-desc">
+          {{campusInfo ? campusInfo.schoolName + ' · ' + campusInfo.campusName : '取送、代办、帮买，一站处理'}}
+        </view>
+      </view>
+      <view class="hero-badge">{{userInfo ? '已登录' : '未登录'}}</view>
+    </view>
+
+    <view class="hero-actions">
+      <button class="primary-btn hero-primary" bindtap="goOrderCreate">发布订单</button>
+      <button class="secondary-btn hero-secondary" bindtap="goOrderList">我的订单</button>
+    </view>
   </view>
 
-    <view class="btn-row">
-      <button class="secondary-btn" bindtap="goLocation">校园地点</button>
+  <view class="quick-grid">
+    <view class="quick-item primary" bindtap="goRunnerOrderHall">
+      <view class="quick-title">接单大厅</view>
+      <view class="quick-desc">看看附近可接任务</view>
     </view>
-
-    <view class="btn-row">
-      <button class="secondary-btn" bindtap="goNotice">公告中心</button>
+    <view class="quick-item" bindtap="goRunnerOrders">
+      <view class="quick-title">我的接单</view>
+      <view class="quick-desc">配送进度和凭证</view>
     </view>
-
-    <view class="btn-row">
-      <button class="secondary-btn" bindtap="goAddress">我的地址</button>
+    <view class="quick-item" bindtap="goWallet">
+      <view class="quick-title">我的钱包</view>
+      <view class="quick-desc">余额、流水、提现</view>
     </view>
-
+    <view class="quick-item" bindtap="goMessages">
+      <view class="quick-title">消息中心</view>
+      <view class="quick-desc">订单和审核提醒</view>
+    </view>
+  </view>
 
   <view class="card category-card">
     <view class="section-header">
@@ -23,13 +41,8 @@
       <view class="module-subtitle">选择你需要的服务类型</view>
     </view>
 
-    <view wx:if="{{categoryLoading}}" class="loading-text">
-      正在加载分类...
-    </view>
-
-    <view wx:elif="{{categoryList.length === 0}}" class="empty-text">
-      暂无可用分类
-    </view>
+    <view wx:if="{{categoryLoading}}" class="state-inline">正在加载分类...</view>
+    <view wx:elif="{{categoryList.length === 0}}" class="state-inline">暂无可用分类</view>
 
     <view wx:else class="category-grid">
       <view
@@ -51,23 +64,39 @@
           </view>
         </view>
 
-        <view class="category-name">{{item.categoryName}}</view>
-        <view class="category-fee">{{item.feeText}}</view>
-        <view class="category-desc">{{item.description || '暂无说明'}}</view>
+        <view class="category-info">
+          <view class="category-name text-ellipsis">{{item.categoryName}}</view>
+          <view class="category-fee">{{item.feeText}}</view>
+          <view class="category-desc">{{item.description || '暂无说明'}}</view>
+        </view>
       </view>
     </view>
   </view>
 
-
- 
-  <view class="card module-card">
-    <view class="module-title">后续功能入口</view>
-
-    <view class="module-item" bindtap="goOrderCreate">发布跑腿订单</view>
-    <view class="module-item" bindtap="goRunnerOrderHall">接单大厅</view>
-    <view class="module-item" bindtap="goOrderList">我的订单</view>
-    <view class="module-item" bindtap="goRunnerOrders">我的接单</view>
-    <view class="module-item">我的钱包</view>
-  
+  <view class="card tool-card">
+    <view class="module-title">常用工具</view>
+    <view class="tool-list">
+      <view class="tool-item" bindtap="goAddress">
+        <view>
+          <view class="tool-title">我的地址</view>
+          <view class="tool-desc">维护常用收货地址</view>
+        </view>
+        <view class="tool-arrow">›</view>
+      </view>
+      <view class="tool-item" bindtap="goLocation">
+        <view>
+          <view class="tool-title">校园地点</view>
+          <view class="tool-desc">查看平台支持的校内地点</view>
+        </view>
+        <view class="tool-arrow">›</view>
+      </view>
+      <view class="tool-item" bindtap="goNotice">
+        <view>
+          <view class="tool-title">公告中心</view>
+          <view class="tool-desc">平台通知、规则和活动</view>
+        </view>
+        <view class="tool-arrow">›</view>
+      </view>
+    </view>
   </view>
 </view>

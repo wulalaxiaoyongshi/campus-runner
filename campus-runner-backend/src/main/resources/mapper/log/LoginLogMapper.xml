@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.campus.runner.modules.log.mapper.LoginLogMapper">
+
+    <!--
+        管理端分页查询登录日志。
+
+        数据范围规则：
+
+        1. schoolId 和 campusId 都为空：
+           超级管理员查询所有登录日志。
+
+        2. schoolId 或 campusId 不为空：
+           通过登录用户 ID 关联 sys_user/admin_user，
+           只查询指定学校、校区的数据。
+
+        3. login_user_id 为空的失败日志：
+           无法可靠判断所属学校或校区，
+           只有不带数据范围条件的超级管理员可以看到。
+    -->
+    <select id="selectAdminLoginLogPage"
+            resultType="com.campus.runner.modules.log.entity.LoginLog">
+
+        SELECT
+        ll.id,
+        ll.login_user_id,
+        ll.login_user_type,
+        ll.login_account,
+        ll.login_ip,
+        ll.login_device,
+        ll.user_agent,
+        ll.login_status,
+        ll.fail_reason,
+        ll.trace_id,
+        ll.login_time,
+        ll.create_time,
+        ll.update_time,
+        ll.create_user,
+        ll.update_user,
+        ll.deleted
+        FROM login_log ll
+
+        <!--
+            小程序用户登录日志关联 sys_user。
+        -->
+        LEFT JOIN sys_user su
+        ON ll.login_user_type = 1
+        AND ll.login_user_id = su.id
+        AND su.deleted = 0
+
+        <!--
+            管理员登录日志关联 admin_user。
+        -->
+        LEFT JOIN admin_user au
+        ON ll.login_user_type = 2
+        AND ll.login_user_id = au.id
+        AND au.deleted = 0
+
+        WHERE ll.deleted = 0
+
+        <if test="query.loginUserId != null">
+            AND ll.login_user_id = #{query.loginUserId}
+        </if>
+
+        <if test="query.loginUserType != null">
+            AND ll.login_user_type = #{query.loginUserType}
+        </if>
+
+        <if test="query.loginAccount != null
+                  and query.loginAccount != ''">
+            AND ll.login_account LIKE CONCAT(
+            '%',
+            #{query.loginAccount},
+            '%'
+            )
+        </if>
+
+        <if test="query.loginIp != null
+                  and query.loginIp != ''">
+            AND ll.login_ip = #{query.loginIp}
+        </if>
+
+        <if test="query.loginStatus != null">
+            AND ll.login_status = #{query.loginStatus}
+        </if>
+
+        <if test="query.traceId != null
+                  and query.traceId != ''">
+            AND ll.trace_id = #{query.traceId}
+        </if>
+
+        <if test="query.beginTime != null">
+            AND ll.login_time <![CDATA[ >= ]]> #{query.beginTime}
+        </if>
+
+        <if test="query.endTime != null">
+            AND ll.login_time <![CDATA[ <= ]]> #{query.endTime}
+        </if>
+
+        <!--
+            当存在学校或校区限制时，必须成功关联到对应用户。
+            login_user_id 为空的记录会被自然排除。
+        -->
+        <if test="schoolId != null or campusId != null">
+            AND
+            (
+            (
+            ll.login_user_type = 1
+
+            <if test="schoolId != null">
+                AND su.school_id = #{schoolId}
+            </if>
+
+            <if test="campusId != null">
+                AND su.campus_id = #{campusId}
+            </if>
+            )
+            OR
+            (
+            ll.login_user_type = 2
+
+            <if test="schoolId != null">
+                AND au.school_id = #{schoolId}
+            </if>
+
+            <if test="campusId != null">
+                AND au.campus_id = #{campusId}
+            </if>
+            )
+            )
+        </if>
+
+        ORDER BY
+        ll.login_time DESC,
+        ll.id DESC
+    </select>
+
+</mapper>
