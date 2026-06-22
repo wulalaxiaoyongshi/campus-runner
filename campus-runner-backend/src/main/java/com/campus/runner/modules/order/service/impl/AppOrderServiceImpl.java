@@ -14,38 +14,13 @@ import com.campus.runner.modules.idempotent.enums.IdempotentBizTypeEnum;
 import com.campus.runner.modules.idempotent.service.IdempotentService;
 import com.campus.runner.modules.location.entity.CampusLocationDict;
 import com.campus.runner.modules.location.mapper.CampusLocationDictMapper;
-import com.campus.runner.modules.order.dto.AppOrderPageQueryDTO;
-import com.campus.runner.modules.order.dto.MockPayOrderDTO;
-import com.campus.runner.modules.order.dto.OrderCreateDTO;
-import com.campus.runner.modules.order.dto.UserCancelOrderDTO;
-import com.campus.runner.modules.order.dto.UserConfirmOrderDTO;
-import com.campus.runner.modules.order.entity.CampusOrder;
-import com.campus.runner.modules.order.entity.OrderCancelRequest;
-import com.campus.runner.modules.order.entity.OrderFundRecord;
-import com.campus.runner.modules.order.entity.OrderStatusLog;
-import com.campus.runner.modules.order.entity.PlatformIncomeRecord;
-import com.campus.runner.modules.order.enums.CancelReasonTypeEnum;
-import com.campus.runner.modules.order.enums.CancelRequestStatusEnum;
-import com.campus.runner.modules.order.enums.OrderEventTypeEnum;
-import com.campus.runner.modules.order.enums.OrderFundStatusEnum;
-import com.campus.runner.modules.order.enums.OrderOperatorTypeEnum;
-import com.campus.runner.modules.order.enums.OrderPayStatusEnum;
-import com.campus.runner.modules.order.enums.OrderStatusEnum;
-import com.campus.runner.modules.order.enums.PlatformIncomeStatusEnum;
-import com.campus.runner.modules.order.mapper.CampusOrderMapper;
-import com.campus.runner.modules.order.mapper.OrderCancelRequestMapper;
-import com.campus.runner.modules.order.mapper.OrderFundRecordMapper;
-import com.campus.runner.modules.order.mapper.OrderStatusLogMapper;
-import com.campus.runner.modules.order.mapper.PlatformIncomeRecordMapper;
+import com.campus.runner.modules.order.dto.*;
+import com.campus.runner.modules.order.entity.*;
+import com.campus.runner.modules.order.enums.*;
+import com.campus.runner.modules.order.mapper.*;
 import com.campus.runner.modules.order.service.AppOrderService;
 import com.campus.runner.modules.order.support.OrderNoGenerator;
-import com.campus.runner.modules.order.vo.CancelOrderVO;
-import com.campus.runner.modules.order.vo.ConfirmOrderVO;
-import com.campus.runner.modules.order.vo.MockPayVO;
-import com.campus.runner.modules.order.vo.OrderCreateVO;
-import com.campus.runner.modules.order.vo.OrderDetailVO;
-import com.campus.runner.modules.order.vo.OrderPageVO;
-import com.campus.runner.modules.order.vo.OrderStatusLogVO;
+import com.campus.runner.modules.order.vo.*;
 import com.campus.runner.modules.payment.entity.PaymentRecord;
 import com.campus.runner.modules.payment.entity.RefundRecord;
 import com.campus.runner.modules.payment.enums.PaymentChannelEnum;
@@ -56,6 +31,7 @@ import com.campus.runner.modules.payment.mapper.PaymentRecordMapper;
 import com.campus.runner.modules.payment.mapper.RefundRecordMapper;
 import com.campus.runner.modules.runner.entity.RunnerProfile;
 import com.campus.runner.modules.runner.mapper.RunnerProfileMapper;
+import com.campus.runner.modules.timeout.service.OrderTimeoutTaskCreateService;
 import com.campus.runner.modules.user.entity.SysUser;
 import com.campus.runner.modules.user.enums.UserStatusEnum;
 import com.campus.runner.modules.user.mapper.SysUserMapper;
@@ -81,11 +57,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
-import java.util.HexFormat;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.TreeMap;
+import java.util.*;
 
 /**
  * App 端订单服务实现。
@@ -152,7 +124,17 @@ public class AppOrderServiceImpl implements AppOrderService {
 
     private final IdempotentService idempotentService;
     private final ObjectMapper objectMapper;
-
+    /**
+     * 订单超时任务创建服务。
+     *
+     * 作用：
+     * 用户创建待支付订单后，在同一事务内创建 order_timeout_task 和 outbox_event。
+     *
+     * 注意：
+     * 这里只写数据库，不直接发送 RocketMQ。
+     * RocketMQ 发送由 OutboxPublishScheduler 异步完成。
+     */
+    private final OrderTimeoutTaskCreateService orderTimeoutTaskCreateService;
     // =========================================================
     // 1. 查询我的订单分页
     // =========================================================
@@ -584,6 +566,22 @@ public class AppOrderServiceImpl implements AppOrderService {
                 "用户创建订单",
                 null
         );
+        /*
+         * 创建订单超时任务。
+         *
+         * 业务含义：
+         * 1. 用户创建订单后，订单状态为 WAIT_PAY。
+         * 2. 如果用户在规则配置的时间内没有支付，系统需要自动关闭订单。
+         * 3. 这里不直接发送 RocketMQ，而是在同一事务内创建：
+         *    - order_timeout_task
+         *    - outbox_event
+         * 4. 事务提交后，OutboxPublishScheduler 会把 outbox_event 发布成 RocketMQ 延时消息。
+         *
+         * 企业级关键点：
+         * 如果这里失败，整个创建订单事务回滚，
+         * 避免出现“订单创建成功，但没有超时任务”的脏数据。
+         */
+        orderTimeoutTaskCreateService.createWaitPayTimeoutTask(order, userId);
 
         return toOrderCreateVO(order);
     }

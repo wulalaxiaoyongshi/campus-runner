@@ -33,6 +33,7 @@
         <springdoc.version>2.8.14</springdoc.version>
         <mysql.version>8.4.0</mysql.version>
         <hutool.version>5.8.36</hutool.version>
+        <rocketmq-spring.version>2.3.6</rocketmq-spring.version>
     </properties>
 
     <dependencies>
@@ -58,6 +59,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <!-- Micrometer Prometheus Registry：让 /actuator/prometheus 输出 Prometheus 可采集指标 -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
         </dependency>
 
         <!-- Redis：缓存、验证码、登录态、幂等、分布式锁都可能用到 -->
@@ -146,15 +152,17 @@
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-pool2</artifactId>
         </dependency>
+        <!-- RocketMQ Spring Boot Starter：订单超时、Outbox 事件发布、异步消息消费 -->
+        <dependency>
+            <groupId>org.apache.rocketmq</groupId>
+            <artifactId>rocketmq-spring-boot-starter</artifactId>
+            <version>${rocketmq-spring.version}</version>
+        </dependency>
 
         <!-- 只使用 BCrypt 工具，不引入 spring-boot-starter-security，避免默认安全拦截所有接口 -->
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-crypto</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>junit</groupId>
-            <artifactId>junit</artifactId>
         </dependency>
     </dependencies>
 

@@ -90,13 +90,19 @@ export const usePermissionStoreWithOut = () => {
 }
 
 const hasRoutePermission = (route: AppRouteRecordRaw, permissions: string[]): boolean => {
-  const permission = route.meta?.permission as string | undefined
+  const permission = route.meta?.permission
 
   if (!permission) {
     return true
   }
 
-  return permissions.includes('*') || permissions.includes(permission)
+  if (permissions.includes('*')) {
+    return true
+  }
+
+  const targets = Array.isArray(permission) ? permission : [permission]
+
+  return targets.some((item) => permissions.includes(item))
 }
 
 const filterRoutesByPermission = (

@@ -328,8 +328,7 @@ public final class PermissionCodeConstant {
          * 对应：
          * GET /admin-api/v1/order-cancel-requests
          */
-        public static final String ORDER_CANCEL_REQUEST_LIST =
-                "order-cancel-request:list";
+        public static final String ORDER_CANCEL_REQUEST_LIST = "order-cancel-request:list";
 
         /**
          * 后台处理订单取消申请。
@@ -337,16 +336,14 @@ public final class PermissionCodeConstant {
          * 对应：
          * POST /admin-api/v1/order-cancel-requests/{id}/handle
          */
-        public static final String ORDER_CANCEL_REQUEST_HANDLE =
-                "order-cancel-request:handle";
+        public static final String ORDER_CANCEL_REQUEST_HANDLE = "order-cancel-request:handle";
         /**
          * 支付流水列表。
          *
          * 对应：
          * GET /admin-api/v1/payment-records
          */
-        public static final String PAYMENT_LIST =
-                "payment:list";
+        public static final String PAYMENT_LIST = "payment:list";
 
         /**
          * 退款流水列表。
@@ -354,8 +351,7 @@ public final class PermissionCodeConstant {
          * 对应：
          * GET /admin-api/v1/refund-records
          */
-        public static final String REFUND_LIST =
-                "refund:list";
+        public static final String REFUND_LIST = "refund:list";
 
         /**
          * 订单资金记录列表。
@@ -363,8 +359,7 @@ public final class PermissionCodeConstant {
          * 对应：
          * GET /admin-api/v1/order-funds
          */
-        public static final String ORDER_FUND_LIST =
-                "order-fund:list";
+        public static final String ORDER_FUND_LIST = "order-fund:list";
 
         /**
          * 平台收入流水列表。
@@ -372,8 +367,7 @@ public final class PermissionCodeConstant {
          * 对应：
          * GET /admin-api/v1/platform-incomes
          */
-        public static final String PLATFORM_INCOME_LIST =
-                "platform-income:list";
+        public static final String PLATFORM_INCOME_LIST = "platform-income:list";
 
         /**
          * 管理员操作日志列表。
@@ -381,8 +375,7 @@ public final class PermissionCodeConstant {
          * 对应接口：
          * GET /admin-api/v1/audit-logs
          */
-        public static final String AUDIT_LOG_LIST =
-                "audit-log:list";
+        public static final String AUDIT_LOG_LIST = "audit-log:list";
 
         /**
          * 登录日志列表。
@@ -390,8 +383,7 @@ public final class PermissionCodeConstant {
          * 对应接口：
          * GET /admin-api/v1/login-logs
          */
-        public static final String LOGIN_LOG_LIST =
-                "login-log:list";
+        public static final String LOGIN_LOG_LIST = "login-log:list";
 
         /**
          * 幂等记录列表。
@@ -399,8 +391,97 @@ public final class PermissionCodeConstant {
          * 对应接口：
          * GET /admin-api/v1/idempotent-records
          */
-        public static final String IDEMPOTENT_RECORD_LIST =
-                "idempotent-record:list";
+        public static final String IDEMPOTENT_RECORD_LIST = "idempotent-record:list";
+        // =========================================================
+        // 监控与告警
+        // =========================================================
+
+        /**
+         * 监控概览查看。
+         *
+         * 对应接口：
+         * GET /admin-api/v1/monitor/overview
+         */
+        public static final String MONITOR_OVERVIEW_QUERY = "monitor:overview:query";
+
+        /**
+         * 业务告警查询。
+         *
+         * 对应接口：
+         * GET /admin-api/v1/monitor/alerts
+         * GET /admin-api/v1/monitor/alerts/{alertId}
+         */
+        public static final String MONITOR_ALERT_QUERY = "monitor:alert:query";
+
+        /**
+         * 确认业务告警。
+         *
+         * 对应接口：
+         * POST /admin-api/v1/monitor/alerts/{alertId}/acknowledge
+         */
+        public static final String MONITOR_ALERT_ACKNOWLEDGE = "monitor:alert:acknowledge";
+
+        /**
+         * 解决业务告警。
+         *
+         * 对应接口：
+         * POST /admin-api/v1/monitor/alerts/{alertId}/resolve
+         */
+        public static final String MONITOR_ALERT_RESOLVE = "monitor:alert:resolve";
+
+        // =========================================================
+        // 订单超时与自动处理
+        // =========================================================
+
+        /**
+         * 订单超时规则查询。
+         *
+         * 对应接口：
+         * GET /admin-api/v1/order-timeout-rules
+         */
+        public static final String ORDER_TIMEOUT_RULE_QUERY = "order-timeout:rule:query";
+
+        /**
+         * 订单超时规则修改。
+         *
+         * 对应接口：
+         * PUT /admin-api/v1/order-timeout-rules/{ruleCode}
+         */
+        public static final String ORDER_TIMEOUT_RULE_UPDATE = "order-timeout:rule:update";
+
+        /**
+         * 订单超时任务查询。
+         *
+         * 对应接口：
+         * GET /admin-api/v1/order-timeout-tasks
+         * GET /admin-api/v1/order-timeout-tasks/{taskId}
+         */
+        public static final String ORDER_TIMEOUT_TASK_QUERY = "order-timeout:task:query";
+
+        /**
+         * 订单超时任务补偿扫描。
+         *
+         * 对应接口：
+         * POST /admin-api/v1/order-timeout-tasks/compensation-scan
+         */
+        public static final String ORDER_TIMEOUT_TASK_SCAN = "order-timeout:task:scan";
+
+        /**
+         * 重试订单超时任务。
+         *
+         * 对应接口：
+         * POST /admin-api/v1/order-timeout-tasks/{taskId}/retry
+         */
+        public static final String ORDER_TIMEOUT_TASK_RETRY = "order-timeout:task:retry";
+
+        /**
+         * 取消订单超时任务。
+         *
+         * 对应接口：
+         * POST /admin-api/v1/order-timeout-tasks/{taskId}/cancel
+         */
+        public static final String ORDER_TIMEOUT_TASK_CANCEL = "order-timeout:task:cancel";
+
     }
 
     /**

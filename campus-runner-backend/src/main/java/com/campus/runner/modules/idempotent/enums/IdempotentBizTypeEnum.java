@@ -17,7 +17,11 @@ public enum IdempotentBizTypeEnum {
     ADMIN_FORCE_PROCESS(8, "管理员强制处理"),
     RUNNER_ORDER_OPERATION(9, "跑腿员订单操作"),
     CREATE_COMPLAINT(10,"发起投诉"),
-    HANDLE_CANCEL_REQUEST(11, "处理取消申请");
+    HANDLE_CANCEL_REQUEST(11, "处理取消申请"),
+    MONITOR_ALERT_HANDLE(12, "监控告警处理"),
+    ORDER_TIMEOUT_ADMIN_OPERATION(13, "订单超时后台操作"),
+    ORDER_TIMEOUT_CONSUME(14, "订单超时消息消费"),
+    OUTBOX_EVENT_PUBLISH(15, "Outbox事件发布");
     private final Integer code;
     private final String desc;
 }

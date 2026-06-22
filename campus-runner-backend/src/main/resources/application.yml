@@ -70,6 +70,21 @@ springdoc:
         - /admin-api/v1/**
 
 # =========================================================
+# RocketMQ 配置
+#
+# 说明：
+# 1. P02 使用 RocketMQ 5.x 延时/定时消息处理订单超时。
+# 2. MQ 只负责“到点触发”，真正是否关闭订单以数据库状态为准。
+# 3. 本地开发需要先启动 nameserver 和 broker。
+# =========================================================
+rocketmq:
+  name-server: ${ROCKETMQ_NAME_SERVER:192.168.89.128:9876}
+  producer:
+    group: ${ROCKETMQ_PRODUCER_GROUP:campus-runner-producer-group}
+    send-message-timeout: 3000
+    retry-times-when-send-failed: 2
+    retry-times-when-send-async-failed: 2
+# =========================================================
 # MyBatis-Plus 公共配置
 # 说明：
 # 1. mapper-locations 指向 resources/mapper/**/*.xml。
@@ -98,13 +113,19 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       show-details: never
       probes:
         enabled: true
-
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
 # =========================================================
 # 管理端和小程序端路径约定
 # 这里只做说明，代码中不直接读取。
@@ -171,8 +192,37 @@ campus-runner:
   # 生产环境必须通过环境变量配置，禁止提交真实密钥到 Git。
     account-encryption-key: ${WITHDRAW_ACCOUNT_AES_KEY:}
 
+  snowflake:
+    # 数据中心 ID，范围 0～31。
+    # 单机开发固定 1 即可。
+    datacenter-id: ${SNOWFLAKE_DATACENTER_ID:1}
+    # 机器 ID，范围 0～31。
+    # 多实例部署时，每个实例必须不同。
+    worker-id: ${SNOWFLAKE_WORKER_ID:1}
 
-
+  rocketmq:
+    enabled: ${CAMPUS_ROCKETMQ_ENABLED:true}
+    order-timeout:
+      topic: ${ORDER_TIMEOUT_TOPIC:campus_runner_order_timeout}
+      tag: ${ORDER_TIMEOUT_TAG:ORDER_WAIT_PAY_TIMEOUT}
+      consumer-group: ${ORDER_TIMEOUT_CONSUMER_GROUP:campus-runner-order-timeout-consumer-group}
+      producer-group: ${ORDER_TIMEOUT_PRODUCER_GROUP:campus-runner-order-timeout-producer-group}
+      # 发送失败后，Outbox 扫描器每隔多少秒重试一次。
+      publish-retry-interval-seconds: 30
+      # 单条 Outbox 最多发布重试次数。
+      max-publish-retry-count: 5
+      # 超时任务消费失败后最多重试次数。
+      max-task-retry-count: 5
+      # 补偿扫描默认向前扫描多少分钟内应该触发但还未处理的任务。
+      compensation-scan-window-minutes: 120
+      # Outbox 扫描开关
+      outbox-publish-enabled: true
+      # Outbox 扫描间隔，单位毫秒
+      outbox-publish-fixed-delay-ms: 5000
+      # 单次最多发布多少条 Outbox
+      outbox-publish-batch-size: 50
+      # RocketMQ 发送超时时间，单位毫秒
+      send-timeout-ms: 3000
 
 sa-token:
   # token 名称。前端请求头用 Authorization。

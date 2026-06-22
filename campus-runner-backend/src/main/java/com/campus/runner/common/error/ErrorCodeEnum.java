@@ -80,13 +80,44 @@ public enum ErrorCodeEnum implements ErrorCode {
     WITHDRAW_AMOUNT_INVALID(52003, "提现金额不合法"),
     WITHDRAW_ACCOUNT_INVALID(52004, "提现收款账户不合法"),
     WITHDRAW_CONCURRENT_OPERATION(52005, "提现状态已发生变化，请刷新后重试"),
-    /**
+
+     /**
      * 消息不存在或不属于当前用户。
      *
      * 为防止泄露其他用户消息是否存在，
      * 不区分“消息不存在”和“没有访问权限”。
      */
     MESSAGE_NOT_FOUND(53001, "消息不存在或无权访问"),
+    // =========================================================
+    // 监控与告警模块：54000 - 54999
+    // =========================================================
+    MONITOR_ALERT_NOT_FOUND(54001, "业务告警不存在"),
+    MONITOR_ALERT_STATUS_NOT_ALLOWED(54002, "业务告警状态不允许当前操作"),
+    MONITOR_ALERT_ALREADY_ACKNOWLEDGED(54003, "业务告警已确认"),
+    MONITOR_ALERT_ALREADY_RESOLVED(54004, "业务告警已解决"),
+    MONITOR_ALERT_DATA_SCOPE_FORBIDDEN(54005, "无权访问该业务告警"),
+    MONITOR_QUERY_PARAM_INVALID(54006, "监控查询参数不合法"),
+
+    // =========================================================
+    // 订单超时与异步事件模块：55000 - 55999
+    // =========================================================
+
+    OUTBOX_EVENT_NOT_FOUND(55001, "Outbox事件不存在"),
+    OUTBOX_EVENT_STATUS_NOT_ALLOWED(55002, "Outbox事件状态不允许当前操作"),
+    OUTBOX_EVENT_PUBLISH_FAILED(55003, "Outbox事件发布失败"),
+
+    ORDER_TIMEOUT_RULE_NOT_FOUND(55101, "订单超时规则不存在"),
+    ORDER_TIMEOUT_RULE_DISABLED(55102, "订单超时规则已禁用"),
+    ORDER_TIMEOUT_RULE_STATUS_NOT_ALLOWED(55103, "订单超时规则状态不允许当前操作"),
+
+    ORDER_TIMEOUT_TASK_NOT_FOUND(55201, "订单超时任务不存在"),
+    ORDER_TIMEOUT_TASK_STATUS_NOT_ALLOWED(55202, "订单超时任务状态不允许当前操作"),
+    ORDER_TIMEOUT_TASK_ALREADY_EXISTS(55203, "订单超时任务已存在"),
+    ORDER_TIMEOUT_TASK_PROCESSING_FAILED(55204, "订单超时任务处理失败"),
+    ORDER_TIMEOUT_TASK_CONCURRENT_CHANGED(55205, "订单超时任务状态已发生变化，请刷新后重试"),
+    ORDER_TIMEOUT_MESSAGE_SEND_FAILED(55206, "订单超时消息发送失败"),
+    ORDER_TIMEOUT_COMPENSATION_RUNNING(55207, "订单超时补偿扫描正在执行"),
+
     SYSTEM_ERROR(99999, "系统异常");
 
     private final Integer code;

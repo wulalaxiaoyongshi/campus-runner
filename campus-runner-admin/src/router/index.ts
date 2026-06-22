@@ -115,6 +115,28 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
     ]
   },
   {
+    path: '/monitor',
+    component: Layout,
+    name: 'MonitorManage',
+    meta: {
+      title: '监控告警',
+      icon: 'ep:warning',
+      permission: ['monitor:overview:query', 'monitor:alert:query']
+    },
+    children: [
+      {
+        path: '',
+        name: 'AdminMonitorAlertManage',
+        component: () => import('@/views/AdminMonitor/index.vue'),
+        meta: {
+          title: '监控告警',
+          icon: 'ep:warning',
+          permission: ['monitor:overview:query', 'monitor:alert:query']
+        }
+      }
+    ]
+  },
+  {
     path: '/user-manage',
     component: Layout,
     redirect: '/user-manage/app-users',
@@ -315,6 +337,28 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
           title: '取消申请',
           icon: 'ep:circle-close',
           permission: 'order-cancel-request:list'
+        }
+      }
+    ]
+  },
+  {
+    path: '/order-timeout',
+    component: Layout,
+    name: 'OrderTimeout',
+    meta: {
+      title: '订单超时管理',
+      icon: 'ep:timer',
+      permission: ['order-timeout:task:query', 'order-timeout:rule:query']
+    },
+    children: [
+      {
+        path: '',
+        name: 'AdminOrderTimeoutManage',
+        component: () => import('@/views/AdminOrderTimeout/index.vue'),
+        meta: {
+          title: '订单超时管理',
+          icon: 'ep:timer',
+          permission: ['order-timeout:task:query', 'order-timeout:rule:query']
         }
       }
     ]
