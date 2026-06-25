@@ -30,6 +30,10 @@
         <text class="label">联系人</text>
         <text class="value">{{order.contactName || '-'}} {{order.contactPhone || ''}}</text>
       </view>
+      <view class="info-row link-row" wx:if="{{!isRunnerMode && order.runnerId}}" bindtap="goRunnerReviews">
+        <text class="label">跑腿员评价</text>
+        <text class="value link-value">查看公开评价</text>
+      </view>
 
       <view wx:if="{{isRunnerMode}}" class="detail-route-card">
         <view class="detail-route-item">
@@ -176,6 +180,15 @@
       <button wx:if="{{canComplain}}" class="complaint-btn action-btn" disabled="{{confirming || paying || canceling}}" bindtap="goComplaintPage">
         发起投诉
       </button>
+      <button wx:if="{{canReviewOrder}}" class="primary-btn action-btn" disabled="{{reviewStatusLoading}}" bindtap="goReviewCreate">
+        去评价
+      </button>
+      <button wx:elif="{{showReviewEntry && reviewedOrder}}" class="secondary-btn action-btn" disabled>
+        已评价
+      </button>
+      <view wx:elif="{{showReviewEntry && reviewStatusHint}}" class="review-status-hint">
+        {{reviewStatusHint}}
+      </view>
       <button wx:if="{{showContactPlatform}}" class="secondary-btn action-btn" disabled>
         如需处理请联系平台
       </button>

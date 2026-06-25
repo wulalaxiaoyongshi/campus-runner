@@ -93,6 +93,14 @@
   word-break: break-all;
 }
 
+.link-row {
+  align-items: center;
+}
+
+.link-value {
+  color: #1989fa;
+}
+
 .detail-route-card {
   margin: 10rpx 0 14rpx;
   padding: 22rpx;
@@ -251,6 +259,18 @@
   color: #ee0a24;
   background-color: #fff1f0;
   font-size: 32rpx;
+  text-align: center;
+}
+
+.review-status-hint {
+  width: 560rpx;
+  margin: 0 auto 18rpx;
+  padding: 18rpx 22rpx;
+  border-radius: 18rpx;
+  color: #86909c;
+  background-color: #f6f8fb;
+  font-size: 25rpx;
+  line-height: 36rpx;
   text-align: center;
 }
 

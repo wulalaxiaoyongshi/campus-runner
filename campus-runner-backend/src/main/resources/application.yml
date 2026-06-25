@@ -223,6 +223,15 @@ campus-runner:
       outbox-publish-batch-size: 50
       # RocketMQ 发送超时时间，单位毫秒
       send-timeout-ms: 3000
+  review-credit:
+    mq:
+      topic: ${REVIEW_CREDIT_TOPIC:campus_runner_review_credit}
+      review-created-tag: ${REVIEW_CREATED_TAG:REVIEW_CREATED}
+      review-appeal-created-tag: ${REVIEW_APPEAL_CREATED_TAG:REVIEW_APPEAL_CREATED}
+      review-visibility-changed-tag: ${REVIEW_VISIBILITY_CHANGED_TAG:REVIEW_VISIBILITY_CHANGED}
+      review-appeal-handled-tag: ${REVIEW_APPEAL_HANDLED_TAG:REVIEW_APPEAL_HANDLED}
+      max-publish-retry-count: 5
+
 
 sa-token:
   # token 名称。前端请求头用 Authorization。

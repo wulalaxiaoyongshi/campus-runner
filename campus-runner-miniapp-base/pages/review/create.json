@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "提交评价",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "file-uploader": "/components/file-uploader/index"
+  }
+}

@@ -21,7 +21,14 @@ public enum IdempotentBizTypeEnum {
     MONITOR_ALERT_HANDLE(12, "监控告警处理"),
     ORDER_TIMEOUT_ADMIN_OPERATION(13, "订单超时后台操作"),
     ORDER_TIMEOUT_CONSUME(14, "订单超时消息消费"),
-    OUTBOX_EVENT_PUBLISH(15, "Outbox事件发布");
+    OUTBOX_EVENT_PUBLISH(15, "Outbox事件发布"),
+
+    REVIEW_CREATE(20, "提交订单评价"),
+    REVIEW_APPEAL_CREATE(21, "发起评价申诉"),
+    REVIEW_ADMIN_OPERATION(22, "评价后台操作"),
+    CREDIT_RULE_UPDATE(23, "信用规则修改"),
+    CREDIT_ADJUSTMENT(24, "人工调整信用分");
+
     private final Integer code;
     private final String desc;
 }

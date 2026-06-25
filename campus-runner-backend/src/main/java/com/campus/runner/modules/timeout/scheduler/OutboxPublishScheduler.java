@@ -31,10 +31,7 @@ public class OutboxPublishScheduler {
 
     private final OrderTimeoutRocketMqProperties properties;
 
-    @Scheduled(
-            fixedDelayString =
-                    "${campus-runner.rocketmq.order-timeout.outbox-publish-fixed-delay-ms:5000}"
-    )
+    @Scheduled(fixedDelayString = "${campus-runner.rocketmq.order-timeout.outbox-publish-fixed-delay-ms:5000}")
     public void publishOutboxEvents() {
 
         int limit =

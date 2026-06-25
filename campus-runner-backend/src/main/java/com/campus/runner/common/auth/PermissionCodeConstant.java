@@ -482,6 +482,75 @@ public final class PermissionCodeConstant {
          */
         public static final String ORDER_TIMEOUT_TASK_CANCEL = "order-timeout:task:cancel";
 
+        // =========================================================
+        // P03 评价与信用体系
+        // =========================================================
+
+        /**
+         * 查询信用规则。
+         *
+         * GET /admin-api/v1/credit/rules
+         */
+        public static final String CREDIT_RULE_QUERY =
+                "credit:rule:query";
+
+        /**
+         * 修改信用规则。
+         *
+         * PUT /admin-api/v1/credit/rules/{ruleCode}
+         */
+        public static final String CREDIT_RULE_UPDATE =
+                "credit:rule:update";
+
+        /**
+         * 查询信用流水。
+         *
+         * GET /admin-api/v1/credit/records
+         */
+        public static final String CREDIT_RECORD_QUERY =
+                "credit:record:query";
+
+        /**
+         * 人工调整信用分。
+         *
+         * POST /admin-api/v1/credit/adjustments
+         */
+        public static final String CREDIT_ADJUST =
+                "credit:adjust";
+
+        /**
+         * 查询评价。
+         *
+         * GET /admin-api/v1/reviews
+         * GET /admin-api/v1/reviews/{reviewId}
+         */
+        public static final String REVIEW_QUERY =
+                "review:query";
+
+        /**
+         * 修改评价可见性。
+         *
+         * PATCH /admin-api/v1/reviews/{reviewId}/visibility
+         */
+        public static final String REVIEW_MODERATE =
+                "review:moderate";
+
+        /**
+         * 查询评价申诉。
+         *
+         * GET /admin-api/v1/review-appeals
+         */
+        public static final String REVIEW_APPEAL_QUERY =
+                "review-appeal:query";
+
+        /**
+         * 处理评价申诉。
+         *
+         * POST /admin-api/v1/review-appeals/{appealId}/handle
+         */
+        public static final String REVIEW_APPEAL_HANDLE =
+                "review-appeal:handle";
+
     }
 
     /**

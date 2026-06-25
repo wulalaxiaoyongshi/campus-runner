@@ -1,0 +1,75 @@
+<view class="appeal-page safe-container">
+  <view class="card review-summary">
+    <view class="section-title">申诉评价</view>
+    <block wx:if="{{review}}">
+      <view class="summary-row">
+        <text class="label">订单编号</text>
+        <text class="value">{{review.orderNo || '-'}}</text>
+      </view>
+      <view class="star-row">
+        <text
+          wx:for="{{review.stars}}"
+          wx:key="value"
+          wx:for-item="star"
+          class="star {{star.active ? 'active' : ''}}"
+        >★</text>
+        <text class="visibility-text">{{review.visibilityText || '-'}}</text>
+      </view>
+      <view class="review-content">{{review.content || '未填写评价内容'}}</view>
+    </block>
+    <view wx:else class="summary-empty">当前版本没有评价详情接口，已根据评价ID提交申诉。</view>
+  </view>
+
+  <view class="card form-card">
+    <view class="form-item first">
+      <view class="form-label">申诉原因类型</view>
+      <picker range="{{reasonTypePickerRange}}" value="{{reasonTypePickerIndex}}" bindchange="onReasonTypeChange">
+        <view class="picker-value">{{reasonTypePickerRange[reasonTypePickerIndex]}}</view>
+      </picker>
+    </view>
+
+    <view class="form-item">
+      <view class="form-label">申诉原因</view>
+      <textarea
+        class="reason-input"
+        maxlength="{{reasonMaxLength}}"
+        value="{{reason}}"
+        placeholder="请说明评价不实、恶意差评或证据不足的具体原因"
+        bindinput="onReasonInput"
+      />
+      <view class="input-footer">
+        <text>平台将依据订单和证据审核</text>
+        <text>{{reason.length || 0}}/{{reasonMaxLength}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card form-card">
+    <view class="section-header">
+      <view class="section-title">申诉证据</view>
+      <view class="section-count">{{evidenceFileIds.length}}/{{maxEvidenceCount}}</view>
+    </view>
+    <view class="section-desc">可上传聊天截图、物品照片等证据；提交时仅发送服务端 fileId。</view>
+    <file-uploader
+      bizType="{{evidenceBizType}}"
+      maxCount="{{maxEvidenceCount}}"
+      value="{{evidenceFiles}}"
+      disabled="{{submitting}}"
+      showPdf="{{false}}"
+      bind:change="onEvidenceChange"
+      bind:uploadfailed="onEvidenceUploadFailed"
+    />
+  </view>
+
+  <view class="bottom-action-spacer"></view>
+  <view class="bottom-action-bar">
+    <button
+      class="primary-btn submit-btn"
+      loading="{{submitting}}"
+      disabled="{{submitting || confirmingSubmit}}"
+      bindtap="submitAppeal"
+    >
+      {{submitting ? '提交中...' : '提交申诉'}}
+    </button>
+  </view>
+</view>

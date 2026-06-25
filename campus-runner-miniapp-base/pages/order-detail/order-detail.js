@@ -5,6 +5,7 @@
 const auth = require('../../utils/auth')
 const orderService = require('../../services/order')
 const runnerOrderService = require('../../services/runner-order')
+const reviewCreditService = require('../../services/review-credit')
 const { createRequestId } = require('../../utils/request-id')
 const { formatMoney, formatDateTime } = require('../../utils/format')
 const {
@@ -49,6 +50,12 @@ Page({
     canCancel: false,
     canConfirm: false,
     canComplain: false,
+    reviewStatusLoading: false,
+    reviewStatus: null,
+    canReviewOrder: false,
+    reviewedOrder: false,
+    showReviewEntry: false,
+    reviewStatusHint: '',
     showContactPlatform: false,
 
     cancelDialogVisible: false,
@@ -173,6 +180,8 @@ Page({
         runnerActionType: this.getRunnerAction(detail).type,
         runnerActionText: this.getRunnerAction(detail).text
       })
+
+      await this.loadReviewStatus()
     } catch (error) {
       console.error('加载订单详情失败：', error)
 
@@ -189,6 +198,11 @@ Page({
         canCancel: false,
         canConfirm: false,
         canComplain: false,
+        reviewStatus: null,
+        canReviewOrder: false,
+        reviewedOrder: false,
+        showReviewEntry: false,
+        reviewStatusHint: '',
         showContactPlatform: false,
         canRunnerPickup: false,
         canRunnerStartDelivery: false,
@@ -236,6 +250,55 @@ Page({
       })
     } catch (error) {
       console.error('刷新状态日志失败：', error)
+    }
+  },
+
+  async loadReviewStatus() {
+    if (this.data.isRunnerMode || !this.data.orderId) {
+      this.setData({
+        reviewStatus: null,
+        canReviewOrder: false,
+        reviewedOrder: false,
+        showReviewEntry: false,
+        reviewStatusHint: ''
+      })
+      return
+    }
+
+    this.setData({
+      reviewStatusLoading: true
+    })
+
+    try {
+      const status = await reviewCreditService.getOrderReviewStatus(this.data.orderId)
+      const orderStatus = Number((status && status.orderStatus) || (this.data.order && this.data.order.orderStatus))
+      const completedLike = orderStatus >= 6
+      const reviewed = !!(status && status.reviewed)
+      const canReviewOrder = !!(status && status.canReview)
+      const reviewStatusHint = reviewed
+        ? '该订单已评价'
+        : ((status && status.cannotReviewReason) || '')
+
+      this.setData({
+        reviewStatus: status,
+        canReviewOrder,
+        reviewedOrder: reviewed,
+        showReviewEntry: !!(status && completedLike && (canReviewOrder || reviewed || reviewStatusHint)),
+        reviewStatusHint
+      })
+    } catch (error) {
+      console.error('加载评价状态失败：', error)
+      this.setData({
+        reviewStatus: null,
+        canReviewOrder: false,
+        reviewedOrder: false,
+        showReviewEntry: false,
+        reviewStatusHint: ''
+      })
+    } finally {
+      this.setData({
+        reviewStatusLoading: false
+      })
     }
   },
 
@@ -484,6 +547,36 @@ Page({
 
     wx.navigateTo({
       url: `/pages/order-complaint/order-complaint?orderId=${this.data.orderId}`
+    })
+  },
+
+  goReviewCreate() {
+    if (!this.data.canReviewOrder || !this.data.orderId) {
+      wx.showToast({
+        title: this.data.reviewStatusHint || '当前订单暂不能评价',
+        icon: 'none'
+      })
+      this.loadReviewStatus()
+      return
+    }
+
+    wx.navigateTo({
+      url: `/pages/review/create?orderId=${this.data.orderId}`
+    })
+  },
+
+  goRunnerReviews() {
+    const runnerId = this.data.order && this.data.order.runnerId
+    if (!runnerId) {
+      wx.showToast({
+        title: '暂无跑腿员信息',
+        icon: 'none'
+      })
+      return
+    }
+
+    wx.navigateTo({
+      url: `/pages/runner-reviews/runner-reviews?runnerId=${runnerId}`
     })
   },
 

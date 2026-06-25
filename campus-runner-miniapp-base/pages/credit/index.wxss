@@ -1,0 +1,178 @@
+.credit-page {
+  padding-bottom: calc(36rpx + env(safe-area-inset-bottom));
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 22rpx;
+}
+
+.text-btn {
+  width: 148rpx !important;
+  flex-shrink: 0;
+}
+
+.credit-score-card {
+  margin-bottom: 22rpx;
+  padding: 32rpx;
+  border-radius: 24rpx;
+  background-color: #ffffff;
+  box-shadow: 0 8rpx 22rpx rgba(31, 35, 41, 0.04);
+}
+
+.score-top,
+.level-row,
+.section-header,
+.record-row,
+.level-rule {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.score-label,
+.summary-label,
+.record-time,
+.level-score,
+.level-desc {
+  color: #86909c;
+  font-size: 24rpx;
+}
+
+.score-value {
+  margin-top: 8rpx;
+  color: #1f2329;
+  font-size: 72rpx;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.level-row {
+  margin-top: 22rpx;
+  color: #4e5969;
+  font-size: 25rpx;
+}
+
+.score-track {
+  height: 14rpx;
+  margin-top: 18rpx;
+  border-radius: 999rpx;
+  background-color: #f2f3f5;
+  overflow: hidden;
+}
+
+.score-progress {
+  height: 100%;
+  border-radius: 999rpx;
+  background-color: #1989fa;
+}
+
+.summary-grid {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -8rpx 6rpx;
+}
+
+.summary-card {
+  width: calc(50% - 16rpx);
+  margin: 0 8rpx 16rpx;
+  padding: 24rpx;
+  border-radius: 20rpx;
+  background-color: #ffffff;
+  box-shadow: 0 8rpx 22rpx rgba(31, 35, 41, 0.04);
+}
+
+.summary-value {
+  margin-top: 8rpx;
+  color: #1f2329;
+  font-size: 34rpx;
+  font-weight: 700;
+}
+
+.section-card {
+  margin-bottom: 22rpx;
+}
+
+.section-link {
+  color: #1989fa;
+  font-size: 25rpx;
+}
+
+.empty-line {
+  padding: 18rpx 0 4rpx;
+  color: #86909c;
+  font-size: 25rpx;
+}
+
+.record-row {
+  padding: 20rpx 0;
+}
+
+.record-row + .record-row,
+.level-rule + .level-rule {
+  border-top: 1rpx solid #f2f3f5;
+}
+
+.record-main {
+  min-width: 0;
+  padding-right: 24rpx;
+}
+
+.record-title,
+.level-name {
+  color: #1f2329;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.record-desc {
+  margin-top: 6rpx;
+  color: #4e5969;
+  font-size: 24rpx;
+  line-height: 34rpx;
+}
+
+.record-time {
+  margin-top: 6rpx;
+}
+
+.record-score {
+  flex-shrink: 0;
+  font-size: 34rpx;
+  font-weight: 700;
+}
+
+.score-plus {
+  color: #07c160;
+}
+
+.score-minus {
+  color: #ee0a24;
+}
+
+.score-neutral {
+  color: #86909c;
+}
+
+.level-rule {
+  padding: 18rpx 0;
+}
+
+.level-name {
+  width: 160rpx;
+}
+
+.level-score {
+  width: 128rpx;
+  text-align: right;
+}
+
+.level-desc {
+  flex: 1;
+  min-width: 0;
+  margin-left: 18rpx;
+  line-height: 34rpx;
+  text-align: right;
+}

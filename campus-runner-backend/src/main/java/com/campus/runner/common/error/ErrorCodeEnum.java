@@ -118,6 +118,32 @@ public enum ErrorCodeEnum implements ErrorCode {
     ORDER_TIMEOUT_MESSAGE_SEND_FAILED(55206, "订单超时消息发送失败"),
     ORDER_TIMEOUT_COMPENSATION_RUNNING(55207, "订单超时补偿扫描正在执行"),
 
+    // =========================================================
+    // P03 评价与信用体系：61000 - 61999
+    // =========================================================
+
+    REVIEW_ORDER_NOT_COMPLETED(61001, "订单未完成，不能评价"),
+    REVIEW_DEADLINE_EXPIRED(61002, "已超过评价期限"),
+    REVIEW_ALREADY_EXISTS(61003, "该订单已评价，请勿重复提交"),
+    REVIEW_APPEAL_FORBIDDEN(61004, "无权申诉该评价"),
+    REVIEW_APPEAL_PROCESSING_EXISTS(61005, "存在处理中申诉"),
+    REVIEW_NOT_FOUND(61006, "评价不存在"),
+    REVIEW_STATUS_NOT_ALLOWED(61007, "评价状态不允许当前操作"),
+    REVIEW_VISIBILITY_NOT_ALLOWED(61008, "评价可见性不允许当前操作"),
+    REVIEW_EVIDENCE_INVALID(61009, "评价证据不合法"),
+    REVIEW_RATING_INVALID(61010, "评价评分不合法"),
+
+    REVIEW_APPEAL_NOT_FOUND(61101, "评价申诉不存在"),
+    REVIEW_APPEAL_STATUS_NOT_ALLOWED(61102, "评价申诉状态不允许当前操作"),
+    REVIEW_APPEAL_CONCURRENT_CHANGED(61103, "评价申诉已被其他管理员处理"),
+
+    CREDIT_RULE_NOT_FOUND(61201, "信用规则不存在"),
+    CREDIT_RULE_STATUS_NOT_ALLOWED(61202, "信用规则状态不允许当前操作"),
+    CREDIT_ACCOUNT_NOT_FOUND(61203, "信用账户不存在"),
+    CREDIT_ACCOUNT_STATUS_NOT_ALLOWED(61204, "信用账户状态不允许当前操作"),
+    CREDIT_SCORE_CONCURRENT_CHANGED(61205, "信用账户分数已发生变化，请刷新后重试"),
+    CREDIT_RECORD_DUPLICATED(61206, "信用流水已存在，请勿重复提交"),
+    CREDIT_ADJUSTMENT_INVALID(61207, "信用分调整参数不合法"),
     SYSTEM_ERROR(99999, "系统异常");
 
     private final Integer code;

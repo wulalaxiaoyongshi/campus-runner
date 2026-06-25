@@ -149,6 +149,16 @@ Page({
       url: '/pages/message-center/message-center'
     })
   },
+  goCredit() {
+    wx.navigateTo({
+      url: '/pages/credit/index'
+    })
+  },
+  goMyReviews() {
+    wx.navigateTo({
+      url: '/pages/review/my'
+    })
+  },
 
   async handleLogout() {
     wx.showModal({

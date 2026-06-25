@@ -1,0 +1,49 @@
+<view class="container safe-container">
+  <view class="page-header">
+    <view class="page-title">跑腿员评价</view>
+    <view class="page-desc">仅展示服务端返回的公开评价</view>
+  </view>
+
+  <view wx:if="{{loading && records.length === 0}}" class="card state-card">正在加载评价...</view>
+
+  <view wx:elif="{{loadError && records.length === 0}}" class="card state-card">
+    <view class="state-title">评价加载失败</view>
+    <view class="state-desc">请检查网络后重试</view>
+    <button class="secondary-btn state-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <view wx:elif="{{loaded && records.length === 0}}" class="card state-card">
+    <view class="state-title">暂无公开评价</view>
+    <view class="state-desc">该跑腿员暂时没有可公开展示的评价</view>
+  </view>
+
+  <block wx:else>
+    <view wx:for="{{records}}" wx:key="idKey" wx:for-item="item" class="review-card">
+      <view class="review-top">
+        <view>
+          <view class="review-title">{{item.reviewerName || '匿名用户'}}</view>
+          <view class="review-time">{{item.createTimeText}}</view>
+        </view>
+        <view class="status-tag">{{item.visibilityText || '公开'}}</view>
+      </view>
+
+      <view class="star-row">
+        <text
+          wx:for="{{item.stars}}"
+          wx:key="value"
+          wx:for-item="star"
+          class="star {{star.active ? 'active' : ''}}"
+        >★</text>
+      </view>
+
+      <view class="review-content text-clamp-2">{{item.content || '未填写评价内容'}}</view>
+
+      <view class="tag-list" wx:if="{{item.tags.length > 0}}">
+        <view wx:for="{{item.tags}}" wx:key="*this" wx:for-item="tag" class="tag-item">{{tag}}</view>
+      </view>
+    </view>
+
+    <view wx:if="{{loadingMore}}" class="load-more-text">正在加载更多...</view>
+    <view wx:elif="{{noMore && records.length > 0}}" class="load-more-text">没有更多评价了</view>
+  </block>
+</view>

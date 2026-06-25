@@ -1,0 +1,83 @@
+<view class="container safe-container">
+  <view class="page-header">
+    <view class="page-title">我的评价</view>
+    <view class="page-desc">查看发出的评价和收到的评价</view>
+  </view>
+
+  <scroll-view scroll-x class="tabs-scroll">
+    <view class="tabs-row">
+      <view
+        wx:for="{{tabs}}"
+        wx:key="value"
+        wx:for-item="tab"
+        class="type-tab {{activeTab === tab.value ? 'active' : ''}}"
+        data-value="{{tab.value}}"
+        bindtap="handleTabChange"
+      >
+        {{tab.label}}
+      </view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{loading && records.length === 0}}" class="card state-card">正在加载评价...</view>
+
+  <view wx:elif="{{loadError && records.length === 0}}" class="card state-card">
+    <view class="state-title">评价加载失败</view>
+    <view class="state-desc">请检查网络后重试</view>
+    <button class="secondary-btn state-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <view wx:elif="{{loaded && records.length === 0}}" class="card state-card">
+    <view class="state-title">暂无评价</view>
+    <view class="state-desc">{{activeTab === 'received' ? '暂未收到评价' : '暂未发出评价'}}</view>
+  </view>
+
+  <block wx:else>
+    <view wx:for="{{records}}" wx:key="idKey" wx:for-item="item" wx:for-index="index" class="review-card">
+      <view class="review-top" bindtap="goOrderDetail" data-order-id="{{item.orderId}}">
+        <view class="review-main">
+          <view class="review-title">{{item.orderNo || item.reviewNo || '-'}}</view>
+          <view class="review-party">
+            {{activeTab === 'received' ? item.reviewerName : item.revieweeName || '-'}}
+            <text class="muted-role"> {{activeTab === 'received' ? item.reviewerRoleText : item.revieweeRoleText}}</text>
+          </view>
+        </view>
+        <view class="status-tag">{{item.reviewStatusText || '-'}}</view>
+      </view>
+
+      <view class="star-row">
+        <text
+          wx:for="{{item.stars}}"
+          wx:key="value"
+          wx:for-item="star"
+          class="star {{star.active ? 'active' : ''}}"
+        >★</text>
+        <text class="visibility-text">{{item.visibilityText || '-'}}</text>
+        <text class="visibility-text">{{item.anonymousText}}</text>
+      </view>
+
+      <view class="review-content text-clamp-2">{{item.content || '未填写评价内容'}}</view>
+
+      <view class="tag-list" wx:if="{{item.tags.length > 0}}">
+        <view wx:for="{{item.tags}}" wx:key="*this" wx:for-item="tag" class="tag-item">{{tag}}</view>
+      </view>
+
+      <view class="review-bottom">
+        <view class="time-text">{{item.createTimeText}}</view>
+        <view class="credit-impact {{item.creditImpactClass}}">信用 {{item.creditImpactText}}</view>
+      </view>
+
+      <button
+        wx:if="{{activeTab === 'received' && item.canAppeal}}"
+        class="secondary-btn appeal-btn"
+        data-index="{{index}}"
+        bindtap="goAppeal"
+      >
+        发起申诉
+      </button>
+    </view>
+
+    <view wx:if="{{loadingMore}}" class="load-more-text">正在加载更多...</view>
+    <view wx:elif="{{noMore && records.length > 0}}" class="load-more-text">没有更多评价了</view>
+  </block>
+</view>

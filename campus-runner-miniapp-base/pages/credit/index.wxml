@@ -1,0 +1,86 @@
+<view class="container safe-container credit-page">
+  <view class="page-header">
+    <view>
+      <view class="page-title">我的信用</view>
+      <view class="page-desc">信用分、等级和最近变动记录</view>
+    </view>
+    <button class="text-btn" bindtap="goRecords">全部流水</button>
+  </view>
+
+  <view wx:if="{{loading && !profile}}" class="card state-card">正在加载信用档案...</view>
+
+  <view wx:elif="{{loadError && !profile}}" class="card state-card">
+    <view class="state-title">信用档案加载失败</view>
+    <view class="state-desc">请检查网络后重试</view>
+    <button class="secondary-btn state-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <view wx:elif="{{loaded && !profile}}" class="card state-card">
+    <view class="state-title">暂无信用档案</view>
+    <view class="state-desc">信用档案由服务端维护，完成订单评价后会逐步生成</view>
+  </view>
+
+  <block wx:else>
+    <view class="credit-score-card">
+      <view class="score-top">
+        <view>
+          <view class="score-label">当前信用分</view>
+          <view class="score-value">{{profile.creditScoreText}}</view>
+        </view>
+        <view class="status-tag status-success">{{profile.accountStatusTextDisplay}}</view>
+      </view>
+      <view class="level-row">
+        <text>{{profile.levelText || profile.levelCode || '-'}}</text>
+        <text>{{profile.updateTimeText}}</text>
+      </view>
+      <view class="score-track">
+        <view class="score-progress" style="width: {{profile.scorePercent}}%;"></view>
+      </view>
+    </view>
+
+    <view class="summary-grid">
+      <view class="summary-card">
+        <view class="summary-label">评价总数</view>
+        <view class="summary-value">{{profile.totalReviewCount || 0}}</view>
+      </view>
+      <view class="summary-card">
+        <view class="summary-label">好评数</view>
+        <view class="summary-value">{{profile.positiveCount || 0}}</view>
+      </view>
+      <view class="summary-card">
+        <view class="summary-label">差评数</view>
+        <view class="summary-value">{{profile.negativeCount || 0}}</view>
+      </view>
+      <view class="summary-card">
+        <view class="summary-label">申诉成功</view>
+        <view class="summary-value">{{profile.appealSuccessCount || 0}}</view>
+      </view>
+    </view>
+
+    <view class="card section-card">
+      <view class="section-header">
+        <view class="section-title">最近信用流水</view>
+        <view class="section-link" bindtap="goRecords">查看全部</view>
+      </view>
+      <view wx:if="{{profile.recentRecords.length === 0}}" class="empty-line">暂无信用变动记录</view>
+      <view wx:for="{{profile.recentRecords}}" wx:key="idKey" wx:for-item="item" class="record-row">
+        <view class="record-main">
+          <view class="record-title">{{item.changeTypeTextDisplay}}</view>
+          <view class="record-desc text-clamp-2">{{item.reason || item.bizNo || '-'}}</view>
+          <view class="record-time">{{item.createTimeText}}</view>
+        </view>
+        <view class="record-score {{item.scoreClass}}">{{item.changeScoreText}}</view>
+      </view>
+    </view>
+
+    <view class="card section-card">
+      <view class="section-title">等级说明</view>
+      <view wx:if="{{profile.levelRules.length === 0}}" class="empty-line">暂无等级规则</view>
+      <view wx:for="{{profile.levelRules}}" wx:key="levelCode" wx:for-item="item" class="level-rule">
+        <view class="level-name">{{item.levelText || item.levelCode}}</view>
+        <view class="level-score">{{item.scoreRangeText}}</view>
+        <view class="level-desc">{{item.description || ''}}</view>
+      </view>
+    </view>
+  </block>
+</view>

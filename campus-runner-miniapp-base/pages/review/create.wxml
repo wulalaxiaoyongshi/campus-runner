@@ -1,0 +1,107 @@
+<view class="review-create-page safe-container">
+  <view wx:if="{{loading && !reviewStatus}}" class="card state-card">正在加载评价状态...</view>
+
+  <view wx:elif="{{loadError && !reviewStatus}}" class="card state-card">
+    <view class="state-title">评价状态加载失败</view>
+    <view class="state-desc">请检查网络后重试</view>
+    <button class="secondary-btn state-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <block wx:else>
+    <view class="card status-card">
+      <view class="order-no">{{reviewStatus.orderNo || '-'}}</view>
+      <view class="status-title">{{reviewStatus.orderStatusText || '订单评价'}}</view>
+      <view class="status-desc" wx:if="{{!canReview}}">
+        {{reviewStatus.reviewed ? '该订单已评价' : (reviewStatus.cannotReviewReason || '当前订单暂不能评价')}}
+      </view>
+      <view class="status-desc" wx:else>
+        请根据本次跑腿服务真实体验填写评价。
+      </view>
+    </view>
+
+    <view class="card form-card">
+      <view class="section-title">评分</view>
+      <view class="star-row">
+        <view
+          wx:for="{{ratingStars}}"
+          wx:key="value"
+          wx:for-item="star"
+          class="star {{star.active ? 'active' : ''}}"
+          data-value="{{star.value}}"
+          bindtap="selectRating"
+        >
+          ★
+        </view>
+      </view>
+    </view>
+
+    <view class="card form-card">
+      <view class="section-title">评价标签</view>
+      <view class="tag-list">
+        <view
+          wx:for="{{tags}}"
+          wx:key="label"
+          wx:for-item="tag"
+          class="tag-item {{tag.selected ? 'active' : ''}}"
+          data-tag="{{tag.label}}"
+          bindtap="toggleTag"
+        >
+          {{tag.label}}
+        </view>
+      </view>
+      <view class="form-tip">最多选择10个标签，可不选。</view>
+    </view>
+
+    <view class="card form-card">
+      <view class="section-title">评价内容</view>
+      <textarea
+        class="content-input"
+        maxlength="{{contentMaxLength}}"
+        value="{{content}}"
+        placeholder="可补充服务过程、沟通体验或需要说明的情况"
+        bindinput="onContentInput"
+      />
+      <view class="input-footer">
+        <text>客观评价会影响信用记录</text>
+        <text>{{content.length || 0}}/{{contentMaxLength}}</text>
+      </view>
+    </view>
+
+    <view class="card form-card">
+      <view class="section-header">
+        <view class="section-title">评价证据</view>
+        <view class="section-count">{{evidenceFileIds.length}}/{{maxEvidenceCount}}</view>
+      </view>
+      <view class="section-desc">如需说明争议，可上传图片证据；提交时仅发送服务端 fileId。</view>
+      <file-uploader
+        bizType="{{evidenceBizType}}"
+        maxCount="{{maxEvidenceCount}}"
+        value="{{evidenceFiles}}"
+        disabled="{{submitting || !canReview}}"
+        showPdf="{{false}}"
+        bind:change="onEvidenceChange"
+        bind:uploadfailed="onEvidenceUploadFailed"
+      />
+    </view>
+
+    <view class="card form-card option-card">
+      <view>
+        <view class="section-title">匿名评价</view>
+        <view class="section-desc">匿名后对外展示将隐藏评价人身份，服务端仍会记录真实用户。</view>
+      </view>
+      <switch checked="{{anonymous}}" bindchange="onAnonymousChange" disabled="{{submitting || !canReview}}" />
+    </view>
+
+    <view class="bottom-action-spacer"></view>
+    <view class="bottom-action-bar">
+      <button
+        class="primary-btn submit-btn"
+        loading="{{submitting}}"
+        disabled="{{submitting || confirmingSubmit || !canReview}}"
+        bindtap="submitReview"
+      >
+        {{submitting ? '提交中...' : '提交评价'}}
+      </button>
+    </view>
+  </block>
+</view>

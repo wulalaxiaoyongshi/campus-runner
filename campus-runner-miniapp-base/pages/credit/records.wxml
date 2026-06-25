@@ -1,0 +1,70 @@
+<view class="container safe-container">
+  <view class="page-header">
+    <view class="page-title">信用流水</view>
+    <view class="page-desc">查看信用分的每一次变化</view>
+  </view>
+
+  <scroll-view scroll-x class="tabs-scroll">
+    <view class="tabs-row">
+      <view
+        wx:for="{{changeTypeTabs}}"
+        wx:key="value"
+        wx:for-item="tab"
+        class="type-tab {{changeType === tab.value ? 'active' : ''}}"
+        data-value="{{tab.value}}"
+        bindtap="handleTypeChange"
+      >
+        {{tab.label}}
+      </view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{loading && records.length === 0}}" class="card state-card">正在加载信用流水...</view>
+
+  <view wx:elif="{{loadError && records.length === 0}}" class="card state-card">
+    <view class="state-title">信用流水加载失败</view>
+    <view class="state-desc">请检查网络后重试</view>
+    <button class="secondary-btn state-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <view wx:elif="{{loaded && records.length === 0}}" class="card state-card">
+    <view class="state-title">暂无信用流水</view>
+    <view class="state-desc">当前筛选下没有信用分变动记录</view>
+  </view>
+
+  <block wx:else>
+    <view wx:for="{{records}}" wx:key="idKey" wx:for-item="item" class="record-card">
+      <view class="record-top">
+        <view>
+          <view class="record-title">{{item.changeTypeTextDisplay}}</view>
+          <view class="record-time">{{item.createTimeText}}</view>
+        </view>
+        <view class="record-score {{item.scoreClass}}">{{item.changeScoreText}}</view>
+      </view>
+
+      <view class="score-line">
+        <text>{{item.beforeScoreText}}</text>
+        <text class="score-arrow">→</text>
+        <text>{{item.afterScoreText}}</text>
+      </view>
+
+      <view class="info-block">
+        <view class="info-row">
+          <text class="label">业务编号</text>
+          <text class="value">{{item.bizNo || item.recordNo || '-'}}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">角色</text>
+          <text class="value">{{item.subjectRoleTextDisplay}}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">原因</text>
+          <text class="value">{{item.reason || '-'}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{loadingMore}}" class="load-more-text">正在加载更多...</view>
+    <view wx:elif="{{noMore && records.length > 0}}" class="load-more-text">没有更多信用流水了</view>
+  </block>
+</view>

@@ -57,6 +57,20 @@
         </view>
         <view class="menu-arrow">›</view>
       </view>
+      <view class="menu-item" bindtap="goCredit">
+        <view>
+          <view class="menu-title">我的信用</view>
+          <view class="menu-desc">信用分、等级和信用流水</view>
+        </view>
+        <view class="menu-arrow">›</view>
+      </view>
+      <view class="menu-item" bindtap="goMyReviews">
+        <view>
+          <view class="menu-title">我的评价</view>
+          <view class="menu-desc">查看发出的评价和收到的评价</view>
+        </view>
+        <view class="menu-arrow">›</view>
+      </view>
       <view class="menu-item" bindtap="goEditProfile">
         <view>
           <view class="menu-title">个人资料</view>

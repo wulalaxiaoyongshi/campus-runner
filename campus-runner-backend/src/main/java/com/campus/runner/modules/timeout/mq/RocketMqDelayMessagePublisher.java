@@ -26,8 +26,7 @@ import java.time.ZoneId;
  */
 @Component
 @RequiredArgsConstructor
-public class RocketMqDelayMessagePublisher
-        implements DelayMessagePublisher {
+public class RocketMqDelayMessagePublisher implements DelayMessagePublisher {
 
     private final RocketMQTemplate rocketMQTemplate;
 

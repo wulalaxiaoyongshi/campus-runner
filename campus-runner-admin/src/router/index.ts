@@ -364,6 +364,28 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
     ]
   },
   {
+    path: '/review-credit',
+    component: Layout,
+    name: 'ReviewCredit',
+    meta: {
+      title: '评价与信用管理',
+      icon: 'ep:star',
+      permission: ['review:query', 'credit:record:query']
+    },
+    children: [
+      {
+        path: '',
+        name: 'AdminReviewCreditManage',
+        component: () => import('@/views/ReviewCredit/index.vue'),
+        meta: {
+          title: '评价与信用管理',
+          icon: 'ep:star',
+          permission: ['review:query', 'credit:record:query']
+        }
+      }
+    ]
+  },
+  {
     path: '/finance-manage',
     component: Layout,
     redirect: '/finance-manage/payment-records',
