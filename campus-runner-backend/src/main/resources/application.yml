@@ -231,7 +231,16 @@ campus-runner:
       review-visibility-changed-tag: ${REVIEW_VISIBILITY_CHANGED_TAG:REVIEW_VISIBILITY_CHANGED}
       review-appeal-handled-tag: ${REVIEW_APPEAL_HANDLED_TAG:REVIEW_APPEAL_HANDLED}
       max-publish-retry-count: 5
-
+    after-sales:
+      mq:
+        topic: ${AFTER_SALES_TOPIC:campus_runner_after_sales}
+        case-created-tag: ${AFTER_SALES_CASE_CREATED_TAG:AFTER_SALES_CASE_CREATED}
+        evidence-added-tag: ${AFTER_SALES_EVIDENCE_ADDED_TAG:AFTER_SALES_EVIDENCE_ADDED}
+        case-cancelled-tag: ${AFTER_SALES_CASE_CANCELLED_TAG:AFTER_SALES_CASE_CANCELLED}
+        case-assigned-tag: ${AFTER_SALES_CASE_ASSIGNED_TAG:AFTER_SALES_CASE_ASSIGNED}
+        note-added-tag: ${AFTER_SALES_NOTE_ADDED_TAG:AFTER_SALES_NOTE_ADDED}
+        case-closed-tag: ${AFTER_SALES_CASE_CLOSED_TAG:AFTER_SALES_CASE_CLOSED}
+        max-publish-retry-count: 5
 
 sa-token:
   # token 名称。前端请求头用 Authorization。

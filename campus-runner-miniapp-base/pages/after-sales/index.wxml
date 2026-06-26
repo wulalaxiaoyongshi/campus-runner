@@ -1,0 +1,92 @@
+<view class="container safe-container">
+  <view class="page-header after-sales-header">
+    <view>
+      <view class="page-title">售后进度</view>
+      <view class="page-desc">投诉、取消、退款和评价申诉的统一处理进度</view>
+    </view>
+  </view>
+
+  <view class="quick-actions">
+    <button class="quick-btn" bindtap="goRefunds">退款记录</button>
+    <button class="quick-btn" bindtap="goCancelRequests">取消申请</button>
+  </view>
+
+  <scroll-view scroll-x class="tabs-scroll">
+    <view class="tabs-row">
+      <view
+        wx:for="{{statusTabs}}"
+        wx:key="value"
+        wx:for-item="tab"
+        class="type-tab {{caseStatus === tab.value ? 'active' : ''}}"
+        data-value="{{tab.value}}"
+        bindtap="handleStatusChange"
+      >
+        {{tab.label}}
+      </view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{loading && records.length === 0}}" class="card state-card">正在加载售后进度...</view>
+
+  <view wx:elif="{{loadError && records.length === 0}}" class="card state-card">
+    <view class="state-title">售后进度加载失败</view>
+    <view class="state-desc">请检查网络后重试</view>
+    <button class="secondary-btn state-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <view wx:elif="{{loaded && records.length === 0}}" class="card state-card">
+    <view class="state-title">暂无售后案件</view>
+    <view class="state-desc">当前筛选下没有售后处理记录</view>
+  </view>
+
+  <block wx:else>
+    <view
+      wx:for="{{records}}"
+      wx:key="idKey"
+      wx:for-item="item"
+      class="case-card"
+      data-id="{{item.id}}"
+      bindtap="goDetail"
+    >
+      <view class="case-top">
+        <view class="case-main">
+          <view class="case-no">{{item.caseNo}}</view>
+          <view class="case-title text-clamp-2">{{item.title || '-'}}</view>
+        </view>
+        <view class="status-tag {{item.caseStatusClass}}">{{item.caseStatusText || '-'}}</view>
+      </view>
+
+      <view class="case-tags">
+        <view class="type-tag">{{item.caseTypeText || '-'}}</view>
+        <view class="type-tag">{{item.sourceTypeText || '-'}}</view>
+        <view class="type-tag {{item.priorityClass}}">{{item.priorityText || '-'}}</view>
+      </view>
+
+      <view class="case-info">
+        <view class="info-row">
+          <text class="label">来源编号</text>
+          <text class="value">{{item.sourceNo || '-'}}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">订单编号</text>
+          <text class="value">{{item.orderNo || '-'}}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">最近事件</text>
+          <text class="value">{{item.lastEventType || '-'}}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">事件时间</text>
+          <text class="value">{{item.lastEventTimeText}}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">创建时间</text>
+          <text class="value">{{item.createTimeText}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{loadingMore}}" class="load-more-text">正在加载更多...</view>
+    <view wx:elif="{{noMore && records.length > 0}}" class="load-more-text">没有更多售后案件了</view>
+  </block>
+</view>

@@ -550,6 +550,38 @@ public final class PermissionCodeConstant {
          */
         public static final String REVIEW_APPEAL_HANDLE =
                 "review-appeal:handle";
+        // =========================================================
+        // P04 统一售后与进度查询
+        // =========================================================
+
+        /**
+         * 查询统一售后案件。
+         *
+         * 对应：
+         * GET /admin-api/v1/after-sales-cases
+         * GET /admin-api/v1/after-sales-cases/{caseId}
+         */
+        public static final String AFTER_SALES_QUERY =
+                "after-sales:query";
+
+        /**
+         * 分派统一售后案件。
+         *
+         * 对应：
+         * POST /admin-api/v1/after-sales-cases/{caseId}/assign
+         */
+        public static final String AFTER_SALES_ASSIGN =
+                "after-sales:assign";
+
+        /**
+         * 处理统一售后案件。
+         *
+         * 对应：
+         * POST /admin-api/v1/after-sales-cases/{caseId}/notes
+         * POST /admin-api/v1/after-sales-cases/{caseId}/close
+         */
+        public static final String AFTER_SALES_HANDLE =
+                "after-sales:handle";
 
     }
 

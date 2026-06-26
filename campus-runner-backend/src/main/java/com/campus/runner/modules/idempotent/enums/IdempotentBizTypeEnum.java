@@ -27,8 +27,14 @@ public enum IdempotentBizTypeEnum {
     REVIEW_APPEAL_CREATE(21, "发起评价申诉"),
     REVIEW_ADMIN_OPERATION(22, "评价后台操作"),
     CREDIT_RULE_UPDATE(23, "信用规则修改"),
-    CREDIT_ADJUSTMENT(24, "人工调整信用分");
+    CREDIT_ADJUSTMENT(24, "人工调整信用分"),
 
+
+    AFTER_SALES_COMPLAINT_EVIDENCE(30, "补充投诉证据"),
+    AFTER_SALES_COMPLAINT_CANCEL(31, "撤回投诉"),
+    AFTER_SALES_ADMIN_ASSIGN(32, "售后案件分派"),
+    AFTER_SALES_ADMIN_NOTE(33, "添加售后备注"),
+    AFTER_SALES_ADMIN_CLOSE(34, "关闭售后案件");
     private final Integer code;
     private final String desc;
 }

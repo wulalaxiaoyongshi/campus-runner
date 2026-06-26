@@ -1,0 +1,65 @@
+<view class="container safe-container refund-list-page">
+  <scroll-view class="status-tabs" scroll-x enable-flex>
+    <view
+      wx:for="{{statusTabs}}"
+      wx:key="value"
+      class="status-tab {{refundStatus === item.value ? 'active' : ''}}"
+      data-value="{{item.value}}"
+      bindtap="handleStatusChange"
+    >
+      {{item.label}}
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{loading && records.length === 0}}" class="card state-card">正在加载退款记录...</view>
+
+  <view wx:elif="{{loadError && records.length === 0}}" class="card state-card">
+    <view class="state-title">退款记录加载失败</view>
+    <view class="state-desc">请检查网络后重试</view>
+    <button class="secondary-btn state-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <view wx:elif="{{loaded && records.length === 0}}" class="card state-card">
+    <view class="state-title">暂无退款记录</view>
+    <view class="state-desc">产生退款后会在这里展示处理进度</view>
+  </view>
+
+  <block wx:else>
+    <view
+      wx:for="{{records}}"
+      wx:key="idKey"
+      wx:for-item="item"
+      class="card refund-card"
+      data-id="{{item.id}}"
+      bindtap="goDetail"
+    >
+      <view class="card-top">
+        <view>
+          <view class="record-no">{{item.refundNo || '-'}}</view>
+          <view class="order-no">订单 {{item.orderNo || '-'}}</view>
+        </view>
+        <view class="status-tag {{item.refundStatusClass}}">{{item.refundStatusText || '-'}}</view>
+      </view>
+
+      <view class="refund-main">
+        <view>
+          <view class="amount-label">退款金额</view>
+          <view class="amount">¥{{item.refundAmountText}}</view>
+        </view>
+        <view class="after-status {{item.afterSalesStatusClass}}">{{item.afterSalesCaseStatusText || '无售后案件'}}</view>
+      </view>
+
+      <view class="reason text-two-line">{{item.refundReason || item.failReason || '暂无退款说明'}}</view>
+
+      <view class="meta-row">
+        <text>申请 {{item.applyTimeText || item.createTimeText}}</text>
+        <text wx:if="{{item.successTimeText}}">完成 {{item.successTimeText}}</text>
+      </view>
+    </view>
+
+    <view class="list-footer">
+      <text wx:if="{{loadingMore}}">加载更多...</text>
+      <text wx:elif="{{noMore}}">没有更多退款记录了</text>
+    </view>
+  </block>
+</view>

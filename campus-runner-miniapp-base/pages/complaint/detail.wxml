@@ -1,0 +1,89 @@
+<view class="container safe-container complaint-detail-page">
+  <view wx:if="{{loading && !detail}}" class="card state-card">正在加载投诉详情...</view>
+
+  <view wx:elif="{{loadError && !detail}}" class="card state-card">
+    <view class="state-title">投诉详情加载失败</view>
+    <view class="state-desc">请检查网络后重试</view>
+    <button class="secondary-btn state-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <view wx:elif="{{loaded && !detail}}" class="card state-card">
+    <view class="state-title">投诉不存在</view>
+    <view class="state-desc">投诉可能已不存在或没有查看权限</view>
+  </view>
+
+  <block wx:else>
+    <view class="card status-card">
+      <view class="detail-top">
+        <view>
+          <view class="case-no">{{detail.complaintNo}}</view>
+          <view class="detail-title">{{detail.title || detail.complaintTypeText || '-'}}</view>
+        </view>
+        <view class="status-tag {{detail.complaintStatusClass}}">{{detail.complaintStatusText || '-'}}</view>
+      </view>
+      <view class="complaint-content">{{detail.content || '-'}}</view>
+    </view>
+
+    <view class="card section-card">
+      <view class="section-title">投诉信息</view>
+      <view class="info-row"><text class="label">订单编号</text><text class="value">{{detail.orderNo || '-'}}</text></view>
+      <view class="info-row"><text class="label">投诉类型</text><text class="value">{{detail.complaintTypeText || '-'}}</text></view>
+      <view class="info-row"><text class="label">处理结果</text><text class="value">{{detail.handleResult || '-'}}</text></view>
+      <view class="info-row"><text class="label">售后案件</text><text class="value link-value" bindtap="goAfterSalesCase">{{detail.afterSalesCaseNo || '-'}}</text></view>
+      <view class="info-row"><text class="label">售后状态</text><text class="value">{{detail.afterSalesCaseStatusText || '-'}}</text></view>
+      <view class="info-row"><text class="label">创建时间</text><text class="value">{{detail.createTimeText}}</text></view>
+      <view class="info-row"><text class="label">处理时间</text><text class="value">{{detail.handleTimeText}}</text></view>
+    </view>
+
+    <view class="card section-card">
+      <view class="section-title">投诉证据</view>
+      <view wx:if="{{detail.evidences.length === 0}}" class="empty-line">暂无证据</view>
+      <view wx:for="{{detail.evidences}}" wx:key="idKey" wx:for-item="item" class="evidence-row">
+        <view class="evidence-name">{{item.fileNameText}}</view>
+        <view class="evidence-meta">{{item.evidenceTypeText || '证据'}} · {{item.createTime || '-'}}</view>
+      </view>
+    </view>
+
+    <view class="card section-card">
+      <view class="section-title">售后进度</view>
+      <view wx:if="{{detail.timelines.length === 0}}" class="empty-line">暂无用户可见进度</view>
+      <view wx:for="{{detail.timelines}}" wx:key="idKey" wx:for-item="item" class="timeline-item">
+        <view class="timeline-dot"></view>
+        <view class="timeline-content">
+          <view class="timeline-title">{{item.titleText}}</view>
+          <view class="timeline-desc">{{item.contentText}}</view>
+          <view class="timeline-meta">{{item.statusText}} · {{item.operatorText}}</view>
+          <view class="timeline-time">{{item.createTimeText}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="bottom-action-spacer" wx:if="{{detail.canAppendEvidence || detail.canCancel}}"></view>
+    <view class="bottom-action-bar" wx:if="{{detail.canAppendEvidence || detail.canCancel}}">
+      <button wx:if="{{detail.canAppendEvidence}}" class="primary-btn action-btn" bindtap="goEvidence">补充证据</button>
+      <button wx:if="{{detail.canCancel}}" class="weak-danger-btn action-btn" loading="{{canceling}}" disabled="{{canceling}}" bindtap="openCancelDialog">撤回投诉</button>
+    </view>
+  </block>
+
+  <view wx:if="{{cancelDialogVisible}}" class="dialog-mask">
+    <view class="dialog-card">
+      <view class="dialog-title">撤回投诉</view>
+      <view class="dialog-desc">撤回后平台将停止处理该投诉，售后进度以服务端最终状态为准。</view>
+      <view class="form-item">
+        <view class="form-label">撤回原因</view>
+        <textarea
+          class="reason-input"
+          maxlength="500"
+          value="{{cancelReason}}"
+          placeholder="可选，填写撤回原因"
+          bindinput="onCancelReasonInput"
+        />
+        <view class="word-count">{{cancelReason.length || 0}}/500</view>
+      </view>
+      <view class="dialog-actions">
+        <button class="secondary-small-btn" disabled="{{canceling}}" bindtap="closeCancelDialog">关闭</button>
+        <button class="danger-small-btn" loading="{{canceling}}" disabled="{{canceling}}" bindtap="submitCancel">确认撤回</button>
+      </view>
+    </view>
+  </view>
+</view>

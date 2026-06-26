@@ -338,6 +338,16 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
           icon: 'ep:circle-close',
           permission: 'order-cancel-request:list'
         }
+      },
+      {
+        path: 'after-sales',
+        name: 'AdminAfterSalesManage',
+        component: () => import('@/views/AdminAfterSales/index.vue'),
+        meta: {
+          title: '统一售后管理',
+          icon: 'ep:service',
+          permission: 'after-sales:query'
+        }
       }
     ]
   },

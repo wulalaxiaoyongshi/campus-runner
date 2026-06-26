@@ -1,0 +1,51 @@
+<view class="container safe-container detail-page">
+  <view wx:if="{{loading && !detail}}" class="card state-card">正在加载取消申请详情...</view>
+
+  <view wx:elif="{{loadError && !detail}}" class="card state-card">
+    <view class="state-title">详情加载失败</view>
+    <view class="state-desc">请检查网络后重试</view>
+    <button class="secondary-btn state-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <view wx:elif="{{loaded && !detail}}" class="card state-card">
+    <view class="state-title">取消申请不存在</view>
+    <view class="state-desc">该申请可能已不存在或没有查看权限</view>
+  </view>
+
+  <block wx:else>
+    <view class="card status-card">
+      <view class="detail-top">
+        <view>
+          <view class="record-no">{{detail.cancelNo || detail.requestNo || '-'}}</view>
+          <view class="detail-title">{{detail.orderNo || '-'}}</view>
+        </view>
+        <view class="status-tag {{detail.requestStatusClass}}">{{detail.requestStatusText || '-'}}</view>
+      </view>
+    </view>
+
+    <view class="card section-card">
+      <view class="section-title">申请信息</view>
+      <view class="info-row"><text class="label">原因类型</text><text class="value">{{detail.cancelReasonTypeText || '-'}}</text></view>
+      <view class="info-row"><text class="label">取消原因</text><text class="value">{{detail.cancelReason || '-'}}</text></view>
+      <view class="info-row"><text class="label">处理结果</text><text class="value">{{detail.handleResult || '-'}}</text></view>
+      <view class="info-row"><text class="label">售后案件</text><text class="value link-value" bindtap="goAfterSalesCase">{{detail.afterSalesCaseNo || '-'}}</text></view>
+      <view class="info-row"><text class="label">售后状态</text><text class="value">{{detail.afterSalesCaseStatusText || '-'}}</text></view>
+      <view class="info-row"><text class="label">创建时间</text><text class="value">{{detail.createTimeText}}</text></view>
+      <view class="info-row"><text class="label">处理时间</text><text class="value">{{detail.handleTimeText}}</text></view>
+    </view>
+
+    <view class="card section-card">
+      <view class="section-title">售后进度</view>
+      <view wx:if="{{detail.timelines.length === 0}}" class="empty-line">暂无用户可见进度</view>
+      <view wx:for="{{detail.timelines}}" wx:key="idKey" wx:for-item="item" class="timeline-item">
+        <view class="timeline-dot"></view>
+        <view class="timeline-content">
+          <view class="timeline-title">{{item.titleText}}</view>
+          <view class="timeline-desc">{{item.contentText}}</view>
+          <view class="timeline-meta">{{item.statusText}} · {{item.operatorText}}</view>
+          <view class="timeline-time">{{item.createTimeText}}</view>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

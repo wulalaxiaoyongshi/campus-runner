@@ -1,0 +1,176 @@
+.detail-page {
+  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+}
+
+.state-card {
+  padding: 64rpx 32rpx;
+  text-align: center;
+  color: #646566;
+}
+
+.state-title {
+  color: #323233;
+  font-size: 32rpx;
+  font-weight: 600;
+  margin-bottom: 12rpx;
+}
+
+.state-desc {
+  color: #969799;
+  font-size: 26rpx;
+  line-height: 1.6;
+}
+
+.state-btn {
+  margin-top: 28rpx;
+}
+
+.status-card,
+.section-card {
+  padding: 28rpx;
+  margin-bottom: 20rpx;
+}
+
+.detail-top,
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 24rpx;
+}
+
+.detail-top {
+  align-items: flex-start;
+}
+
+.record-no {
+  color: #323233;
+  font-size: 30rpx;
+  font-weight: 600;
+  max-width: 420rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail-title {
+  margin-top: 8rpx;
+  color: #969799;
+  font-size: 24rpx;
+}
+
+.amount {
+  margin-top: 28rpx;
+  color: #ee0a24;
+  font-size: 48rpx;
+  font-weight: 700;
+}
+
+.status-tag {
+  flex-shrink: 0;
+  padding: 8rpx 16rpx;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+}
+
+.status-success {
+  color: #07c160;
+  background: #e8f8ef;
+}
+
+.status-warning {
+  color: #ed6a0c;
+  background: #fff7e8;
+}
+
+.status-danger {
+  color: #ee0a24;
+  background: #fdecec;
+}
+
+.status-muted {
+  color: #969799;
+  background: #f2f3f5;
+}
+
+.section-title {
+  color: #323233;
+  font-size: 30rpx;
+  font-weight: 600;
+  margin-bottom: 22rpx;
+}
+
+.info-row {
+  align-items: flex-start;
+  padding: 14rpx 0;
+}
+
+.label {
+  flex-shrink: 0;
+  width: 160rpx;
+  color: #969799;
+  font-size: 26rpx;
+}
+
+.value {
+  flex: 1;
+  color: #323233;
+  font-size: 26rpx;
+  line-height: 1.6;
+  text-align: right;
+  word-break: break-all;
+}
+
+.link-value {
+  color: #1989fa;
+}
+
+.timeline-item {
+  position: relative;
+  display: flex;
+  gap: 18rpx;
+  padding-bottom: 28rpx;
+}
+
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: 9rpx;
+  top: 24rpx;
+  bottom: 0;
+  width: 2rpx;
+  background: #ebedf0;
+}
+
+.timeline-item:last-child::before {
+  display: none;
+}
+
+.timeline-dot {
+  position: relative;
+  z-index: 1;
+  width: 20rpx;
+  height: 20rpx;
+  margin-top: 8rpx;
+  border-radius: 50%;
+  background: #1989fa;
+}
+
+.timeline-content {
+  flex: 1;
+}
+
+.timeline-title {
+  color: #323233;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.timeline-desc,
+.timeline-meta,
+.timeline-time,
+.empty-line {
+  margin-top: 8rpx;
+  color: #969799;
+  font-size: 24rpx;
+  line-height: 1.6;
+}

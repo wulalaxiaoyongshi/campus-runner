@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "补充证据",
+  "usingComponents": {
+    "file-uploader": "/components/file-uploader/index"
+  }
+}

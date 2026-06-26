@@ -1,0 +1,42 @@
+.evidence-page {
+  padding: 28rpx 28rpx 0;
+}
+
+.form-card {
+  margin-bottom: 22rpx;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 18rpx;
+}
+
+.section-desc {
+  margin-top: 8rpx;
+  color: #86909c;
+  font-size: 25rpx;
+  line-height: 38rpx;
+}
+
+.section-count {
+  color: #86909c;
+  font-size: 24rpx;
+}
+
+.remark-input {
+  width: 100%;
+  min-height: 180rpx;
+  margin-top: 16rpx;
+  padding: 20rpx 22rpx;
+  border-radius: 16rpx;
+  background-color: #f6f8fb;
+  color: #1f2329;
+  font-size: 28rpx;
+  line-height: 40rpx;
+}
+
+.submit-btn {
+  width: 100% !important;
+}

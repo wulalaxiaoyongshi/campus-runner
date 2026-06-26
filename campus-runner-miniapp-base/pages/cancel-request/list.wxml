@@ -1,0 +1,62 @@
+<view class="container safe-container">
+  <view class="page-header">
+    <view class="page-title">取消申请</view>
+    <view class="page-desc">查看订单取消申请的处理进度</view>
+  </view>
+
+  <scroll-view scroll-x class="tabs-scroll">
+    <view class="tabs-row">
+      <view
+        wx:for="{{statusTabs}}"
+        wx:key="value"
+        wx:for-item="tab"
+        class="type-tab {{requestStatus === tab.value ? 'active' : ''}}"
+        data-value="{{tab.value}}"
+        bindtap="handleStatusChange"
+      >
+        {{tab.label}}
+      </view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{loading && records.length === 0}}" class="card state-card">正在加载取消申请...</view>
+
+  <view wx:elif="{{loadError && records.length === 0}}" class="card state-card">
+    <view class="state-title">取消申请加载失败</view>
+    <view class="state-desc">请检查网络后重试</view>
+    <button class="secondary-btn state-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <view wx:elif="{{loaded && records.length === 0}}" class="card state-card">
+    <view class="state-title">暂无取消申请</view>
+    <view class="state-desc">当前筛选下没有取消申请记录</view>
+  </view>
+
+  <block wx:else>
+    <view
+      wx:for="{{records}}"
+      wx:key="idKey"
+      wx:for-item="item"
+      class="cancel-card"
+      data-id="{{item.id}}"
+      bindtap="goDetail"
+    >
+      <view class="card-top">
+        <view>
+          <view class="record-no">{{item.cancelNo || item.requestNo || '-'}}</view>
+          <view class="card-title">{{item.orderNo || '-'}}</view>
+        </view>
+        <view class="status-tag {{item.requestStatusClass}}">{{item.requestStatusText || '-'}}</view>
+      </view>
+      <view class="info-box">
+        <view class="info-row"><text class="label">原因类型</text><text class="value">{{item.cancelReasonTypeText || '-'}}</text></view>
+        <view class="info-row"><text class="label">取消原因</text><text class="value">{{item.cancelReason || '-'}}</text></view>
+        <view class="info-row"><text class="label">售后状态</text><text class="value">{{item.afterSalesCaseStatusText || '-'}}</text></view>
+        <view class="info-row"><text class="label">创建时间</text><text class="value">{{item.createTimeText}}</text></view>
+      </view>
+    </view>
+
+    <view wx:if="{{loadingMore}}" class="load-more-text">正在加载更多...</view>
+    <view wx:elif="{{noMore && records.length > 0}}" class="load-more-text">没有更多取消申请了</view>
+  </block>
+</view>

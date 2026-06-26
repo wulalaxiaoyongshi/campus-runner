@@ -1,0 +1,62 @@
+<view class="container safe-container detail-page">
+  <view wx:if="{{loading && !detail}}" class="card state-card">正在加载售后详情...</view>
+
+  <view wx:elif="{{loadError && !detail}}" class="card state-card">
+    <view class="state-title">售后详情加载失败</view>
+    <view class="state-desc">请检查网络后重试</view>
+    <button class="secondary-btn state-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <view wx:elif="{{loaded && !detail}}" class="card state-card">
+    <view class="state-title">售后案件不存在</view>
+    <view class="state-desc">该案件可能已被撤回或没有查看权限</view>
+  </view>
+
+  <block wx:else>
+    <view class="card status-card">
+      <view class="detail-top">
+        <view>
+          <view class="case-no">{{detail.caseNo}}</view>
+          <view class="detail-title">{{detail.title || '-'}}</view>
+        </view>
+        <view class="status-tag {{detail.caseStatusClass}}">{{detail.caseStatusText || '-'}}</view>
+      </view>
+      <view class="case-desc">{{detail.description || '暂无案件描述'}}</view>
+    </view>
+
+    <view class="card section-card">
+      <view class="section-header">
+        <view class="section-title">基本信息</view>
+        <button class="text-btn source-btn" bindtap="goSourceDetail">来源详情</button>
+      </view>
+      <view class="info-row"><text class="label">案件类型</text><text class="value">{{detail.caseTypeText || '-'}}</text></view>
+      <view class="info-row"><text class="label">来源类型</text><text class="value">{{detail.sourceTypeText || '-'}}</text></view>
+      <view class="info-row"><text class="label">来源编号</text><text class="value">{{detail.sourceNo || '-'}}</text></view>
+      <view class="info-row"><text class="label">订单编号</text><text class="value">{{detail.orderNo || '-'}}</text></view>
+      <view class="info-row"><text class="label">优先级</text><text class="value">{{detail.priorityText || '-'}}</text></view>
+      <view class="info-row"><text class="label">创建时间</text><text class="value">{{detail.createTimeText}}</text></view>
+      <view class="info-row"><text class="label">更新时间</text><text class="value">{{detail.updateTimeText}}</text></view>
+      <view class="info-row"><text class="label">关闭原因</text><text class="value">{{detail.closeReason || '-'}}</text></view>
+    </view>
+
+    <view class="card section-card">
+      <view class="section-title">来源业务详情</view>
+      <view wx:if="{{!sourceDetailText}}" class="empty-line">暂无来源业务详情</view>
+      <text wx:else class="source-detail">{{sourceDetailText}}</text>
+    </view>
+
+    <view class="card section-card">
+      <view class="section-title">售后进度</view>
+      <view wx:if="{{timelines.length === 0}}" class="empty-line">暂无用户可见进度</view>
+      <view wx:for="{{timelines}}" wx:key="idKey" wx:for-item="item" class="timeline-item">
+        <view class="timeline-dot"></view>
+        <view class="timeline-content">
+          <view class="timeline-title">{{item.titleText}}</view>
+          <view class="timeline-desc">{{item.contentText}}</view>
+          <view class="timeline-meta">{{item.statusText}} · {{item.operatorText}}</view>
+          <view class="timeline-time">{{item.createTimeText}}</view>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

@@ -1,0 +1,99 @@
+.detail-page {
+  padding-bottom: calc(36rpx + env(safe-area-inset-bottom));
+}
+
+.status-card,
+.section-card {
+  margin-bottom: 20rpx;
+}
+
+.detail-top,
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.case-no {
+  color: #86909c;
+  font-size: 24rpx;
+}
+
+.detail-title {
+  margin-top: 8rpx;
+  color: #1f2329;
+  font-size: 36rpx;
+  font-weight: 700;
+  line-height: 46rpx;
+}
+
+.case-desc {
+  margin-top: 16rpx;
+  color: #4e5969;
+  font-size: 26rpx;
+  line-height: 40rpx;
+  word-break: break-all;
+}
+
+.source-btn {
+  width: 144rpx !important;
+  height: 60rpx;
+  line-height: 60rpx;
+  font-size: 24rpx;
+}
+
+.empty-line {
+  padding: 18rpx 0 4rpx;
+  color: #86909c;
+  font-size: 25rpx;
+}
+
+.source-detail {
+  display: block;
+  padding: 18rpx;
+  border-radius: 16rpx;
+  background-color: #f6f8fb;
+  color: #4e5969;
+  font-size: 24rpx;
+  line-height: 36rpx;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.timeline-item {
+  position: relative;
+  padding-left: 34rpx;
+  padding-bottom: 28rpx;
+  border-left: 2rpx solid #e8f3ff;
+}
+
+.timeline-dot {
+  position: absolute;
+  top: 5rpx;
+  left: -9rpx;
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background-color: #1989fa;
+}
+
+.timeline-title {
+  color: #1f2329;
+  font-size: 29rpx;
+  font-weight: 700;
+}
+
+.timeline-desc {
+  margin-top: 8rpx;
+  color: #4e5969;
+  font-size: 25rpx;
+  line-height: 38rpx;
+  word-break: break-all;
+}
+
+.timeline-meta,
+.timeline-time {
+  margin-top: 8rpx;
+  color: #86909c;
+  font-size: 23rpx;
+}

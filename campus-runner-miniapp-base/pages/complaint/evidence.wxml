@@ -1,0 +1,48 @@
+<view class="evidence-page safe-container">
+  <view class="card form-card">
+    <view class="section-header">
+      <view>
+        <view class="section-title">补充投诉证据</view>
+        <view class="section-desc">图片会先上传为文件，再把 fileId 提交给售后接口。</view>
+      </view>
+      <view class="section-count">{{evidenceFileIds.length}}/{{maxEvidenceCount}}</view>
+    </view>
+
+    <file-uploader
+      bizType="{{evidenceBizType}}"
+      maxCount="{{maxEvidenceCount}}"
+      value="{{evidenceFiles}}"
+      disabled="{{submitting}}"
+      showPdf="{{false}}"
+      bind:change="onEvidenceChange"
+      bind:uploadfailed="onEvidenceUploadFailed"
+    />
+  </view>
+
+  <view class="card form-card">
+    <view class="section-title">补充说明</view>
+    <textarea
+      class="remark-input"
+      maxlength="500"
+      value="{{remark}}"
+      placeholder="可选，说明补充证据的内容和用途"
+      bindinput="onRemarkInput"
+    />
+    <view class="input-footer">
+      <text>提交后会写入售后进度</text>
+      <text>{{remark.length || 0}}/500</text>
+    </view>
+  </view>
+
+  <view class="bottom-action-spacer"></view>
+  <view class="bottom-action-bar">
+    <button
+      class="primary-btn submit-btn"
+      loading="{{submitting}}"
+      disabled="{{submitting || confirmingSubmit}}"
+      bindtap="submitEvidence"
+    >
+      {{submitting ? '提交中...' : '提交证据'}}
+    </button>
+  </view>
+</view>

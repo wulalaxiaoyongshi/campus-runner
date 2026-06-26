@@ -71,6 +71,13 @@
         </view>
         <view class="menu-arrow">›</view>
       </view>
+      <view class="menu-item" bindtap="goAfterSales">
+        <view>
+          <view class="menu-title">售后进度</view>
+          <view class="menu-desc">投诉、取消申请和退款处理进度</view>
+        </view>
+        <view class="menu-arrow">›</view>
+      </view>
       <view class="menu-item" bindtap="goEditProfile">
         <view>
           <view class="menu-title">个人资料</view>

@@ -580,6 +580,14 @@ Page({
     })
   },
 
+  goAfterSalesProgress() {
+    if (!this.data.orderId) return
+
+    wx.navigateTo({
+      url: `/pages/after-sales/index?orderId=${this.data.orderId}`
+    })
+  },
+
   async submitConfirmOrder() {
     this.ensureConfirmOrderRequestId()
 

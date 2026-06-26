@@ -180,6 +180,9 @@
       <button wx:if="{{canComplain}}" class="complaint-btn action-btn" disabled="{{confirming || paying || canceling}}" bindtap="goComplaintPage">
         发起投诉
       </button>
+      <button class="secondary-btn action-btn" disabled="{{confirming || paying || canceling}}" bindtap="goAfterSalesProgress">
+        售后进度
+      </button>
       <button wx:if="{{canReviewOrder}}" class="primary-btn action-btn" disabled="{{reviewStatusLoading}}" bindtap="goReviewCreate">
         去评价
       </button>

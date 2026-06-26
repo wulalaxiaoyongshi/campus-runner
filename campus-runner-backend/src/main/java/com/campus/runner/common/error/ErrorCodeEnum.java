@@ -144,6 +144,34 @@ public enum ErrorCodeEnum implements ErrorCode {
     CREDIT_SCORE_CONCURRENT_CHANGED(61205, "信用账户分数已发生变化，请刷新后重试"),
     CREDIT_RECORD_DUPLICATED(61206, "信用流水已存在，请勿重复提交"),
     CREDIT_ADJUSTMENT_INVALID(61207, "信用分调整参数不合法"),
+
+    // =========================================================
+    // P04 统一售后与进度查询：62000 - 62999
+    // =========================================================
+
+    AFTER_SALES_CASE_NOT_FOUND(62001, "售后案件不存在"),
+    AFTER_SALES_CASE_STATUS_NOT_ALLOWED(62002, "售后案件状态不允许当前操作"),
+    AFTER_SALES_CASE_CONCURRENT_CHANGED(62003, "售后案件已发生变化，请刷新后重试"),
+    AFTER_SALES_SOURCE_NOT_FOUND(62004, "售后来源业务不存在"),
+    AFTER_SALES_SOURCE_DUPLICATED(62005, "售后案件来源已存在"),
+    AFTER_SALES_TIMELINE_SAVE_FAILED(62006, "售后时间线保存失败"),
+    AFTER_SALES_NOTE_SAVE_FAILED(62007, "售后备注保存失败"),
+    AFTER_SALES_ASSIGN_ADMIN_INVALID(62008, "分派管理员不合法"),
+    AFTER_SALES_CLOSE_REASON_REQUIRED(62009, "关闭原因不能为空"),
+    AFTER_SALES_EVIDENCE_INVALID(62010, "售后证据不合法"),
+
+    COMPLAINT_CONCURRENT_CHANGED(62103, "投诉状态已发生变化，请刷新后重试"),
+    COMPLAINT_EVIDENCE_SAVE_FAILED(62104, "投诉证据保存失败"),
+
+    REFUND_RECORD_NOT_FOUND(62201, "退款记录不存在"),
+    REFUND_RECORD_FORBIDDEN(62202, "无权查看该退款记录"),
+
+    ORDER_CANCEL_REQUEST_NOT_FOUND(62301, "订单取消申请不存在"),
+    ORDER_CANCEL_REQUEST_FORBIDDEN(62302, "无权查看该订单取消申请"),
+
+
+
+
     SYSTEM_ERROR(99999, "系统异常");
 
     private final Integer code;

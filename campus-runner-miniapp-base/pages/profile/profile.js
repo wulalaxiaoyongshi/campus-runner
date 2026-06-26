@@ -159,6 +159,11 @@ Page({
       url: '/pages/review/my'
     })
   },
+  goAfterSales() {
+    wx.navigateTo({
+      url: '/pages/after-sales/index'
+    })
+  },
 
   async handleLogout() {
     wx.showModal({

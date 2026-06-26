@@ -1,0 +1,149 @@
+.refund-list-page {
+  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+}
+
+.status-tabs {
+  white-space: nowrap;
+  margin-bottom: 20rpx;
+}
+
+.status-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 136rpx;
+  height: 64rpx;
+  padding: 0 24rpx;
+  margin-right: 16rpx;
+  border-radius: 999rpx;
+  background: #ffffff;
+  color: #646566;
+  font-size: 26rpx;
+}
+
+.status-tab.active {
+  background: #1989fa;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.state-card {
+  padding: 64rpx 32rpx;
+  text-align: center;
+  color: #646566;
+}
+
+.state-title {
+  color: #323233;
+  font-size: 32rpx;
+  font-weight: 600;
+  margin-bottom: 12rpx;
+}
+
+.state-desc {
+  color: #969799;
+  font-size: 26rpx;
+  line-height: 1.6;
+}
+
+.state-btn {
+  margin-top: 28rpx;
+}
+
+.refund-card {
+  padding: 28rpx;
+  margin-bottom: 20rpx;
+}
+
+.card-top,
+.refund-main,
+.meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.record-no {
+  color: #323233;
+  font-size: 30rpx;
+  font-weight: 600;
+  max-width: 430rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.order-no,
+.amount-label,
+.meta-row {
+  color: #969799;
+  font-size: 24rpx;
+}
+
+.status-tag,
+.after-status {
+  flex-shrink: 0;
+  padding: 8rpx 16rpx;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+}
+
+.status-success {
+  color: #07c160;
+  background: #e8f8ef;
+}
+
+.status-warning {
+  color: #ed6a0c;
+  background: #fff7e8;
+}
+
+.status-danger {
+  color: #ee0a24;
+  background: #fdecec;
+}
+
+.status-muted {
+  color: #969799;
+  background: #f2f3f5;
+}
+
+.refund-main {
+  margin-top: 24rpx;
+  align-items: flex-end;
+}
+
+.amount {
+  margin-top: 4rpx;
+  color: #ee0a24;
+  font-size: 42rpx;
+  font-weight: 700;
+}
+
+.reason {
+  margin-top: 20rpx;
+  color: #646566;
+  font-size: 26rpx;
+  line-height: 1.6;
+}
+
+.text-two-line {
+  display: -webkit-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.meta-row {
+  margin-top: 22rpx;
+  font-size: 24rpx;
+}
+
+.list-footer {
+  padding: 28rpx 0;
+  text-align: center;
+  color: #969799;
+  font-size: 24rpx;
+}
