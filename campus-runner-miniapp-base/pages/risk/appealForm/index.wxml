@@ -1,0 +1,66 @@
+<view class="page safe-container">
+  <view class="header">
+    <view class="page-title">提交风控申诉</view>
+    <view class="page-subtitle">请说明申诉原因，平台会结合风控记录进行核实</view>
+  </view>
+
+  <view class="form-card">
+    <view class="field">
+      <view class="field-label">关联记录</view>
+      <view class="record-row">
+        <view class="record-item">
+          <text class="record-label">案件ID</text>
+          <text class="record-value">{{form.riskCaseId || '-'}}</text>
+        </view>
+        <view class="record-item">
+          <text class="record-label">事件ID</text>
+          <text class="record-value">{{form.riskEventId || '-'}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="field">
+      <view class="field-label required">申诉类型</view>
+      <picker mode="selector" range="{{appealTypeRange}}" value="{{appealTypeIndex}}" bindchange="onAppealTypeChange">
+        <view class="picker-value {{appealTypeIndex < 0 ? 'placeholder' : ''}}">
+          {{appealTypeIndex < 0 ? '请选择申诉类型' : appealTypeRange[appealTypeIndex]}}
+        </view>
+      </picker>
+    </view>
+
+    <view class="field">
+      <view class="field-label required">申诉原因</view>
+      <textarea
+        class="reason-input"
+        value="{{form.appealReason}}"
+        maxlength="1000"
+        placeholder="请描述为什么认为该风控结果需要复核"
+        bindinput="onReasonInput"
+      />
+      <view class="count-row">{{reasonLength}}/1000</view>
+    </view>
+  </view>
+
+  <view class="form-card evidence-card">
+    <view class="section-head">
+      <view class="field-label">证据材料</view>
+      <view class="section-count">{{evidenceFileIds.length}}/{{maxEvidenceCount}}</view>
+    </view>
+    <file-uploader
+      bizType="{{evidenceBizType}}"
+      maxCount="{{maxEvidenceCount}}"
+      value="{{evidenceFiles}}"
+      disabled="{{submitting}}"
+      showPdf="{{false}}"
+      bind:change="onEvidenceChange"
+      bind:uploadfailed="onEvidenceUploadFailed"
+    />
+  </view>
+
+  <view class="bottom-safe"></view>
+  <view class="fixed-action">
+    <button class="submit-btn" loading="{{submitting}}" disabled="{{submitting}}" bindtap="handleSubmit">
+      {{submitting ? '提交中...' : '提交申诉'}}
+    </button>
+  </view>
+</view>

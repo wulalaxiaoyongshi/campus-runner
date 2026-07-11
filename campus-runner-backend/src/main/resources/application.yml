@@ -223,6 +223,7 @@ campus-runner:
       outbox-publish-batch-size: 50
       # RocketMQ 发送超时时间，单位毫秒
       send-timeout-ms: 3000
+
   review-credit:
     mq:
       topic: ${REVIEW_CREDIT_TOPIC:campus_runner_review_credit}
@@ -231,6 +232,7 @@ campus-runner:
       review-visibility-changed-tag: ${REVIEW_VISIBILITY_CHANGED_TAG:REVIEW_VISIBILITY_CHANGED}
       review-appeal-handled-tag: ${REVIEW_APPEAL_HANDLED_TAG:REVIEW_APPEAL_HANDLED}
       max-publish-retry-count: 5
+
     after-sales:
       mq:
         topic: ${AFTER_SALES_TOPIC:campus_runner_after_sales}
@@ -241,6 +243,230 @@ campus-runner:
         note-added-tag: ${AFTER_SALES_NOTE_ADDED_TAG:AFTER_SALES_NOTE_ADDED}
         case-closed-tag: ${AFTER_SALES_CASE_CLOSED_TAG:AFTER_SALES_CASE_CLOSED}
         max-publish-retry-count: 5
+
+    realtime:
+      websocket:
+        # App 小程序端 WebSocket 地址：/ws/app?ticket=xxx
+        app-path: /ws/app
+        # 管理后台 WebSocket 地址：/ws/admin?ticket=xxx
+        admin-path: /ws/admin
+        # 一次性 WebSocket ticket 有效期，单位秒。
+        ticket-expire-seconds: 60
+        # 同一个用户多久才能再次签发 ticket，防止恶意刷 ticket。
+        ticket-rate-limit-seconds: 10
+        # 心跳间隔，单位秒。
+        heartbeat-seconds: 30
+        # 服务端允许的最大 WebSocket 文本消息体大小。
+        max-text-message-size-bytes: 8192
+        # 本地开发先允许全部来源，生产环境建议改成你的后台域名和小程序合法域名。
+        allowed-origins:
+          - "*"
+
+      conversation:
+        # 单条文本消息最大长度。
+        max-message-content-length: 2000
+        # 历史消息分页最大 pageSize。
+        max-message-page-size: 100
+        # 消息撤回窗口，单位分钟。
+        recall-window-minutes: 2
+        # 订单完成、取消、关闭后是否自动关闭会话。
+        close-when-order-terminal: true
+      presence:
+        # 在线状态 TTL。
+        # WebSocket 心跳正常会续期；超过该时间未续期视为离线。
+        online-ttl-seconds: 90
+
+        # Redis key 前缀。
+        redis-key-prefix: "campus:runner:realtime:"
+      location:
+        # 位置上报最小间隔，单位秒。
+        # 接口文档建议 5~15 秒一次，第一版取 5 秒。
+        min-report-interval-seconds: 5
+
+        # 订单轨迹最多返回点数。
+        max-track-points: 500
+
+        # 速度异常阈值，单位：米/秒。
+        # 20m/s 约等于 72km/h，校园配送基本不应超过。
+        max-speed-meter-per-second: 20
+
+        # Redis 最新位置缓存时间，单位秒。
+        latest-location-ttl-seconds: 1800
+
+  pricing:
+    # 报价有效期，单位分钟。
+    # 用户拿到报价后，必须在有效期内创建订单。
+    quote-expire-minutes: 10
+    # 报价币种。
+    currency: CNY
+    # 后台定价规则分页最大 pageSize。
+    max-page-size: 100
+    # 默认重量，单位 kg。
+    # 前端不传重量时，第一版按 1kg 计算。
+    default-weight-kg: 1.00
+
+  eta:
+    cache:
+      # ETA配置缓存时间，单位秒
+      config-ttl-seconds: 1800
+      # 订单最新ETA缓存时间，单位秒
+      latest-eta-ttl-seconds: 60
+      # 下单前估算ETA短缓存时间，单位秒
+      pre-estimate-ttl-seconds: 120
+      # 回测任务进度缓存时间，单位秒
+      backtest-progress-ttl-seconds: 3600
+
+    mq:
+      # ETA回测任务 Topic
+      backtest-topic: eta_backtest_topic
+      # ETA订单重算 Topic
+      recalculate-topic: eta_recalculate_topic
+      # 回测任务 Tag
+      backtest-tag: ETA_BACKTEST_START
+      # 订单ETA重算 Tag
+      recalculate-tag: ETA_ORDER_RECALCULATE
+      # ETA 回测消费者组
+      backtest-consumer-group: eta-backtest-consumer-group
+      # ETA 订单重算消费者组
+      recalculate-consumer-group: eta-recalculate-consumer-group
+
+
+  dispatch:
+    cache:
+      config-ttl-seconds: 1800
+      candidate-ttl-seconds: 60
+      recommendation-ttl-seconds: 60
+      dispatch-lock-ttl-seconds: 30
+      feedback-lock-ttl-seconds: 10
+
+    mq:
+      auto-dispatch-topic: dispatch_auto_topic
+      auto-dispatch-tag: DISPATCH_AUTO_START
+      auto-dispatch-consumer-group: dispatch-auto-consumer-group
+
+    rule:
+      default-max-candidate-count: 10
+      default-max-dispatch-distance-meters: 3000
+      default-recommend-limit: 10
+  risk:
+    cache:
+      # 风控规则缓存时间，单位秒。
+      active-rules-ttl-seconds: 1800
+      # 风险名单缓存时间，单位秒。
+      blacklist-ttl-seconds: 600
+      # 设备上下文缓存时间，单位秒。
+      device-context-ttl-seconds: 1800
+      # 风控统计缓存时间，单位秒。
+      statistics-ttl-seconds: 60
+      # 申诉提交短锁时间，单位秒。
+      appeal-lock-ttl-seconds: 10
+      # 设备上下文上报限频时间，单位秒。
+      device-context-report-lock-ttl-seconds: 10
+    mq:
+      # 风控异步分析 Topic。
+      analyze-topic: risk_analyze_topic
+      # 设备上下文上报后触发分析。
+      device-context-tag: RISK_DEVICE_CONTEXT_REPORTED
+      # 订单行为触发风控分析。
+      order-event-tag: RISK_ORDER_EVENT
+      # 支付退款行为触发风控分析。
+      payment-event-tag: RISK_PAYMENT_EVENT
+      # 投诉行为触发风控分析。
+      complaint-event-tag: RISK_COMPLAINT_EVENT
+      # 风控分析消费者组。
+      analyze-consumer-group: risk-analyze-consumer-group
+      # Outbox 最大发布重试次数。
+      max-publish-retry-count: 5
+    rule:
+      # 默认风险事件分页最大 pageSize。
+      max-page-size: 100
+      # 同设备多账号默认阈值。
+      default-device-multi-account-threshold: 3
+      # 频繁取消默认阈值。
+      default-cancel-threshold: 3
+      # 频繁退款默认阈值。
+      default-refund-threshold: 3
+      # 频繁投诉默认阈值。
+      default-complaint-threshold: 3
+
+  ocr:
+    # 默认使用 mock，避免没有配置 key 时项目启动或调用失败。
+    # 本地真正接 OCR.space 时，在 application-local.yml 覆盖成 ocr-space。
+    provider: ${CAMPUS_OCR_PROVIDER:mock}
+
+    ocr-space:
+      enabled: false
+      endpoint: https://api.ocr.space/parse/image
+      api-key: ${OCR_SPACE_API_KEY:}
+      language: chs
+      ocr-engine: 2
+      max-file-size-bytes: 1048576
+    mq:
+      enabled: ${CAMPUS_OCR_MQ_ENABLED:true}
+      topic: ${OCR_RECOGNIZE_TOPIC:campus_runner_ocr_recognize}
+      recognize-tag: ${OCR_RECOGNIZE_TAG:OCR_RECOGNIZE_START}
+      consumer-group: ${OCR_RECOGNIZE_CONSUMER_GROUP:campus-runner-ocr-recognize-consumer-group}
+      max-publish-retry-count: 5
+  ai:
+    cache:
+      # AI 模型配置缓存时间，单位秒。
+      model-config-ttl-seconds: 1800
+      # AI 工具白名单缓存时间，单位秒。
+      tool-definition-ttl-seconds: 1800
+      # Prompt 模板缓存时间，单位秒。当前 P11 先预留，后续 P13/P14 使用。
+      prompt-template-ttl-seconds: 1800
+
+    rule:
+      # 后台分页最大 pageSize。
+      max-page-size: 100
+      # 允许 AI 自动直接调用的最高工具风险等级。
+      # 1 = 只允许低风险只读工具自动调用。
+      direct-call-max-risk-level: 1
+      # 默认模型调用超时时间，单位秒。
+      default-model-timeout-seconds: 30
+      # 默认工具调用超时时间，单位秒。
+      default-tool-timeout-seconds: 10
+    knowledge:
+      default-vector-collection: campus_runner_knowledge
+      vector-store-provider: qdrant
+      embedding-provider: ollama
+      chunk-size: 800
+      chunk-overlap: 120
+      max-chunk-size: 1200
+      max-document-content-length: 200000
+      default-retrieval-top-k: 5
+      max-retrieval-top-k: 20
+      default-min-score: 0.35
+      index-job-max-retry-count: 3
+
+      ollama:
+        base-url: http://192.168.89.128:11434
+        embed-path: /api/embed
+        embedding-model: bge-m3
+        embedding-vector-size: 1024
+        timeout-seconds: 120
+
+      deepseek:
+        base-url: https://api.deepseek.com
+        # P13/P14/P15 真正生成回答时用。
+        chat-path: /chat/completions
+        chat-model: deepseek-v4-flash
+        timeout-seconds: 60
+
+      qdrant:
+        enabled: true
+        endpoint: http://192.168.89.128:6333
+        api-key-ref: ""
+        collection: campus_runner_knowledge
+        vector-size: 1524
+        distance: Cosine
+        timeout-seconds: 30
+    mq:
+      knowledge-index-topic: ai_knowledge_index_topic
+      knowledge-index-tag: AI_KNOWLEDGE_INDEX
+      knowledge-index-consumer-group: ai-knowledge-index-consumer-group
+      max-publish-retry-count: 5
+
 
 sa-token:
   # token 名称。前端请求头用 Authorization。

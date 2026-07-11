@@ -1,0 +1,120 @@
+<view class="ocr-detail-page safe-container">
+  <view wx:if="{{loading && !detail}}" class="state-card">正在加载 OCR 详情...</view>
+
+  <block wx:elif="{{detail}}">
+    <view class="status-card">
+      <view class="status-top">
+        <view>
+          <view class="job-no">{{detail.jobNo || '-'}}</view>
+          <view class="status-hint" wx:if="{{detail.running}}">识别中，请稍候</view>
+          <view class="status-hint" wx:elif="{{detail.manualReview}}">待人工复核，请等待管理员处理</view>
+          <view class="status-hint" wx:elif="{{detail.success}}">识别已完成</view>
+          <view class="status-hint" wx:elif="{{detail.failed}}">识别失败，可尝试重试</view>
+          <view class="status-hint" wx:else>任务状态已更新</view>
+        </view>
+        <view class="status-tag {{detail.statusClass}}">{{detail.jobStatusTextDisplay}}</view>
+      </view>
+
+      <view wx:if="{{polling}}" class="polling-line">正在自动刷新识别结果...</view>
+    </view>
+
+    <view class="info-card">
+      <view class="section-title">任务信息</view>
+      <view class="info-row">
+        <text class="label">OCR类型</text>
+        <text class="value">{{detail.ocrTypeTextDisplay}}</text>
+      </view>
+      <view class="info-row">
+        <text class="label">业务类型</text>
+        <text class="value">{{detail.businessTypeTextDisplay}}</text>
+      </view>
+      <view class="info-row">
+        <text class="label">业务ID</text>
+        <text class="value">{{detail.businessId || '-'}}</text>
+      </view>
+      <view class="info-row">
+        <text class="label">文件ID</text>
+        <text class="value">{{detail.fileId || '-'}}</text>
+      </view>
+      <view class="info-row">
+        <text class="label">质量分</text>
+        <text class="value">{{detail.qualityScoreText}}</text>
+      </view>
+      <view class="info-row">
+        <text class="label">服务提供方</text>
+        <text class="value">{{detail.provider || '-'}}</text>
+      </view>
+      <view class="info-row">
+        <text class="label">重试次数</text>
+        <text class="value">{{detail.retryText}}</text>
+      </view>
+      <view class="info-row">
+        <text class="label">创建时间</text>
+        <text class="value">{{detail.createTimeText}}</text>
+      </view>
+      <view class="info-row">
+        <text class="label">完成时间</text>
+        <text class="value">{{detail.finishTimeText}}</text>
+      </view>
+      <view wx:if="{{detail.errorMessage}}" class="error-box">
+        <view class="error-title">错误信息</view>
+        <view class="error-content">{{detail.errorMessage}}</view>
+      </view>
+      <button wx:if="{{detail.filePreviewUrl}}" class="secondary-btn preview-btn" bindtap="previewFile">
+        预览原图
+      </button>
+    </view>
+
+    <view class="result-card">
+      <view class="section-head">
+        <view class="section-title">识别字段</view>
+        <view class="section-count">{{fields.length}}项</view>
+      </view>
+
+      <view wx:if="{{!fields.length}}" class="empty-result">
+        暂无识别字段，任务完成后会自动展示
+      </view>
+
+      <view wx:for="{{fields}}" wx:key="idKey" class="field-card">
+        <view class="field-head">
+          <view class="field-label">{{item.fieldLabel || item.fieldName || '-'}}</view>
+          <view class="field-status">{{item.fieldStatusTextDisplay}}</view>
+        </view>
+        <view class="field-row">
+          <text class="field-name">原始值</text>
+          <text class="field-value">{{item.rawValue || '-'}}</text>
+        </view>
+        <view class="field-row">
+          <text class="field-name">脱敏值</text>
+          <text class="field-value">{{item.maskedValue || '-'}}</text>
+        </view>
+        <view class="field-row">
+          <text class="field-name">修正值</text>
+          <text class="field-value">{{item.correctedValue || '-'}}</text>
+        </view>
+        <view class="field-row">
+          <text class="field-name">置信度</text>
+          <text class="field-value">{{item.confidenceText}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="action-row">
+      <button class="secondary-btn" disabled="{{loading}}" bindtap="handleRefresh">刷新</button>
+      <button
+        wx:if="{{detail.failed}}"
+        class="danger-btn"
+        loading="{{retrying}}"
+        disabled="{{retrying}}"
+        bindtap="handleRetry"
+      >
+        {{retrying ? '重试中...' : '重试识别'}}
+      </button>
+    </view>
+  </block>
+
+  <view wx:else class="state-card">
+    <view>OCR 任务不存在或加载失败</view>
+    <button class="secondary-btn retry-btn" bindtap="handleRefresh">重新加载</button>
+  </view>
+</view>

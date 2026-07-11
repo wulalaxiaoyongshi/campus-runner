@@ -50,7 +50,23 @@ public class CampusOrder implements Serializable {
      * 用户下单幂等请求 ID。
      */
     private String requestId;
+    /**
+     * 价格报价 ID。
+     *
+     * 用户创建订单时，如果传入 priceQuoteId，
+     * 后端会校验该报价属于当前用户、未过期、未使用，
+     * 然后把报价金额写入订单。
+     */
+    private Long priceQuoteId;
 
+    /**
+     * 定价规则版本快照。
+     *
+     * 作用：
+     * 1. 订单创建后，即使后台改了定价规则，历史订单价格也不受影响。
+     * 2. 后续排查价格争议时，可以知道当时使用的是哪版规则。
+     */
+    private String pricingVersion;
     /**
      * 下单用户 ID。
      */

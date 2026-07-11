@@ -3,6 +3,7 @@ package com.campus.runner.modules.timeout.service.impl;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.campus.runner.common.error.ErrorCodeEnum;
 import com.campus.runner.common.exception.BusinessException;
+import com.campus.runner.modules.dispatch.service.DispatchRecommendationLifecycleService;
 import com.campus.runner.modules.monitor.dto.BusinessAlertCreateCommand;
 import com.campus.runner.modules.monitor.enums.AlertLevelEnum;
 import com.campus.runner.modules.monitor.enums.AlertTypeEnum;
@@ -124,6 +125,17 @@ public class OrderTimeoutConsumeServiceImpl
     private final BusinessAlertCreateService businessAlertCreateService;
 
     private final OrderTimeoutRocketMqProperties properties;
+
+    /**
+     * P08 推荐生命周期联动服务。
+     *
+     * 用于订单支付超时自动关闭后：
+     * 1. 让该订单相关推荐记录过期；
+     * 2. 清理跑腿员推荐缓存；
+     * 3. 清理订单候选缓存；
+     * 4. 清理订单派单锁。
+     */
+    private final DispatchRecommendationLifecycleService dispatchRecommendationLifecycleService;
 
     @Override
     public OrderTimeoutConsumeResultVO consume(
@@ -691,6 +703,19 @@ public class OrderTimeoutConsumeServiceImpl
                 orderTimeoutTaskMapper.selectById(
                         task.getId()
                 );
+        /*
+         * P08 推荐生命周期：
+         * 支付超时自动关闭订单后，这个订单不能继续出现在推荐列表里。
+         *
+         * 虽然 WAIT_PAY 订单正常不会被推荐，
+         * 但这里做兜底清理，防止异常推荐记录、候选缓存、派单锁残留。
+         *
+         * 当前方法在 TransactionTemplate 的事务中执行，
+         * 所以推荐记录状态更新、Redis 缓存清理会和超时关闭逻辑一起执行。
+         */
+        dispatchRecommendationLifecycleService.afterOrderNoLongerRecommendable(
+                updatedOrder.getId()
+        );
 
         return buildResult(
                 true,

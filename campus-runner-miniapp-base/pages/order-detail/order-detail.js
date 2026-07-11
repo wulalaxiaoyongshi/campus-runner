@@ -6,10 +6,16 @@ const auth = require('../../utils/auth')
 const orderService = require('../../services/order')
 const runnerOrderService = require('../../services/runner-order')
 const reviewCreditService = require('../../services/review-credit')
+const realtimeService = require('../../services/realtime')
+const etaService = require('../../services/eta')
+const realtimeSocket = require('../../utils/realtimeSocket')
+const storage = require('../../utils/storage')
+const riskDevice = require('../../utils/riskDevice')
 const { createRequestId } = require('../../utils/request-id')
 const { formatMoney, formatDateTime } = require('../../utils/format')
 const {
   CANCEL_REASON_OPTIONS,
+  ORDER_STATUS,
   canCancel,
   canComplain,
   canConfirm,
@@ -38,6 +44,12 @@ Page({
     loaded: false,
     order: null,
     statusLogs: [],
+    etaLoading: false,
+    latestEta: null,
+    etaHistory: [],
+    etaHistoryVisible: false,
+    etaOrderFinished: false,
+    etaErrorText: '',
 
     paying: false,
     canceling: false,
@@ -97,7 +109,12 @@ Page({
     runnerCancelForm: {
       cancelReasonType: 0,
       cancelReason: ''
-    }
+    },
+
+    conversationOpening: false,
+    locationReporting: false,
+    locationPermissionDenied: false,
+    locationClientSeq: 0
   },
 
   onLoad(options) {
@@ -138,6 +155,14 @@ Page({
     })
   },
 
+  onHide() {
+    this.stopRunnerLocationReporting()
+  },
+
+  onUnload() {
+    this.stopRunnerLocationReporting()
+  },
+
   async loadOrderDetail() {
     if (!this.data.orderId || this.data.loading) {
       return
@@ -150,17 +175,29 @@ Page({
     try {
       const results = await Promise.all([
         this.data.isRunnerMode ? this.loadRunnerOrderFromCache() : orderService.getOrderDetail(this.data.orderId),
-        orderService.getOrderStatusLogs(this.data.orderId).catch(() => null)
+        orderService.getOrderStatusLogs(this.data.orderId).catch(() => null),
+        etaService.getOrderLatestEta(this.data.orderId).catch(() => null),
+        etaService.getOrderEtaHistory(this.data.orderId, { limit: 20 }).catch(() => null)
       ])
       const detail = results[0]
       const statusLogs = Array.isArray(results[1]) ? results[1] : detail && detail.statusLogs
+      const latestEta = results[2]
+      const etaHistoryResult = results[3]
       const logs = Array.isArray(statusLogs) ? statusLogs : []
       const formattedOrder = this.formatOrder(detail)
+      const etaOrderFinished = Number(detail && detail.orderStatus) >= 6
 
       this.setData({
         loaded: true,
         order: formattedOrder,
         statusLogs: logs.map((item) => this.formatStatusLog(item)),
+        latestEta: this.formatEta(latestEta),
+        etaHistory: (Array.isArray(etaHistoryResult && etaHistoryResult.records)
+          ? etaHistoryResult.records
+          : []
+        ).map((item, index) => this.formatEta(item, index)),
+        etaOrderFinished,
+        etaErrorText: '',
         canMockPay: !this.data.isRunnerMode && canMockPay(detail),
         canCancel: !this.data.isRunnerMode && canCancel(detail),
         canConfirm: !this.data.isRunnerMode && canConfirm(detail),
@@ -181,6 +218,7 @@ Page({
         runnerActionText: this.getRunnerAction(detail).text
       })
 
+      this.syncRunnerLocationReporting(formattedOrder)
       await this.loadReviewStatus()
     } catch (error) {
       console.error('加载订单详情失败：', error)
@@ -194,6 +232,11 @@ Page({
         loaded: true,
         order: null,
         statusLogs: [],
+        latestEta: null,
+        etaHistory: [],
+        etaHistoryVisible: false,
+        etaOrderFinished: false,
+        etaErrorText: '',
         canMockPay: false,
         canCancel: false,
         canConfirm: false,
@@ -211,6 +254,7 @@ Page({
         runnerActionType: '',
         runnerActionText: ''
       })
+      this.stopRunnerLocationReporting()
     } finally {
       this.setData({
         loading: false
@@ -251,6 +295,55 @@ Page({
     } catch (error) {
       console.error('刷新状态日志失败：', error)
     }
+  },
+
+  async loadEtaInfo() {
+    if (!this.data.orderId) return
+
+    this.setData({
+      etaLoading: true,
+      etaErrorText: ''
+    })
+
+    try {
+      const results = await Promise.all([
+        etaService.getOrderLatestEta(this.data.orderId).catch(() => null),
+        etaService.getOrderEtaHistory(this.data.orderId, { limit: 20 }).catch(() => null)
+      ])
+      const historyResult = results[1]
+      this.setData({
+        latestEta: this.formatEta(results[0]),
+        etaHistory: (Array.isArray(historyResult && historyResult.records)
+          ? historyResult.records
+          : []
+        ).map((item, index) => this.formatEta(item, index)),
+        etaErrorText: ''
+      })
+    } catch (error) {
+      console.error('刷新ETA失败：', error)
+      this.setData({
+        etaErrorText: 'ETA 信息刷新失败，请稍后重试'
+      })
+    } finally {
+      this.setData({
+        etaLoading: false
+      })
+    }
+  },
+
+  async openEtaHistory() {
+    if (this.data.etaLoading) return
+
+    this.setData({
+      etaHistoryVisible: true
+    })
+    await this.loadEtaInfo()
+  },
+
+  closeEtaHistory() {
+    this.setData({
+      etaHistoryVisible: false
+    })
   },
 
   async loadReviewStatus() {
@@ -343,6 +436,50 @@ Page({
     }
   },
 
+  formatEta(eta, index = 0) {
+    if (!eta) return null
+
+    return {
+      ...eta,
+      idKey:
+        eta.predictionId ||
+        eta.recordId ||
+        eta.id ||
+        `${eta.triggerType || 'ETA'}-${eta.createTime || index}`,
+      distanceText: this.formatDistance(eta.distanceMeters),
+      pickupMinutesText:
+        eta.pickupMinutes === undefined || eta.pickupMinutes === null ? '-' : `${eta.pickupMinutes}分钟`,
+      deliveryMinutesText:
+        eta.deliveryMinutes === undefined || eta.deliveryMinutes === null ? '-' : `${eta.deliveryMinutes}分钟`,
+      estimatedMinutesText:
+        eta.estimatedMinutes === undefined || eta.estimatedMinutes === null ? '-' : `${eta.estimatedMinutes}分钟`,
+      rangeText:
+        eta.minMinutes === undefined ||
+        eta.minMinutes === null ||
+        eta.maxMinutes === undefined ||
+        eta.maxMinutes === null
+          ? '-'
+          : `${eta.minMinutes}-${eta.maxMinutes}分钟`,
+      predictedPickupAtText: formatDateTime(eta.predictedPickupAt),
+      predictedDeliveryAtText: formatDateTime(eta.predictedDeliveryAt),
+      actualDeliveryAtText: formatDateTime(eta.actualDeliveryAt),
+      createTimeText: formatDateTime(eta.createTime),
+      updateTimeText: formatDateTime(eta.updateTime || eta.createTime),
+      absoluteErrorMinutesText:
+        eta.absoluteErrorMinutes === undefined || eta.absoluteErrorMinutes === null
+          ? ''
+          : `${eta.absoluteErrorMinutes}分钟`,
+      confidenceText: eta.confidenceLevel || '-'
+    }
+  },
+
+  formatDistance(distanceMeters) {
+    const distance = Number(distanceMeters || 0)
+    if (!distance) return '-'
+    if (distance < 1000) return `${distance}m`
+    return `${(distance / 1000).toFixed(2)}km`
+  },
+
   ensureMockPayRequestId() {
     if (!this.data.mockPayRequestId) {
       this.setData({
@@ -389,6 +526,7 @@ Page({
 
   async submitMockPay() {
     this.ensureMockPayRequestId()
+    riskDevice.reportRiskDeviceContext('before_pay')
 
     this.setData({
       paying: true
@@ -586,6 +724,177 @@ Page({
     wx.navigateTo({
       url: `/pages/after-sales/index?orderId=${this.data.orderId}`
     })
+  },
+
+  async goConversation() {
+    if (!this.data.orderId || this.data.conversationOpening) return
+
+    this.setData({
+      conversationOpening: true
+    })
+
+    try {
+      const detail = await realtimeService.createOrGetOrderConversation(this.data.orderId, {
+        requestId: createRequestId()
+      })
+      const conversationId = detail && (detail.id || detail.conversationId)
+      if (!conversationId) {
+        wx.showToast({
+          title: '会话信息不完整',
+          icon: 'none'
+        })
+        return
+      }
+
+      wx.navigateTo({
+        url: `/pages/conversation/detail?conversationId=${conversationId}`
+      })
+    } catch (error) {
+      console.error('open conversation failed:', error)
+    } finally {
+      this.setData({
+        conversationOpening: false
+      })
+    }
+  },
+
+  goRunnerLocation() {
+    if (!this.data.orderId) return
+
+    wx.navigateTo({
+      url: `/pages/location/track?orderId=${this.data.orderId}&mode=latest`
+    })
+  },
+
+  goLocationTrack() {
+    if (!this.data.orderId) return
+
+    wx.navigateTo({
+      url: `/pages/location/track?orderId=${this.data.orderId}`
+    })
+  },
+
+  canReportRunnerLocation(order) {
+    if (!this.data.isRunnerMode || !order) return false
+
+    const userInfo = storage.getUserInfo() || {}
+    const currentUserId = userInfo.userId || userInfo.id
+    const reportableStatuses = [
+      ORDER_STATUS.ACCEPTED,
+      ORDER_STATUS.PICKED_UP,
+      ORDER_STATUS.DELIVERING,
+      ORDER_STATUS.WAIT_CONFIRM
+    ]
+
+    return (
+      currentUserId &&
+      order.runnerId &&
+      String(currentUserId) === String(order.runnerId) &&
+      reportableStatuses.indexOf(order.orderStatus) >= 0
+    )
+  },
+
+  syncRunnerLocationReporting(order) {
+    if (this.canReportRunnerLocation(order)) {
+      this.startRunnerLocationReporting()
+      return
+    }
+
+    this.stopRunnerLocationReporting()
+  },
+
+  startRunnerLocationReporting() {
+    if (this.locationReportTimer) return
+
+    this.setData({
+      locationReporting: true,
+      locationPermissionDenied: false
+    })
+
+    realtimeSocket.connect().catch((error) => {
+      console.warn('location websocket connect failed:', error)
+    })
+    this.reportCurrentLocation()
+    this.locationReportTimer = setInterval(() => {
+      this.reportCurrentLocation()
+    }, 10000)
+  },
+
+  stopRunnerLocationReporting() {
+    if (this.locationReportTimer) {
+      clearInterval(this.locationReportTimer)
+      this.locationReportTimer = null
+    }
+
+    if (this.data.locationReporting) {
+      this.setData({
+        locationReporting: false
+      })
+    }
+  },
+
+  getCurrentLocation() {
+    return new Promise((resolve, reject) => {
+      wx.getLocation({
+        type: 'gcj02',
+        success: resolve,
+        fail: reject
+      })
+    })
+  },
+
+  async reportCurrentLocation() {
+    if (!this.canReportRunnerLocation(this.data.order)) {
+      this.stopRunnerLocationReporting()
+      return
+    }
+
+    try {
+      const location = await this.getCurrentLocation()
+      const clientSeq = this.data.locationClientSeq + 1
+      const reportTime = new Date().toISOString().slice(0, 19)
+      const payload = {
+        requestId: createRequestId(),
+        orderId: this.data.orderId,
+        clientSeq,
+        longitude: location.longitude,
+        latitude: location.latitude,
+        accuracy: location.accuracy,
+        speed: location.speed,
+        direction: location.direction,
+        altitude: location.altitude,
+        reportTime,
+        rawJson: JSON.stringify({
+          provider: 'wx.getLocation',
+          type: 'gcj02'
+        })
+      }
+
+      this.setData({
+        locationClientSeq: clientSeq
+      })
+
+      if (realtimeSocket.isConnected()) {
+        const sent = realtimeSocket.sendEvent('RUNNER.LOCATION.UPDATE', payload)
+        if (sent) return
+      }
+
+      await realtimeService.reportRunnerLocation({
+        ...payload,
+        sourceType: 'REST'
+      })
+    } catch (error) {
+      if (error && error.code === 63013) return
+      if (!this.data.locationPermissionDenied) {
+        this.setData({
+          locationPermissionDenied: true
+        })
+        wx.showToast({
+          title: '定位未开启，无法上报位置',
+          icon: 'none'
+        })
+      }
+    }
   },
 
   async submitConfirmOrder() {

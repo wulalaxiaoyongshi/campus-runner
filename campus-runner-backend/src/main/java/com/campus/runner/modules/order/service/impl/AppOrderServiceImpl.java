@@ -10,6 +10,8 @@ import com.campus.runner.common.exception.BusinessException;
 import com.campus.runner.common.result.PageResult;
 import com.campus.runner.modules.category.entity.Category;
 import com.campus.runner.modules.category.mapper.CategoryMapper;
+import com.campus.runner.modules.dispatch.service.DispatchRecommendationLifecycleService;
+import com.campus.runner.modules.eta.service.EtaRecalculateEventService;
 import com.campus.runner.modules.idempotent.enums.IdempotentBizTypeEnum;
 import com.campus.runner.modules.idempotent.service.IdempotentService;
 import com.campus.runner.modules.location.entity.CampusLocationDict;
@@ -29,6 +31,9 @@ import com.campus.runner.modules.payment.enums.RefundChannelEnum;
 import com.campus.runner.modules.payment.enums.RefundStatusEnum;
 import com.campus.runner.modules.payment.mapper.PaymentRecordMapper;
 import com.campus.runner.modules.payment.mapper.RefundRecordMapper;
+import com.campus.runner.modules.pricing.entity.PriceQuote;
+import com.campus.runner.modules.pricing.enums.PriceQuoteStatusEnum;
+import com.campus.runner.modules.pricing.mapper.PriceQuoteMapper;
 import com.campus.runner.modules.runner.entity.RunnerProfile;
 import com.campus.runner.modules.runner.mapper.RunnerProfileMapper;
 import com.campus.runner.modules.timeout.service.OrderTimeoutTaskCreateService;
@@ -58,7 +63,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.*;
-
 /**
  * App 端订单服务实现。
  *
@@ -135,6 +139,26 @@ public class AppOrderServiceImpl implements AppOrderService {
      * RocketMQ 发送由 OutboxPublishScheduler 异步完成。
      */
     private final OrderTimeoutTaskCreateService orderTimeoutTaskCreateService;
+    /**
+     * ETA 重算事件服务。
+     *
+     * 创建订单成功后写 outbox_event，
+     * 由 MQ 异步计算订单初始 ETA。
+     */
+    private final EtaRecalculateEventService etaRecalculateEventService;
+    /**
+     * P06 价格报价 Mapper。
+
+     * 创建订单时不再信任前端金额，
+     * 而是根据 priceQuoteId 读取 price_quote.total_amount。
+     */
+    private final PriceQuoteMapper priceQuoteMapper;
+    /**
+     * P08 推荐生命周期联动服务。
+     *
+     * 用于订单取消、完成后清理推荐记录和 Redis 推荐缓存。
+     */
+    private final DispatchRecommendationLifecycleService dispatchRecommendationLifecycleService;
     // =========================================================
     // 1. 查询我的订单分页
     // =========================================================
@@ -227,7 +251,6 @@ public class AppOrderServiceImpl implements AppOrderService {
     // =========================================================
     // 2. 创建订单
     // =========================================================
-
     @Override
     @Transactional(rollbackFor = Exception.class)
     public OrderCreateVO createOrder(
@@ -261,6 +284,17 @@ public class AppOrderServiceImpl implements AppOrderService {
         requestParams.put(
                 "userId",
                 userId
+        );
+
+        /*
+         * P06 核心：
+         * 幂等请求摘要里加入 priceQuoteId。
+         * 这样同一个 requestId 不能一会儿绑定报价 A，
+         * 一会儿绑定报价 B。
+         */
+        requestParams.put(
+                "priceQuoteId",
+                createDTO.getPriceQuoteId()
         );
 
         requestParams.put(
@@ -314,9 +348,9 @@ public class AppOrderServiceImpl implements AppOrderService {
         );
 
         requestParams.put(
-                "orderAmount",
-                normalizeMoney(
-                        createDTO.getOrderAmount()
+                "weightKg",
+                normalizeWeight(
+                        createDTO.getWeightKg()
                 )
         );
 
@@ -352,6 +386,34 @@ public class AppOrderServiceImpl implements AppOrderService {
             SysUser user,
             Long userId) {
 
+        /*
+         * P06：先获取可用报价。
+         *
+         * 这里会校验：
+         * 1. 报价存在；
+         * 2. 报价属于当前用户；
+         * 3. 报价状态是 VALID；
+         * 4. 报价未过期；
+         * 5. 报价还没有被使用；
+         * 6. 报价金额合法。
+         */
+        PriceQuote priceQuote =
+                getUsablePriceQuote(
+                        createDTO.getPriceQuoteId(),
+                        userId
+                );
+
+        /*
+         * 校验报价和订单参数一致。
+         *
+         * 防止用户用短距离生成报价，
+         * 下单时偷偷改成长距离。
+         */
+        validateQuoteMatchesOrder(
+                priceQuote,
+                createDTO
+        );
+
         Category category =
                 getEnabledCategory(
                         createDTO.getCategoryId(),
@@ -359,8 +421,18 @@ public class AppOrderServiceImpl implements AppOrderService {
                         user.getCampusId()
                 );
 
+        /*
+         * P06 核心：
+         * 订单金额来自 price_quote.total_amount，
+         * 不再信任前端传来的 orderAmount。
+         */
+        BigDecimal orderAmount =
+                normalizeMoney(
+                        priceQuote.getTotalAmount()
+                );
+
         validateOrderAmount(
-                createDTO.getOrderAmount(),
+                orderAmount,
                 category
         );
 
@@ -382,11 +454,6 @@ public class AppOrderServiceImpl implements AppOrderService {
                         user.getSchoolId(),
                         user.getCampusId(),
                         "送达地点不存在或已禁用"
-                );
-
-        BigDecimal orderAmount =
-                normalizeMoney(
-                        createDTO.getOrderAmount()
                 );
 
         BigDecimal commissionRate =
@@ -432,6 +499,17 @@ public class AppOrderServiceImpl implements AppOrderService {
 
         order.setRequestId(
                 createDTO.getRequestId()
+        );
+
+        /*
+         * P06：订单保存报价快照引用。
+         */
+        order.setPriceQuoteId(
+                priceQuote.getId()
+        );
+
+        order.setPricingVersion(
+                priceQuote.getRuleVersion()
         );
 
         order.setUserId(userId);
@@ -555,6 +633,30 @@ public class AppOrderServiceImpl implements AppOrderService {
                     "该请求已创建过订单，请勿重复提交"
             );
         }
+     /*
+    * P07 ETA：
+    * 订单创建成功后，写入 ETA_ORDER_RECALCULATE Outbox 事件。
+    *
+    * 注意：
+    * 这里不直接计算 ETA。
+     * 当前方法有 @Transactional，outbox_event 会和 campus_order 同事务提交。
+     */
+        etaRecalculateEventService.publishOrderCreatedEvent(
+                order,
+                userId
+        );
+        /*
+         * P06：订单创建成功后，占用报价。
+         *
+         * 如果这里失败，说明报价已经过期、已被使用或状态变化。
+         * 当前方法有 @Transactional，所以会回滚刚插入的订单。
+         */
+        markPriceQuoteUsed(
+                priceQuote,
+                order,
+                userId,
+                now
+        );
 
         saveStatusLog(
                 order,
@@ -566,25 +668,19 @@ public class AppOrderServiceImpl implements AppOrderService {
                 "用户创建订单",
                 null
         );
+
         /*
          * 创建订单超时任务。
-         *
-         * 业务含义：
-         * 1. 用户创建订单后，订单状态为 WAIT_PAY。
-         * 2. 如果用户在规则配置的时间内没有支付，系统需要自动关闭订单。
-         * 3. 这里不直接发送 RocketMQ，而是在同一事务内创建：
-         *    - order_timeout_task
-         *    - outbox_event
-         * 4. 事务提交后，OutboxPublishScheduler 会把 outbox_event 发布成 RocketMQ 延时消息。
-         *
-         * 企业级关键点：
-         * 如果这里失败，整个创建订单事务回滚，
-         * 避免出现“订单创建成功，但没有超时任务”的脏数据。
          */
-        orderTimeoutTaskCreateService.createWaitPayTimeoutTask(order, userId);
+        orderTimeoutTaskCreateService.createWaitPayTimeoutTask(
+                order,
+                userId
+        );
 
         return toOrderCreateVO(order);
     }
+
+
 
     // =========================================================
     // 3. 查询订单详情
@@ -1504,6 +1600,19 @@ public class AppOrderServiceImpl implements AppOrderService {
                 "用户取消订单",
                 cancelDTO.getCancelReason()
         );
+        /*
+         * P08 推荐生命周期：
+         * 用户取消订单后，这个订单不能继续出现在推荐列表里。
+         *
+         * 作用：
+         * 1. 把该订单相关的推荐记录改成“已过期”。
+         * 2. 清理相关跑腿员推荐缓存。
+         * 3. 清理该订单候选缓存。
+         * 4. 清理该订单派单锁。
+         */
+        dispatchRecommendationLifecycleService.afterOrderNoLongerRecommendable(
+                updatedOrder.getId()
+        );
 
         return toCancelOrderVO(
                 updatedOrder,
@@ -1871,6 +1980,16 @@ public class AppOrderServiceImpl implements AppOrderService {
                 userId,
                 "用户确认订单完成",
                 confirmRemark
+        );
+        /*
+         * P08 推荐生命周期：
+         * 订单完成后不应该继续出现在推荐列表里。
+         *
+         * 正常情况下，这个订单在接单成功时已经被 afterOrderAssigned 处理过。
+         * 这里再调用一次是兜底，防止历史推荐缓存或异常推荐记录残留。
+         */
+        dispatchRecommendationLifecycleService.afterOrderNoLongerRecommendable(
+                updatedOrder.getId()
         );
 
         return toConfirmOrderVO(
@@ -3507,11 +3626,82 @@ public class AppOrderServiceImpl implements AppOrderService {
                 createDTO.getRequestId()
         );
 
+        if (createDTO.getPriceQuoteId() == null
+                || createDTO.getPriceQuoteId() <= 0) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "价格报价ID不能为空"
+            );
+        }
+
+        if (createDTO.getCategoryId() == null
+                || createDTO.getCategoryId() <= 0) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "分类ID不能为空"
+            );
+        }
+
+        if (createDTO.getPickupLocationId() != null
+                && createDTO.getPickupLocationId() <= 0) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "取件地点ID不合法"
+            );
+        }
+
+        if (createDTO.getDeliveryLocationId() == null
+                || createDTO.getDeliveryLocationId() <= 0) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "送达地点ID不能为空"
+            );
+        }
+
+        if (!StringUtils.hasText(
+                createDTO.getContactName())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "联系人姓名不能为空"
+            );
+        }
+
+        if (!StringUtils.hasText(
+                createDTO.getContactPhone())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "联系人手机号不能为空"
+            );
+        }
+
+        if (!StringUtils.hasText(
+                createDTO.getItemDescription())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "物品描述不能为空"
+            );
+        }
+
+        if (createDTO.getWeightKg() != null
+                && createDTO.getWeightKg()
+                .compareTo(BigDecimal.ZERO) < 0) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "重量不能小于0"
+            );
+        }
+
         if (createDTO.getExpectDeliveryTime() != null
                 && createDTO.getExpectDeliveryTime()
-                .isBefore(
-                        LocalDateTime.now()
-                )) {
+                .isBefore(LocalDateTime.now())) {
 
             throw new BusinessException(
                     ErrorCodeEnum.PARAM_ERROR,
@@ -4517,5 +4707,232 @@ public class AppOrderServiceImpl implements AppOrderService {
         private Long walletFlowId;
 
         private Long platformIncomeId;
+    }
+    /**
+     * 获取可用于创建订单的报价。
+     */
+    private PriceQuote getUsablePriceQuote(
+            Long priceQuoteId,
+            Long userId) {
+
+        if (priceQuoteId == null || priceQuoteId <= 0) {
+            throw new BusinessException(
+                    ErrorCodeEnum.PARAM_ERROR,
+                    "价格报价ID不能为空"
+            );
+        }
+
+        PriceQuote quote =
+                priceQuoteMapper.selectById(
+                        priceQuoteId
+                );
+
+        if (quote == null) {
+            throw new BusinessException(
+                    ErrorCodeEnum.PRICE_QUOTE_NOT_FOUND
+            );
+        }
+
+        if (!Objects.equals(
+                quote.getUserId(),
+                userId)) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PRICE_QUOTE_FORBIDDEN
+            );
+        }
+
+        if (!PriceQuoteStatusEnum.VALID
+                .getCode()
+                .equals(quote.getStatus())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PRICE_QUOTE_STATUS_NOT_ALLOWED,
+                    "报价不是有效状态，不能创建订单"
+            );
+        }
+
+        if (quote.getExpiresAt() == null
+                || quote.getExpiresAt()
+                .isBefore(LocalDateTime.now())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PRICE_QUOTE_EXPIRED
+            );
+        }
+
+        if (quote.getUsedOrderId() != null) {
+            throw new BusinessException(
+                    ErrorCodeEnum.PRICE_QUOTE_STATUS_NOT_ALLOWED,
+                    "报价已被订单使用"
+            );
+        }
+
+        if (quote.getTotalAmount() == null
+                || quote.getTotalAmount()
+                .compareTo(BigDecimal.ZERO) <= 0) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PRICING_CALCULATION_FAILED,
+                    "报价金额不合法"
+            );
+        }
+
+        return quote;
+    }
+
+    /**
+     * 校验报价信息和订单信息是否一致。
+     */
+    private void validateQuoteMatchesOrder(
+            PriceQuote quote,
+            OrderCreateDTO createDTO) {
+
+        if (!Objects.equals(
+                quote.getCategoryId(),
+                createDTO.getCategoryId())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PRICE_QUOTE_INPUT_NOT_MATCH_ORDER,
+                    "报价分类与订单分类不一致"
+            );
+        }
+
+        if (!Objects.equals(
+                quote.getPickupLocationId(),
+                createDTO.getPickupLocationId())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PRICE_QUOTE_INPUT_NOT_MATCH_ORDER,
+                    "报价取件地点与订单取件地点不一致"
+            );
+        }
+
+        if (!Objects.equals(
+                quote.getDeliveryLocationId(),
+                createDTO.getDeliveryLocationId())) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PRICE_QUOTE_INPUT_NOT_MATCH_ORDER,
+                    "报价送达地点与订单送达地点不一致"
+            );
+        }
+
+        if (createDTO.getWeightKg() != null
+                && quote.getWeightKg() != null
+                && normalizeWeight(createDTO.getWeightKg())
+                .compareTo(
+                        normalizeWeight(quote.getWeightKg())
+                ) != 0) {
+
+            throw new BusinessException(
+                    ErrorCodeEnum.PRICE_QUOTE_INPUT_NOT_MATCH_ORDER,
+                    "报价重量与订单重量不一致"
+            );
+        }
+    }
+
+    /**
+     * 将报价标记为已使用。
+     *
+     * 使用条件更新，防止同一个报价被并发创建两个订单。
+     */
+    private void markPriceQuoteUsed(
+            PriceQuote quote,
+            CampusOrder order,
+            Long userId,
+            LocalDateTime now) {
+
+        if (quote.getVersion() == null) {
+            throw new BusinessException(
+                    ErrorCodeEnum.SYSTEM_ERROR,
+                    "报价版本号不能为空"
+            );
+        }
+
+        LambdaUpdateWrapper<PriceQuote> wrapper =
+                new LambdaUpdateWrapper<>();
+
+        wrapper.eq(
+                PriceQuote::getId,
+                quote.getId()
+        );
+
+        wrapper.eq(
+                PriceQuote::getUserId,
+                userId
+        );
+
+        wrapper.eq(
+                PriceQuote::getStatus,
+                PriceQuoteStatusEnum.VALID.getCode()
+        );
+
+        wrapper.eq(
+                PriceQuote::getVersion,
+                quote.getVersion()
+        );
+
+        wrapper.isNull(
+                PriceQuote::getUsedOrderId
+        );
+
+        wrapper.gt(
+                PriceQuote::getExpiresAt,
+                now
+        );
+
+        wrapper.set(
+                PriceQuote::getStatus,
+                PriceQuoteStatusEnum.USED.getCode()
+        );
+
+        wrapper.set(
+                PriceQuote::getUsedOrderId,
+                order.getId()
+        );
+
+        wrapper.set(
+                PriceQuote::getUpdateTime,
+                now
+        );
+
+        wrapper.set(
+                PriceQuote::getUpdateUser,
+                userId
+        );
+
+        wrapper.setSql(
+                "version = version + 1"
+        );
+
+        int rows =
+                priceQuoteMapper.update(
+                        null,
+                        wrapper
+                );
+
+        if (rows != 1) {
+            throw new BusinessException(
+                    ErrorCodeEnum.PRICE_QUOTE_CONCURRENT_CHANGED,
+                    "报价已过期或已被使用，请重新获取报价"
+            );
+        }
+    }
+
+    /**
+     * 标准化重量。
+     */
+    private BigDecimal normalizeWeight(
+            BigDecimal value) {
+
+        if (value == null) {
+            return null;
+        }
+
+        return value.setScale(
+                2,
+                RoundingMode.HALF_UP
+        );
     }
 }

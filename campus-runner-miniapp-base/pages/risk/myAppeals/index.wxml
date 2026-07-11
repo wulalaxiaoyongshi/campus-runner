@@ -1,0 +1,69 @@
+<view class="page safe-container">
+  <view class="top-bar">
+    <view>
+      <view class="page-title">我的风控申诉</view>
+      <view class="page-subtitle">查看账号、设备或风控记录的申诉进度</view>
+    </view>
+  </view>
+
+  <scroll-view class="status-tabs" scroll-x="true" enable-flex="true">
+    <view
+      wx:for="{{statusTabs}}"
+      wx:key="value"
+      class="status-tab {{statusIndex === index ? 'active' : ''}}"
+      data-index="{{index}}"
+      bindtap="onStatusChange"
+    >
+      {{item.label}}
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{loading && !records.length}}" class="state-card">正在加载风控申诉...</view>
+
+  <view wx:elif="{{loadError && !records.length}}" class="state-card error-state">
+    <view class="state-title">加载失败</view>
+    <view class="state-desc">网络或服务异常，请稍后重试</view>
+    <button class="secondary-btn retry-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <view wx:elif="{{loaded && !records.length}}" class="state-card empty-state">
+    <view class="state-title">暂无风控申诉</view>
+    <view class="state-desc">如认为风控结果有误，请从对应风险提示入口发起申诉</view>
+  </view>
+
+  <block wx:else>
+    <view wx:for="{{records}}" wx:key="idKey" class="appeal-card">
+      <view class="card-head">
+        <view class="appeal-no text-ellipsis">{{item.appealNo || '-'}}</view>
+        <view class="status-badge {{item.statusClass}}">{{item.appealStatusName || '-'}}</view>
+      </view>
+
+      <view class="appeal-type">{{item.appealTypeText}}</view>
+      <view class="appeal-reason">{{item.appealReasonText}}</view>
+
+      <view class="meta-grid">
+        <view class="meta-item">
+          <text class="meta-label">风控案件</text>
+          <text class="meta-value">{{item.riskCaseNoText}}</text>
+        </view>
+        <view class="meta-item">
+          <text class="meta-label">风险事件</text>
+          <text class="meta-value">{{item.riskEventNoText}}</text>
+        </view>
+      </view>
+
+      <view wx:if="{{item.handleResultText}}" class="result-box">
+        <view class="result-label">处理结果</view>
+        <view class="result-content">{{item.handleResultText}}</view>
+      </view>
+
+      <view class="card-foot">
+        <text>提交 {{item.createTimeText}}</text>
+        <text wx:if="{{item.handleTimeText}}">处理 {{item.handleTimeText}}</text>
+      </view>
+    </view>
+
+    <view wx:if="{{loadingMore}}" class="list-footer">正在加载更多...</view>
+    <view wx:elif="{{noMore}}" class="list-footer">没有更多了</view>
+  </block>
+</view>

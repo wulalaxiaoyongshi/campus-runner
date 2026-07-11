@@ -13,6 +13,7 @@ const userService = require('../../services/user')
 const campusService = require('../../services/campus')
 const categoryService = require('../../services/category')
 const storage = require('../../utils/storage')
+const riskDevice = require('../../utils/riskDevice')
 
 Page({
   data: {
@@ -40,6 +41,7 @@ Page({
       return
     }
 
+    riskDevice.reportRiskDeviceContext('home_show')
     this.loadCurrentUser()
   },
 

@@ -27,6 +27,215 @@
   font-size: 26rpx;
 }
 
+.recommend-section {
+  margin-bottom: 24rpx;
+}
+
+.recommend-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20rpx;
+  margin-bottom: 16rpx;
+}
+
+.recommend-title {
+  color: #323233;
+  font-size: 32rpx;
+  font-weight: 700;
+  line-height: 44rpx;
+}
+
+.recommend-subtitle {
+  margin-top: 4rpx;
+  color: #969799;
+  font-size: 24rpx;
+  line-height: 34rpx;
+}
+
+.recommend-refresh {
+  flex-shrink: 0;
+  width: 128rpx !important;
+  height: 56rpx;
+  line-height: 56rpx;
+  margin: 0 !important;
+  padding: 0;
+  border-radius: 28rpx;
+  color: #1989fa;
+  background-color: #e8f3ff;
+  font-size: 24rpx;
+}
+
+.recommend-state {
+  padding: 24rpx;
+  border-radius: 20rpx;
+  background-color: #ffffff;
+  color: #969799;
+  font-size: 25rpx;
+  line-height: 36rpx;
+  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.04);
+}
+
+.recommend-state.error {
+  color: #d46b08;
+  background-color: #fff7e8;
+}
+
+.recommend-scroll {
+  width: 100%;
+  white-space: nowrap;
+}
+
+.recommend-list {
+  display: inline-flex;
+  gap: 18rpx;
+  padding-bottom: 4rpx;
+}
+
+.recommend-card {
+  width: 620rpx;
+  padding: 24rpx;
+  border-radius: 22rpx;
+  background-color: #ffffff;
+  box-shadow: 0 8rpx 24rpx rgba(25, 137, 250, 0.10);
+  white-space: normal;
+}
+
+.recommend-card-top,
+.recommend-income,
+.recommend-info,
+.recommend-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18rpx;
+}
+
+.recommend-score {
+  flex-shrink: 0;
+  padding: 8rpx 16rpx;
+  border-radius: 999rpx;
+  color: #ff7a00;
+  background-color: #fff7e8;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.recommend-income {
+  align-items: flex-end;
+  margin-top: 18rpx;
+}
+
+.recommend-meta-right {
+  color: #969799;
+  font-size: 23rpx;
+  line-height: 34rpx;
+  text-align: right;
+}
+
+.recommend-route {
+  margin-top: 18rpx;
+  padding: 18rpx;
+  border-radius: 18rpx;
+  background-color: #f7f8fa;
+}
+
+.recommend-route-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.route-prefix {
+  flex-shrink: 0;
+  width: 36rpx;
+  height: 36rpx;
+  line-height: 36rpx;
+  border-radius: 50%;
+  color: #ffffff;
+  background-color: #1989fa;
+  font-size: 22rpx;
+  text-align: center;
+}
+
+.route-prefix.delivery {
+  background-color: #07c160;
+}
+
+.route-name {
+  min-width: 0;
+  margin-left: 14rpx;
+  color: #323233;
+  font-size: 27rpx;
+  font-weight: 600;
+  line-height: 38rpx;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.route-detail {
+  margin: 6rpx 0 12rpx 50rpx;
+  color: #969799;
+  font-size: 23rpx;
+  line-height: 32rpx;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.recommend-info {
+  margin-top: 14rpx;
+  color: #646566;
+  font-size: 23rpx;
+  line-height: 34rpx;
+}
+
+.recommend-info text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.recommend-reason {
+  margin-top: 12rpx;
+  color: #1989fa;
+  font-size: 24rpx;
+  line-height: 34rpx;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.recommend-actions {
+  margin-top: 18rpx;
+}
+
+.recommend-secondary,
+.recommend-primary {
+  flex: 1;
+  width: auto !important;
+  height: 68rpx;
+  line-height: 68rpx;
+  margin: 0 !important;
+  padding: 0;
+  border-radius: 34rpx;
+  font-size: 25rpx;
+}
+
+.recommend-secondary {
+  color: #646566;
+  background-color: #f2f3f5;
+}
+
+.recommend-primary {
+  color: #ffffff;
+  background-color: #1989fa;
+}
+
 .filter-scroll {
   width: 100%;
   margin-bottom: 20rpx;

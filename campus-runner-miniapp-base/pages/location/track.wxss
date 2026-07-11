@@ -1,0 +1,58 @@
+.track-page {
+  padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
+}
+
+.map-card {
+  margin-bottom: 20rpx;
+  overflow: hidden;
+  border-radius: 22rpx;
+  background-color: #ffffff;
+  box-shadow: 0 8rpx 22rpx rgba(31, 35, 41, 0.04);
+}
+
+.track-map {
+  width: 100%;
+  height: 640rpx;
+}
+
+.info-card {
+  margin-bottom: 20rpx;
+}
+
+.location-btn {
+  width: 100% !important;
+  margin-top: 20rpx !important;
+}
+
+.track-row {
+  position: relative;
+  padding: 0 0 24rpx 34rpx;
+  border-left: 2rpx solid #e8f3ff;
+}
+
+.track-row:last-child {
+  padding-bottom: 0;
+}
+
+.track-dot {
+  position: absolute;
+  left: -9rpx;
+  top: 5rpx;
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background-color: #1989fa;
+}
+
+.track-title {
+  color: #1f2329;
+  font-size: 27rpx;
+  font-weight: 600;
+}
+
+.track-desc {
+  margin-top: 6rpx;
+  color: #86909c;
+  font-size: 23rpx;
+  word-break: break-all;
+}

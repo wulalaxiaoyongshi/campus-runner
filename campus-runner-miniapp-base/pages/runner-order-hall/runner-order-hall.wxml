@@ -7,6 +7,111 @@
     <button class="text-btn" bindtap="goRunnerOrders">我的接单</button>
   </view>
 
+  <view class="recommend-section">
+    <view class="recommend-head">
+      <view>
+        <view class="recommend-title">智能推荐</view>
+        <view class="recommend-subtitle">根据距离、评分、信用和活跃度为你推荐</view>
+      </view>
+      <button
+        class="recommend-refresh"
+        loading="{{recommendLoading}}"
+        disabled="{{recommendLoading}}"
+        bindtap="handleRefreshRecommendations"
+      >
+        {{recommendLoading ? '刷新中' : '刷新'}}
+      </button>
+    </view>
+
+    <view wx:if="{{recommendLoading && recommendations.length === 0}}" class="recommend-state">
+      正在加载智能推荐...
+    </view>
+
+    <view wx:elif="{{recommendError && recommendations.length === 0}}" class="recommend-state error">
+      智能推荐加载失败，可稍后重试
+    </view>
+
+    <view wx:elif="{{!recommendLoading && recommendations.length === 0}}" class="recommend-state">
+      暂无智能推荐订单，可以下拉刷新或查看全部订单大厅。
+    </view>
+
+    <scroll-view wx:else scroll-x class="recommend-scroll">
+      <view class="recommend-list">
+        <view
+          wx:for="{{recommendations}}"
+          wx:key="recommendationId"
+          wx:for-item="item"
+          class="recommend-card"
+          data-recommendation-id="{{item.recommendationId}}"
+          bindtap="handleRecommendationTap"
+        >
+          <view class="recommend-card-top">
+            <view class="category-tag">{{item.categoryName || '跑腿订单'}}</view>
+            <view class="recommend-score">推荐分 {{item.recommendScoreText}}</view>
+          </view>
+
+          <view class="recommend-income">
+            <view>
+              <view class="income-label">预计收入</view>
+              <view class="income-value">{{item.runnerIncomeAmountText}}</view>
+            </view>
+            <view class="recommend-meta-right">
+              <view>{{item.distanceText}}</view>
+              <view>{{item.recommendStatusName || '推荐中'}}</view>
+            </view>
+          </view>
+
+          <view class="recommend-route">
+            <view class="recommend-route-row">
+              <text class="route-prefix">取</text>
+              <text class="route-name">{{item.pickupLocationName || '-'}}</text>
+            </view>
+            <view wx:if="{{item.pickupAddressDetail}}" class="route-detail">
+              {{item.pickupAddressDetail}}
+            </view>
+            <view class="recommend-route-row">
+              <text class="route-prefix delivery">送</text>
+              <text class="route-name">{{item.deliveryLocationName || '-'}}</text>
+            </view>
+            <view wx:if="{{item.deliveryAddressDetail}}" class="route-detail">
+              {{item.deliveryAddressDetail}}
+            </view>
+          </view>
+
+          <view class="recommend-info">
+            <text>订单 {{item.orderAmountText}}</text>
+            <text>期望 {{item.expectDeliveryTimeText}}</text>
+          </view>
+          <view wx:if="{{item.expireTimeText && item.expireTimeText !== '-'}}" class="recommend-info">
+            <text>推荐有效期 {{item.expireTimeText}}</text>
+          </view>
+          <view wx:if="{{item.reasonText}}" class="recommend-reason">{{item.reasonText}}</view>
+
+          <view class="recommend-actions">
+            <button
+              class="recommend-secondary"
+              loading="{{feedbackingRecommendationId === item.recommendationId}}"
+              disabled="{{feedbackingRecommendationId === item.recommendationId || acceptingRecommendationId === item.recommendationId}}"
+              data-recommendation-id="{{item.recommendationId}}"
+              catchtap="handleIgnoreRecommendation"
+            >
+              不感兴趣
+            </button>
+            <button
+              class="recommend-primary"
+              loading="{{acceptingRecommendationId === item.recommendationId}}"
+              disabled="{{acceptingRecommendationId === item.recommendationId || feedbackingRecommendationId === item.recommendationId}}"
+              data-recommendation-id="{{item.recommendationId}}"
+              catchtap="handleAcceptRecommendation"
+            >
+              {{acceptingRecommendationId === item.recommendationId ? '接单中...' : '去接单'}}
+            </button>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
   <scroll-view scroll-x class="filter-scroll">
     <view class="filter-card">
       <picker range="{{categoryRange}}" value="{{categoryIndex}}" bindchange="onCategoryChange">

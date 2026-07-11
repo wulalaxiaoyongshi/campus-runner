@@ -1,0 +1,84 @@
+package com.campus.runner.modules.risk.entity;
+
+import com.baomidou.mybatisplus.annotation.FieldFill;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableLogic;
+import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.Data;
+
+import java.io.Serial;
+import java.io.Serializable;
+import java.time.LocalDateTime;
+
+/**
+ * P09 风控申诉实体。
+ *
+ * 对应表：risk_appeal
+ */
+@Data
+@TableName("risk_appeal")
+public class RiskAppeal implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    @TableId(value = "id", type = IdType.AUTO)
+    private Long id;
+
+    private Long schoolId;
+
+    private Long campusId;
+
+    private String appealNo;
+
+    private String requestId;
+
+    private Long userId;
+
+    private Long riskCaseId;
+
+    private String riskCaseNo;
+
+    private Long riskEventId;
+
+    private String riskEventNo;
+
+    private String appealType;
+
+    private String appealReason;
+
+    /**
+     * 证据文件 ID 列表 JSON。
+     */
+    private String evidenceFileIds;
+
+    /**
+     * 申诉状态：0待处理，1处理中，2通过，3驳回，4关闭。
+     */
+    private Integer appealStatus;
+
+    private Long handleAdminId;
+
+    private LocalDateTime handleTime;
+
+    private String handleResult;
+
+    private Integer version;
+
+    @TableField(fill = FieldFill.INSERT)
+    private LocalDateTime createTime;
+
+    @TableField(fill = FieldFill.INSERT_UPDATE)
+    private LocalDateTime updateTime;
+
+    @TableField(fill = FieldFill.INSERT)
+    private Long createUser;
+
+    @TableField(fill = FieldFill.INSERT_UPDATE)
+    private Long updateUser;
+
+    @TableLogic(value = "0", delval = "UNIX_TIMESTAMP()")
+    private Long deleted;
+}

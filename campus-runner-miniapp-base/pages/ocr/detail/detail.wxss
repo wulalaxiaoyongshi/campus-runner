@@ -1,0 +1,213 @@
+.ocr-detail-page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 24rpx;
+  background: #f7f8fa;
+}
+
+.status-card,
+.info-card,
+.result-card,
+.state-card {
+  margin-bottom: 22rpx;
+  padding: 28rpx;
+  border-radius: 20rpx;
+  background: #ffffff;
+  box-shadow: 0 8rpx 24rpx rgba(31, 41, 51, 0.06);
+}
+
+.status-top,
+.section-head,
+.info-row,
+.field-head,
+.action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.job-no {
+  color: #1f2933;
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+.status-hint,
+.polling-line,
+.section-count,
+.empty-result {
+  color: #8a94a6;
+  font-size: 24rpx;
+  line-height: 1.55;
+}
+
+.status-hint {
+  margin-top: 8rpx;
+}
+
+.polling-line {
+  margin-top: 18rpx;
+}
+
+.status-tag {
+  flex-shrink: 0;
+  padding: 10rpx 18rpx;
+  border-radius: 999rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.status-info {
+  color: #5f6b7a;
+  background: #eef1f5;
+}
+
+.status-warning {
+  color: #d46b08;
+  background: #fff3e0;
+}
+
+.status-success {
+  color: #07a872;
+  background: #e8f8f2;
+}
+
+.status-danger {
+  color: #ee0a24;
+  background: #fff0f0;
+}
+
+.section-title {
+  margin-bottom: 16rpx;
+  color: #1f2933;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.section-head .section-title {
+  margin-bottom: 0;
+}
+
+.info-row {
+  min-height: 54rpx;
+  align-items: flex-start;
+}
+
+.info-row + .info-row {
+  margin-top: 12rpx;
+}
+
+.label {
+  flex-shrink: 0;
+  color: #8a94a6;
+  font-size: 25rpx;
+}
+
+.value {
+  min-width: 0;
+  color: #1f2933;
+  font-size: 25rpx;
+  text-align: right;
+  word-break: break-all;
+}
+
+.error-box {
+  margin-top: 20rpx;
+  padding: 18rpx;
+  border-radius: 14rpx;
+  background: #fff0f0;
+}
+
+.error-title {
+  color: #ee0a24;
+  font-size: 25rpx;
+  font-weight: 600;
+}
+
+.error-content {
+  margin-top: 8rpx;
+  color: #7a1f1f;
+  font-size: 25rpx;
+  line-height: 1.55;
+  word-break: break-all;
+}
+
+.field-card {
+  margin-top: 18rpx;
+  padding: 20rpx;
+  border-radius: 16rpx;
+  background: #f7f9fc;
+}
+
+.field-label {
+  min-width: 0;
+  color: #1f2933;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.field-status {
+  flex-shrink: 0;
+  color: #1989fa;
+  font-size: 23rpx;
+}
+
+.field-row {
+  display: flex;
+  align-items: flex-start;
+  margin-top: 14rpx;
+}
+
+.field-name {
+  flex-shrink: 0;
+  width: 112rpx;
+  color: #8a94a6;
+  font-size: 24rpx;
+}
+
+.field-value {
+  flex: 1;
+  min-width: 0;
+  color: #4b5563;
+  font-size: 24rpx;
+  line-height: 1.55;
+  word-break: break-all;
+}
+
+.empty-result {
+  padding: 42rpx 0;
+  text-align: center;
+}
+
+.secondary-btn,
+.danger-btn {
+  flex: 1;
+  height: 78rpx;
+  margin: 0;
+  border-radius: 999rpx;
+  font-size: 28rpx;
+  line-height: 78rpx;
+}
+
+.secondary-btn {
+  color: #1989fa;
+  background: #e8f3ff;
+}
+
+.danger-btn {
+  color: #ffffff;
+  background: #ee0a24;
+}
+
+.preview-btn,
+.retry-btn {
+  width: 220rpx;
+  margin-top: 22rpx;
+}
+
+.state-card {
+  color: #8a94a6;
+  font-size: 28rpx;
+  text-align: center;
+}

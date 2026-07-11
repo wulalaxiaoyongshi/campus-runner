@@ -10,6 +10,8 @@ import com.campus.runner.common.exception.BusinessException;
 import com.campus.runner.common.result.PageResult;
 import com.campus.runner.modules.admin.entity.AdminUser;
 import com.campus.runner.modules.admin.mapper.AdminUserMapper;
+import com.campus.runner.modules.dispatch.service.DispatchRecommendationLifecycleService;
+import com.campus.runner.modules.eta.service.EtaFeedbackService;
 import com.campus.runner.modules.idempotent.enums.IdempotentBizTypeEnum;
 import com.campus.runner.modules.idempotent.service.IdempotentService;
 import com.campus.runner.modules.order.dto.*;
@@ -85,8 +87,22 @@ public class AdminOrderServiceImpl implements AdminOrderService {
     private final AdminUserMapper adminUserMapper;
     private final ObjectMapper objectMapper;
     private final IdempotentService idempotentService;
-
-
+    /**
+     * ETA 反馈闭环服务。
+     *
+     * 管理员强制完成订单时，
+     * 如果订单还没有 deliveredTime，
+     * 就用强制完成时间作为实际送达时间，
+     * 回填 eta_prediction.actual_delivery_at 和 absolute_error_minutes。
+     */
+    private final EtaFeedbackService etaFeedbackService;
+    /**
+     * P08 推荐生命周期联动服务。
+     *
+     * 用于管理员强制取消、强制完成、关闭订单后，
+     * 同步让推荐记录过期，并清理 Redis 推荐缓存、候选缓存、派单锁。
+     */
+    private final DispatchRecommendationLifecycleService dispatchRecommendationLifecycleService;
     /**
      * 管理员强制取消的幂等键前缀。
      */
@@ -1710,6 +1726,20 @@ public class AdminOrderServiceImpl implements AdminOrderService {
         );
 
         /*
+         * P08 推荐生命周期：
+         * 管理员强制取消订单后，这个订单不能继续出现在推荐列表里。
+         *
+         * 作用：
+         * 1. 把该订单相关的推荐记录改成“已过期”。
+         * 2. 清理相关跑腿员推荐缓存。
+         * 3. 清理该订单候选缓存。
+         * 4. 清理该订单派单锁。
+         */
+        dispatchRecommendationLifecycleService.afterOrderNoLongerRecommendable(
+                updatedOrder.getId()
+        );
+
+        /*
          * 10. 返回操作结果。
          *
          * 返回对象会保存到幂等记录 response_body。
@@ -1829,7 +1859,17 @@ public class AdminOrderServiceImpl implements AdminOrderService {
         }
 
         LocalDateTime now = LocalDateTime.now();
-
+        /*
+         * P07 ETA：
+         * 管理员强制完成时，需要给 ETA 一个“实际送达时间”。
+         *
+         * 如果跑腿员之前已经标记送达，则使用原 deliveredTime；
+         * 如果没有 deliveredTime，则使用当前强制完成时间 now。
+         */
+        LocalDateTime actualDeliveryAt =
+                order.getDeliveredTime() == null
+                        ? now
+                        : order.getDeliveredTime();
         /*
          * 5. 带乐观锁更新订单。
          */
@@ -1870,6 +1910,18 @@ public class AdminOrderServiceImpl implements AdminOrderService {
         wrapper.set(
                 CampusOrder::getCompleteTime,
                 now
+        );
+        /*
+         * P07 ETA：
+         * 如果原订单没有 deliveredTime，
+         * 管理员强制完成时补上实际送达时间。
+         *
+         * 如果原来已经有 deliveredTime，
+         * 这里写回相同值，不影响业务。
+         */
+        wrapper.set(
+                CampusOrder::getDeliveredTime,
+                actualDeliveryAt
         );
 
         wrapper.set(
@@ -1927,7 +1979,35 @@ public class AdminOrderServiceImpl implements AdminOrderService {
                 "管理员强制完成订单",
                 reason
         );
-
+        /*
+         * P07 ETA：
+         * 管理员强制完成后，回填 ETA 实际送达时间。
+         *
+         * 注意：
+         * 这里不是触发 ETA 重算。
+         * 因为订单已经完成，再预测 ETA 没意义。
+         *
+         * 这里做的是：
+         * 1. actual_delivery_at = deliveredTime
+         * 2. absolute_error_minutes = |预测送达时间 - 实际送达时间|
+         * 3. 删除 Redis 最新 ETA 缓存
+         */
+        etaFeedbackService.fillActualDeliveryTime(
+                updatedOrder,
+                actualDeliveryAt,
+                adminUser.getId()
+        );
+        /*
+         * P08 推荐生命周期：
+         * 管理员强制完成后，订单已经是终态，
+         * 不应该继续出现在任何跑腿员推荐列表里。
+         *
+         * 正常情况下，订单接单成功时已经处理过推荐状态。
+         * 这里再调用一次是兜底，防止历史推荐缓存或异常推荐记录残留。
+         */
+        dispatchRecommendationLifecycleService.afterOrderNoLongerRecommendable(
+                updatedOrder.getId()
+        );
         /*
          * 9. 返回结果，并保存到幂等 response_body。
          */
@@ -2122,7 +2202,19 @@ public class AdminOrderServiceImpl implements AdminOrderService {
                 "管理员关闭订单",
                 reason
         );
-
+        /*
+         * P08 推荐生命周期：
+         * 管理员关闭订单后，这个订单不能继续被推荐。
+         *
+         * 作用：
+         * 1. 相关推荐记录改成“已过期”。
+         * 2. 清理跑腿员推荐缓存。
+         * 3. 清理订单候选缓存。
+         * 4. 清理订单派单锁。
+         */
+        dispatchRecommendationLifecycleService.afterOrderNoLongerRecommendable(
+                updatedOrder.getId()
+        );
         return toAdminBasicOperationVO(
                 updatedOrder,
                 "管理员关闭订单成功"

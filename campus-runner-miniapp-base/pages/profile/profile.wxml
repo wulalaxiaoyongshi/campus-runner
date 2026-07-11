@@ -57,6 +57,13 @@
         </view>
         <view class="menu-arrow">›</view>
       </view>
+      <view class="menu-item" bindtap="goConversations">
+        <view>
+          <view class="menu-title">我的会话</view>
+          <view class="menu-desc">订单沟通和实时聊天记录</view>
+        </view>
+        <view class="menu-arrow">›</view>
+      </view>
       <view class="menu-item" bindtap="goCredit">
         <view>
           <view class="menu-title">我的信用</view>
@@ -75,6 +82,20 @@
         <view>
           <view class="menu-title">售后进度</view>
           <view class="menu-desc">投诉、取消申请和退款处理进度</view>
+        </view>
+        <view class="menu-arrow">›</view>
+      </view>
+      <view class="menu-item" bindtap="goRiskAppeals">
+        <view>
+          <view class="menu-title">风控申诉</view>
+          <view class="menu-desc">查看和提交账号、设备风控申诉</view>
+        </view>
+        <view class="menu-arrow">›</view>
+      </view>
+      <view class="menu-item" bindtap="goOcr">
+        <view>
+          <view class="menu-title">OCR识别</view>
+          <view class="menu-desc">学生证、取件码、面单和通用文字识别</view>
         </view>
         <view class="menu-arrow">›</view>
       </view>

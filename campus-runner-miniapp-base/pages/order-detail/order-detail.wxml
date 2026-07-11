@@ -20,6 +20,87 @@
       <view class="status-sub">支付：{{order.payStatusTextDisplay}} ｜ 资金：{{order.fundStatusTextDisplay}}</view>
     </view>
 
+    <view class="card realtime-card">
+      <view class="section-title">实时沟通</view>
+      <view class="realtime-actions">
+        <button
+          class="realtime-btn primary"
+          loading="{{conversationOpening}}"
+          disabled="{{conversationOpening}}"
+          bindtap="goConversation"
+        >
+          {{conversationOpening ? '打开中...' : '联系对方'}}
+        </button>
+        <button class="realtime-btn" bindtap="goRunnerLocation">跑腿员位置</button>
+        <button class="realtime-btn" bindtap="goLocationTrack">配送轨迹</button>
+      </view>
+      <view wx:if="{{isRunnerMode && locationReporting}}" class="location-tip">当前位置上报中，订单结束后会自动停止</view>
+    </view>
+
+    <view class="card section-card eta-detail-card">
+      <view class="section-head">
+        <view class="section-title">预计送达</view>
+        <view class="section-actions">
+          <button class="mini-refresh-btn" loading="{{etaLoading}}" disabled="{{etaLoading}}" bindtap="loadEtaInfo">
+            {{etaLoading ? '刷新中' : '刷新'}}
+          </button>
+          <button class="mini-refresh-btn ghost" loading="{{etaLoading}}" disabled="{{etaLoading}}" bindtap="openEtaHistory">
+            ETA记录
+          </button>
+        </view>
+      </view>
+      <view wx:if="{{etaErrorText}}" class="eta-error">{{etaErrorText}}</view>
+      <view wx:if="{{latestEta}}" class="eta-summary">
+        <view class="eta-main">
+          <view>
+            <view class="eta-label">当前 ETA</view>
+            <view class="eta-sub">可信度 {{latestEta.confidenceText}} · {{latestEta.modelModeName || latestEta.modelMode || '-'}}</view>
+          </view>
+          <view class="eta-minutes">{{latestEta.estimatedMinutesText}}</view>
+        </view>
+        <view class="eta-grid">
+          <view class="eta-grid-item">
+            <text>取件</text>
+            <text>{{latestEta.pickupMinutesText}}</text>
+          </view>
+          <view class="eta-grid-item">
+            <text>配送</text>
+            <text>{{latestEta.deliveryMinutesText}}</text>
+          </view>
+          <view class="eta-grid-item">
+            <text>距离</text>
+            <text>{{latestEta.distanceText}}</text>
+          </view>
+        </view>
+        <view class="info-row"><text class="label">预计取件</text><text class="value">{{latestEta.predictedPickupAtText}}</text></view>
+        <view class="info-row"><text class="label">预计送达</text><text class="value">{{latestEta.predictedDeliveryAtText}}</text></view>
+        <view class="info-row"><text class="label">触发类型</text><text class="value">{{latestEta.triggerTypeName || latestEta.triggerType || '-'}}</text></view>
+        <view class="info-row"><text class="label">模型版本</text><text class="value">{{latestEta.modelVersion || '-'}}</text></view>
+        <view class="info-row"><text class="label">更新时间</text><text class="value">{{latestEta.updateTimeText}}</text></view>
+      </view>
+      <view wx:else class="empty-log">{{etaOrderFinished ? '订单已结束，暂无继续更新的 ETA' : '暂无 ETA 预测'}}</view>
+
+      <view wx:if="{{etaHistoryVisible}}" class="eta-history">
+        <view class="eta-history-head">
+          <view class="eta-history-title">ETA 变化记录</view>
+          <button class="mini-refresh-btn ghost" bindtap="closeEtaHistory">收起</button>
+        </view>
+        <view wx:if="{{!etaHistory.length}}" class="empty-log">暂无 ETA 变化记录</view>
+        <view wx:for="{{etaHistory}}" wx:key="idKey" wx:for-item="item" class="eta-history-item">
+          <view class="log-dot"></view>
+          <view class="log-content">
+            <view class="log-title">{{item.triggerTypeName || item.triggerType || 'ETA更新'}} · {{item.estimatedMinutesText}}</view>
+            <view class="log-desc">预计送达：{{item.predictedDeliveryAtText}}</view>
+            <view class="log-desc">范围：{{item.rangeText}}，模型：{{item.modelVersion || '-'}}</view>
+            <view wx:if="{{item.actualDeliveryAtText || item.absoluteErrorMinutesText}}" class="log-desc">
+              实际送达：{{item.actualDeliveryAtText || '-'}}，误差：{{item.absoluteErrorMinutesText || '-'}}
+            </view>
+            <view class="log-time">{{item.createTimeText}}</view>
+          </view>
+        </view>
+      </view>
+    </view>
+
     <view class="card section-card">
       <view class="section-title">订单信息</view>
       <view class="info-row">

@@ -348,6 +348,21 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
           icon: 'ep:service',
           permission: 'after-sales:query'
         }
+      },
+      {
+        path: 'dispatch',
+        name: 'AdminDispatchManage',
+        component: () => import('@/views/AdminDispatch/index.vue'),
+        meta: {
+          title: '智能派单',
+          icon: 'ep:connection',
+          permission: [
+            'dispatch:manage',
+            'dispatch:config:query',
+            'dispatch:candidate:query',
+            'dispatch:task:query'
+          ]
+        }
       }
     ]
   },
@@ -391,6 +406,193 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
           title: '评价与信用管理',
           icon: 'ep:star',
           permission: ['review:query', 'credit:record:query']
+        }
+      }
+    ]
+  },
+  {
+    path: '/realtime',
+    component: Layout,
+    name: 'RealtimeManage',
+    meta: {
+      title: '实时监管',
+      icon: 'ep:chat-dot-round',
+      permission: ['realtime:conversation:query', 'realtime:conversation']
+    },
+    children: [
+      {
+        path: 'conversations',
+        name: 'RealtimeConversationManage',
+        component: () => import('@/views/RealtimeConversations/index.vue'),
+        meta: {
+          title: '实时会话监管',
+          icon: 'ep:chat-line-round',
+          permission: ['realtime:conversation:query', 'realtime:conversation']
+        }
+      }
+    ]
+  },
+  {
+    path: '/pricing',
+    component: Layout,
+    redirect: '/pricing/rules',
+    name: 'PricingManage',
+    meta: {
+      title: '智能定价管理',
+      icon: 'ep:price-tag',
+      permission: ['pricing:manage', 'pricing:rule:query', 'pricing:simulation']
+    },
+    children: [
+      {
+        path: 'rules',
+        name: 'AdminPricingRuleManage',
+        component: () => import('@/views/AdminPricing/index.vue'),
+        meta: {
+          title: '定价规则管理',
+          icon: 'ep:price-tag',
+          permission: 'pricing:rule:query'
+        }
+      }
+    ]
+  },
+  {
+    path: '/eta',
+    component: Layout,
+    redirect: '/eta/manage',
+    name: 'EtaManage',
+    meta: {
+      title: 'ETA预测管理',
+      icon: 'ep:timer',
+      permission: ['eta:manage', 'eta:config:query', 'eta:model:query']
+    },
+    children: [
+      {
+        path: 'manage',
+        name: 'AdminEtaManage',
+        component: () => import('@/views/AdminEta/index.vue'),
+        meta: {
+          title: 'ETA配送预测',
+          icon: 'ep:timer',
+          permission: ['eta:config:query', 'eta:model:query']
+        }
+      }
+    ]
+  },
+  {
+    path: '/risk',
+    component: Layout,
+    redirect: '/risk/manage',
+    name: 'RiskManage',
+    meta: {
+      title: '风控管理',
+      icon: 'ep:warning-filled',
+      permission: [
+        'risk:manage',
+        'risk:statistics:query',
+        'risk:blacklist:query',
+        'risk:case:query',
+        'risk:event:query',
+        'risk:rule:query'
+      ]
+    },
+    children: [
+      {
+        path: 'manage',
+        name: 'AdminRiskManage',
+        component: () => import('@/views/AdminRisk/index.vue'),
+        meta: {
+          title: '异常交易与风控',
+          icon: 'ep:warning',
+          permission: [
+            'risk:statistics:query',
+            'risk:blacklist:query',
+            'risk:case:query',
+            'risk:event:query',
+            'risk:rule:query'
+          ]
+        }
+      }
+    ]
+  },
+  {
+    path: '/ocr',
+    component: Layout,
+    redirect: '/ocr/jobs',
+    name: 'OcrManage',
+    meta: {
+      title: 'OCR 管理',
+      icon: 'ep:document-copy',
+      permission: ['ocr:query', 'ocr:statistics']
+    },
+    children: [
+      {
+        path: 'jobs',
+        name: 'AdminOcrManage',
+        component: () => import('@/views/AdminOcr/index.vue'),
+        meta: {
+          title: 'OCR 任务管理',
+          icon: 'ep:document-copy',
+          permission: 'ocr:query'
+        }
+      }
+    ]
+  },
+  {
+    path: '/ai',
+    component: Layout,
+    redirect: '/ai/model-config',
+    name: 'AiManage',
+    meta: {
+      title: 'AI 管理',
+      icon: 'ep:cpu',
+      permission: [
+        'ai:manage',
+        'ai:model-config:query',
+        'ai:tool:query',
+        'ai:tool-call-log:query',
+        'ai-knowledge:manage',
+        'ai-knowledge:document:query'
+      ]
+    },
+    children: [
+      {
+        path: 'knowledge',
+        name: 'AdminAiKnowledge',
+        component: () => import('@/views/AdminAi/Knowledge.vue'),
+        meta: {
+          title: '知识库管理',
+          icon: 'ep:collection',
+          permission: 'ai-knowledge:document:query'
+        }
+      },
+      {
+        path: 'model-config',
+        name: 'AdminAiModelConfig',
+        component: () => import('@/views/AdminAi/ModelConfig.vue'),
+        meta: {
+          title: '模型配置',
+          icon: 'ep:setting',
+          permission: 'ai:model-config:query'
+        }
+      },
+      {
+        path: 'tools',
+        name: 'AdminAiTools',
+        component: () => import('@/views/AdminAi/Tools.vue'),
+        meta: {
+          title: '工具白名单',
+          icon: 'ep:tools',
+          permission: 'ai:tool:query'
+        }
+      },
+      {
+        path: 'tool-call-logs',
+        name: 'AdminAiToolCallLogs',
+        component: () => import('@/views/AdminAi/ToolCallLogs.vue'),
+        meta: {
+          title: '工具调用日志',
+          icon: 'ep:document',
+          permission: 'ai:tool-call-log:query'
         }
       }
     ]

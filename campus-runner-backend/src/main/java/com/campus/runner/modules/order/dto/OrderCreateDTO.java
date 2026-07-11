@@ -94,8 +94,14 @@ public class OrderCreateDTO {
     /**
      * 跑腿费金额。
      */
-    @NotNull(message = "订单金额不能为空")
-    @DecimalMin(value = "0.01", message = "订单金额必须大于0")
+    /**
+     * 前端展示金额。
+     *
+     * P06 后端不再信任这个金额。
+     * 真正订单金额以 price_quote.total_amount 为准。
+     *
+     * 保留这个字段只是为了兼容旧前端或前端展示。
+     */
     private BigDecimal orderAmount;
 
     /**
@@ -103,4 +109,33 @@ public class OrderCreateDTO {
      */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime expectDeliveryTime;
+    /**
+     * 价格报价 ID。
+     *
+     * P06 智能定价接入后，创建订单必须使用后端生成的报价。
+     *
+     * 业务流程：
+     * 1. 小程序先调用 POST /app-api/v1/pricing/quotes 创建报价。
+     * 2. 后端返回 quoteId 和 totalAmount。
+     * 3. 小程序创建订单时，把 quoteId 传给 createOrder。
+     * 4. 后端根据 quoteId 查 price_quote，并使用 price_quote.total_amount 作为订单金额。
+     *
+     * 注意：
+     * 前端传来的 orderAmount 不再作为可信金额。
+     */
+    @NotNull(message = "价格报价ID不能为空")
+    private Long priceQuoteId;
+
+    /**
+     * 重量，单位 kg。
+     *
+     * 作用：
+     * 创建订单时校验订单信息和报价信息是否一致。
+     *
+     * 例如：
+     * 报价时按 1kg 算价，创建订单时不能偷偷变成 10kg。
+     */
+    @DecimalMin(value = "0.00", message = "重量不能小于0")
+    @Digits(integer = 8, fraction = 2, message = "重量格式不合法")
+    private BigDecimal weightKg;
 }

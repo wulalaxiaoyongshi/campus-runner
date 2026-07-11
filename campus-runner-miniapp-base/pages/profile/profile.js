@@ -149,6 +149,11 @@ Page({
       url: '/pages/message-center/message-center'
     })
   },
+  goConversations() {
+    wx.navigateTo({
+      url: '/pages/conversation/list'
+    })
+  },
   goCredit() {
     wx.navigateTo({
       url: '/pages/credit/index'
@@ -162,6 +167,16 @@ Page({
   goAfterSales() {
     wx.navigateTo({
       url: '/pages/after-sales/index'
+    })
+  },
+  goRiskAppeals() {
+    wx.navigateTo({
+      url: '/pages/risk/myAppeals/index'
+    })
+  },
+  goOcr() {
+    wx.navigateTo({
+      url: '/pages/ocr/index/index'
     })
   },
 

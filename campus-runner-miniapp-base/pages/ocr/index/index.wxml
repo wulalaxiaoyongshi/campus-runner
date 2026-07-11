@@ -1,0 +1,74 @@
+<view class="ocr-page safe-container">
+  <view class="hero-card">
+    <view class="hero-title">OCR 智能识别</view>
+    <view class="hero-desc">上传图片后创建识别任务，结果由后端异步处理</view>
+  </view>
+
+  <view class="form-card">
+    <view class="field">
+      <view class="field-label">OCR 类型</view>
+      <picker range="{{ocrTypeRange}}" value="{{ocrTypeIndex}}" bindchange="onOcrTypeChange">
+        <view class="picker-value">{{ocrTypeRange[ocrTypeIndex]}}</view>
+      </picker>
+    </view>
+
+    <view class="field">
+      <view class="field-label">业务类型</view>
+      <picker range="{{businessTypeRange}}" value="{{businessTypeIndex}}" bindchange="onBusinessTypeChange">
+        <view class="picker-value">{{businessTypeRange[businessTypeIndex]}}</view>
+      </picker>
+    </view>
+
+    <view class="field">
+      <view class="field-label">业务ID</view>
+      <input
+        class="text-input"
+        type="number"
+        value="{{businessId}}"
+        placeholder="可选，关联订单/申请/投诉等业务ID"
+        bindinput="onBusinessIdInput"
+      />
+    </view>
+  </view>
+
+  <view class="upload-card">
+    <view class="upload-head">
+      <view>
+        <view class="section-title">识别图片</view>
+        <view class="section-desc">支持拍照或从相册选择一张图片</view>
+      </view>
+      <button class="secondary-btn choose-btn" disabled="{{loading}}" bindtap="chooseImage">选择图片</button>
+    </view>
+
+    <view wx:if="{{selectedPreview}}" class="preview-box" bindtap="previewSelectedImage">
+      <image class="preview-image" src="{{selectedPreview}}" mode="aspectFill" />
+      <view class="preview-info">
+        <view class="preview-title text-ellipsis">{{selectedFileName}}</view>
+        <view class="preview-desc">点击预览图片</view>
+      </view>
+    </view>
+
+    <view wx:else class="empty-upload" bindtap="chooseImage">
+      <view class="empty-title">还未选择图片</view>
+      <view class="empty-desc">请选择清晰、完整的图片以提升识别质量</view>
+    </view>
+  </view>
+
+  <view class="tips-card">
+    <view class="section-title">识别说明</view>
+    <view class="tip-line">OCR 任务创建后会进入异步队列，通常需要等待数秒。</view>
+    <view class="tip-line">如果长时间停留在识别中，请检查后端 RocketMQ、Outbox 扫描器和 OCR.space Key。</view>
+  </view>
+
+  <view class="bottom-safe"></view>
+  <view class="fixed-action">
+    <button
+      class="primary-btn submit-btn"
+      loading="{{loading}}"
+      disabled="{{loading}}"
+      bindtap="handleUploadAndRecognize"
+    >
+      {{loading ? '处理中...' : '上传并识别'}}
+    </button>
+  </view>
+</view>

@@ -1,0 +1,54 @@
+<view class="container safe-container track-page">
+  <view class="page-header">
+    <view class="page-title">{{mode === 'latest' ? '跑腿员位置' : '配送轨迹'}}</view>
+    <view class="page-desc">{{mode === 'latest' ? '展示跑腿员最近一次上报位置' : '展示本单配送过程中的位置轨迹'}}</view>
+  </view>
+
+  <view wx:if="{{loading && !loaded}}" class="card state-card">正在加载位置...</view>
+
+  <view wx:elif="{{loadError}}" class="card state-card">
+    <view class="state-title">位置加载失败</view>
+    <view class="state-desc">请稍后刷新重试</view>
+    <button class="secondary-btn state-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <block wx:else>
+    <view class="map-card">
+      <map
+        class="track-map"
+        latitude="{{latitude}}"
+        longitude="{{longitude}}"
+        markers="{{markers}}"
+        polyline="{{polyline}}"
+        show-location
+        scale="{{16}}"
+      />
+    </view>
+
+    <view wx:if="{{latest}}" class="card info-card">
+      <view class="section-title">最新位置</view>
+      <view class="info-row"><text class="label">跑腿员</text><text class="value">{{latest.runnerName || '-'}}</text></view>
+      <view class="info-row"><text class="label">上报时间</text><text class="value">{{latest.reportTimeText || '-'}}</text></view>
+      <view class="info-row"><text class="label">精度</text><text class="value">{{latest.accuracyText}}</text></view>
+      <view class="info-row"><text class="label">速度</text><text class="value">{{latest.speedText}}</text></view>
+      <button class="secondary-btn location-btn" bindtap="openLatestLocation">打开地图</button>
+    </view>
+
+    <view wx:elif="{{loaded}}" class="card state-card">
+      <view class="state-title">暂无位置</view>
+      <view class="state-desc">跑腿员开始配送并上报位置后会显示在这里</view>
+    </view>
+
+    <view wx:if="{{mode === 'track'}}" class="card info-card">
+      <view class="section-title">轨迹点</view>
+      <view wx:if="{{!tracks.length}}" class="empty-desc">暂无轨迹点</view>
+      <view wx:for="{{tracks}}" wx:key="id" class="track-row">
+        <view class="track-dot"></view>
+        <view class="track-content">
+          <view class="track-title">{{item.reportTimeText || '-'}}</view>
+          <view class="track-desc">{{item.longitude}}, {{item.latitude}}</view>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

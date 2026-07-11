@@ -583,6 +583,491 @@ public final class PermissionCodeConstant {
         public static final String AFTER_SALES_HANDLE =
                 "after-sales:handle";
 
+
+        // =========================================================
+// P05 实时会话、WebSocket 与位置轨迹
+// =========================================================
+
+        /**
+         * 后台实时会话查询。
+         *
+         * 对应：
+         * GET /admin-api/v1/realtime/conversations
+         * GET /admin-api/v1/realtime/conversations/{conversationId}
+         * GET /admin-api/v1/realtime/conversations/{conversationId}/messages
+         */
+        public static final String REALTIME_CONVERSATION_QUERY =
+                "realtime:conversation:query";
+
+        /**
+         * 后台实时消息审计。
+         *
+         * 对应：
+         * 后续消息隐藏、恢复、敏感消息审核等。
+         */
+        public static final String REALTIME_MESSAGE_AUDIT =
+                "realtime:message:audit";
+
+        /**
+         * 后台实时会话处置。
+         *
+         * 对应：
+         * POST /admin-api/v1/realtime/conversations/{conversationId}/moderation
+         */
+        public static final String REALTIME_CONVERSATION_MODERATE =
+                "realtime:conversation:moderate";
+
+        // =========================================================
+        // P06 智能定价规则版
+        // =========================================================
+
+        /**
+         * 后台定价规则查询。
+         *
+         * 对应：
+         * GET /admin-api/v1/pricing/rules
+         * GET /admin-api/v1/pricing/rules/{ruleId}
+         */
+        public static final String PRICING_RULE_QUERY =
+                "pricing:rule:query";
+
+        /**
+         * 新增定价规则。
+         *
+         * 对应：
+         * POST /admin-api/v1/pricing/rules
+         */
+        public static final String PRICING_RULE_CREATE =
+                "pricing:rule:create";
+
+        /**
+         * 修改定价规则。
+         *
+         * 对应：
+         * PUT /admin-api/v1/pricing/rules/{ruleId}
+         */
+        public static final String PRICING_RULE_UPDATE =
+                "pricing:rule:update";
+
+        /**
+         * 删除定价规则。
+         *
+         * 对应：
+         * DELETE /admin-api/v1/pricing/rules/{ruleId}
+         */
+        public static final String PRICING_RULE_DELETE =
+                "pricing:rule:delete";
+
+        /**
+         * 启用或禁用定价规则。
+         *
+         * 对应：
+         * PATCH /admin-api/v1/pricing/rules/{ruleId}/status
+         */
+        public static final String PRICING_RULE_STATUS =
+                "pricing:rule:status";
+
+        /**
+         * 模拟计算订单价格。
+         *
+         * 对应：
+         * POST /admin-api/v1/pricing/simulations
+         */
+        public static final String PRICING_SIMULATION =
+                "pricing:simulation";
+        /**
+         * 智能定价管理菜单。
+         *
+         * 主要给前端菜单使用。
+         */
+        public static final String PRICING_MANAGE =
+                "pricing:manage";
+
+
+        // =========================================================
+// P07 ETA 配送时间预测
+// =========================================================
+
+        /**
+         * ETA 管理菜单。
+         */
+        public static final String ETA_MANAGE =
+                "eta:manage";
+
+        /**
+         * 查询 ETA 配置。
+         *
+         * GET /admin-api/v1/eta/config
+         */
+        public static final String ETA_CONFIG_QUERY =
+                "eta:config:query";
+
+        /**
+         * 修改 ETA 配置。
+         *
+         * PUT /admin-api/v1/eta/config
+         */
+        public static final String ETA_CONFIG_UPDATE =
+                "eta:config:update";
+
+        /**
+         * 查询 ETA 模型指标。
+         *
+         * GET /admin-api/v1/eta/model-metrics
+         */
+        public static final String ETA_MODEL_QUERY =
+                "eta:model:query";
+
+        /**
+         * 启动 ETA 回测任务。
+         *
+         * POST /admin-api/v1/eta/backtests
+         */
+        public static final String ETA_MODEL_BACKTEST =
+                "eta:model:backtest";
+
+
+        // =========================================================
+// P08 智能派单与订单推荐
+// =========================================================
+
+        /**
+         * 智能派单管理菜单。
+         */
+        public static final String DISPATCH_MANAGE =
+                "dispatch:manage";
+
+        /**
+         * 查询智能派单配置。
+         *
+         * GET /admin-api/v1/dispatch/config
+         */
+        public static final String DISPATCH_CONFIG_QUERY =
+                "dispatch:config:query";
+
+        /**
+         * 修改智能派单配置。
+         *
+         * PUT /admin-api/v1/dispatch/config
+         */
+        public static final String DISPATCH_CONFIG_UPDATE =
+                "dispatch:config:update";
+
+        /**
+         * 启动订单自动派单。
+         *
+         * POST /admin-api/v1/dispatch/orders/{orderId}/auto-dispatch
+         */
+        public static final String DISPATCH_ORDER_AUTO =
+                "dispatch:order:auto";
+
+        /**
+         * 计算订单候选跑腿员。
+         *
+         * GET /admin-api/v1/dispatch/orders/{orderId}/candidates
+         */
+        public static final String DISPATCH_CANDIDATE_QUERY =
+                "dispatch:candidate:query";
+
+        /**
+         * 人工分派订单给跑腿员。
+         *
+         * POST /admin-api/v1/dispatch/orders/{orderId}/manual-assign
+         */
+        public static final String DISPATCH_MANUAL_ASSIGN =
+                "dispatch:manual-assign";
+
+        /**
+         * 查询派单任务。
+         *
+         * GET /admin-api/v1/dispatch/tasks
+         * GET /admin-api/v1/dispatch/tasks/{taskId}
+         */
+        public static final String DISPATCH_TASK_QUERY =
+                "dispatch:task:query";
+
+        /**
+         * 重试失败派单任务。
+         *
+         * POST /admin-api/v1/dispatch/tasks/{taskId}/retry
+         */
+        public static final String DISPATCH_TASK_RETRY =
+                "dispatch:task:retry";
+
+        // =========================================================
+// P09 异常交易与风控
+// =========================================================
+
+        /**
+         * 风控管理菜单。
+         */
+        public static final String RISK_MANAGE =
+                "risk:manage";
+
+        /**
+         * 查询风险名单。
+         *
+         * GET /admin-api/v1/risk/blacklists
+         */
+        public static final String RISK_BLACKLIST_QUERY =
+                "risk:blacklist:query";
+
+        /**
+         * 新增风险名单。
+         *
+         * POST /admin-api/v1/risk/blacklists
+         */
+        public static final String RISK_BLACKLIST_ADD =
+                "risk:blacklist:add";
+
+        /**
+         * 移除风险名单。
+         *
+         * DELETE /admin-api/v1/risk/blacklists/{blacklistId}
+         */
+        public static final String RISK_BLACKLIST_REMOVE =
+                "risk:blacklist:remove";
+
+        /**
+         * 查询风控案件。
+         *
+         * GET /admin-api/v1/risk/cases
+         * GET /admin-api/v1/risk/cases/{caseId}
+         */
+        public static final String RISK_CASE_QUERY =
+                "risk:case:query";
+
+        /**
+         * 分派风控案件。
+         *
+         * POST /admin-api/v1/risk/cases/{caseId}/assign
+         */
+        public static final String RISK_CASE_ASSIGN =
+                "risk:case:assign";
+
+        /**
+         * 处理风控案件。
+         *
+         * POST /admin-api/v1/risk/cases/{caseId}/handle
+         */
+        public static final String RISK_CASE_HANDLE =
+                "risk:case:handle";
+
+        /**
+         * 查询风险事件。
+         *
+         * GET /admin-api/v1/risk/events
+         * GET /admin-api/v1/risk/events/{eventId}
+         */
+        public static final String RISK_EVENT_QUERY =
+                "risk:event:query";
+
+        /**
+         * 查询风控规则。
+         *
+         * GET /admin-api/v1/risk/rules
+         */
+        public static final String RISK_RULE_QUERY =
+                "risk:rule:query";
+
+        /**
+         * 新增风控规则。
+         *
+         * POST /admin-api/v1/risk/rules
+         */
+        public static final String RISK_RULE_CREATE =
+                "risk:rule:create";
+
+        /**
+         * 修改风控规则。
+         *
+         * PUT /admin-api/v1/risk/rules/{ruleId}
+         */
+        public static final String RISK_RULE_UPDATE =
+                "risk:rule:update";
+
+        /**
+         * 删除未启用风控规则。
+         *
+         * DELETE /admin-api/v1/risk/rules/{ruleId}
+         */
+        public static final String RISK_RULE_DELETE =
+                "risk:rule:delete";
+
+        /**
+         * 查询风控统计。
+         *
+         * GET /admin-api/v1/risk/statistics
+         */
+        public static final String RISK_STATISTICS_QUERY =
+                "risk:statistics:query";
+
+        /**
+         * OCR 任务查询。
+         *
+         * 对应接口：
+         * GET /admin-api/v1/ocr/jobs
+         * GET /admin-api/v1/ocr/jobs/{jobId}
+         */
+        public static final String OCR_QUERY = "ocr:query";
+
+        /**
+         * OCR 人工复核。
+         *
+         * 对应接口：
+         * POST /admin-api/v1/ocr/jobs/{jobId}/manual-review
+         */
+        public static final String OCR_REVIEW = "ocr:review";
+
+        /**
+         * OCR 重新执行。
+         *
+         * 对应接口：
+         * POST /admin-api/v1/ocr/jobs/{jobId}/reprocess
+         */
+        public static final String OCR_REPROCESS = "ocr:reprocess";
+
+        /**
+         * OCR 统计指标。
+         *
+         * 对应接口：
+         * GET /admin-api/v1/ocr/statistics
+         */
+        public static final String OCR_STATISTICS = "ocr:statistics";
+
+        // =========================================================
+        // P11 AI 模型配置、Prompt 与 Tool Calling 基座
+        // =========================================================
+
+        /**
+         * AI 管理菜单。
+         */
+        public static final String AI_MANAGE =
+                "ai:manage";
+
+        /**
+         * 查询 AI 模型配置。
+         *
+         * GET /admin-api/v1/ai/model-config/{profileCode}
+         */
+        public static final String AI_MODEL_CONFIG_QUERY =
+                "ai:model-config:query";
+
+        /**
+         * 修改 AI 模型配置。
+         *
+         * PUT /admin-api/v1/ai/model-config/{profileCode}
+         */
+        public static final String AI_MODEL_CONFIG_UPDATE =
+                "ai:model-config:update";
+
+        /**
+         * 查询 AI 工具白名单。
+         *
+         * GET /admin-api/v1/ai/tools
+         */
+        public static final String AI_TOOL_QUERY =
+                "ai:tool:query";
+
+        /**
+         * 修改 AI 工具启用配置。
+         *
+         * PUT /admin-api/v1/ai/tools/{toolName}
+         */
+        public static final String AI_TOOL_UPDATE =
+                "ai:tool:update";
+
+        /**
+         * 查询 AI 工具调用日志。
+         *
+         * GET /admin-api/v1/ai/tool-call-logs
+         */
+        public static final String AI_TOOL_CALL_LOG_QUERY =
+                "ai:tool-call-log:query";
+
+        // =========================================================
+        // P12 AI 知识库、RAG 与向量索引
+        // =========================================================
+
+        /**
+         * AI 知识库管理菜单。
+         */
+        public static final String AI_KNOWLEDGE_MANAGE =
+                "ai-knowledge:manage";
+
+        /**
+         * 分页查询知识文档、查询知识文档详情。
+         *
+         * GET /admin-api/v1/ai/knowledge-documents
+         * GET /admin-api/v1/ai/knowledge-documents/{documentId}
+         */
+        public static final String AI_KNOWLEDGE_DOCUMENT_QUERY =
+                "ai-knowledge:document:query";
+
+        /**
+         * 新增知识文档草稿。
+         *
+         * POST /admin-api/v1/ai/knowledge-documents
+         */
+        public static final String AI_KNOWLEDGE_DOCUMENT_CREATE =
+                "ai-knowledge:document:create";
+
+        /**
+         * 修改知识文档并生成新版本。
+         *
+         * PUT /admin-api/v1/ai/knowledge-documents/{documentId}
+         */
+        public static final String AI_KNOWLEDGE_DOCUMENT_UPDATE =
+                "ai-knowledge:document:update";
+
+        /**
+         * 删除未发布知识文档。
+         *
+         * DELETE /admin-api/v1/ai/knowledge-documents/{documentId}
+         */
+        public static final String AI_KNOWLEDGE_DOCUMENT_DELETE =
+                "ai-knowledge:document:delete";
+
+        /**
+         * 分页查询知识切片。
+         *
+         * GET /admin-api/v1/ai/knowledge-documents/{documentId}/chunks
+         */
+        public static final String AI_KNOWLEDGE_CHUNK_QUERY =
+                "ai-knowledge:chunk:query";
+
+        /**
+         * 发布知识文档。
+         *
+         * POST /admin-api/v1/ai/knowledge-documents/{documentId}/publish
+         */
+        public static final String AI_KNOWLEDGE_DOCUMENT_PUBLISH =
+                "ai-knowledge:document:publish";
+
+        /**
+         * 下线知识文档。
+         *
+         * POST /admin-api/v1/ai/knowledge-documents/{documentId}/offline
+         */
+        public static final String AI_KNOWLEDGE_DOCUMENT_OFFLINE =
+                "ai-knowledge:document:offline";
+
+        /**
+         * 重新切片并建立向量索引。
+         *
+         * POST /admin-api/v1/ai/knowledge-documents/{documentId}/reindex
+         */
+        public static final String AI_KNOWLEDGE_DOCUMENT_REINDEX =
+                "ai-knowledge:document:reindex";
+
+        /**
+         * 测试知识库召回效果。
+         *
+         * POST /admin-api/v1/ai/knowledge/retrieval-test
+         */
+        public static final String AI_KNOWLEDGE_RETRIEVAL_TEST =
+                "ai-knowledge:retrieval:test";
+
     }
 
     /**

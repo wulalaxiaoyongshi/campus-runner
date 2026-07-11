@@ -1,0 +1,109 @@
+<view class="conversation-detail-page">
+  <view class="chat-header">
+    <view class="chat-title text-ellipsis">{{conversation.displayTitle || '会话'}}</view>
+    <view class="chat-sub">
+      <text>{{conversation.orderNo || '无关联订单'}}</text>
+      <text class="socket-status">{{socketStatusText}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{loadError}}" class="card state-card error-card">
+    <view class="state-title">会话加载失败</view>
+    <view class="state-desc">请检查网络后重试</view>
+    <button class="secondary-btn state-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <scroll-view
+    wx:else
+    class="message-scroll"
+    scroll-y
+    upper-threshold="{{80}}"
+    bindscrolltoupper="loadOlderMessages"
+    scroll-with-animation
+    scroll-into-view="{{scrollIntoView}}"
+  >
+    <view class="older-row" wx:if="{{hasMore}}">
+      <button class="older-btn" loading="{{olderLoading}}" disabled="{{olderLoading}}" bindtap="loadOlderMessages">
+        {{olderLoading ? '加载中...' : '加载更早消息'}}
+      </button>
+    </view>
+    <view wx:if="{{messageLoading && !messages.length}}" class="message-state">正在加载消息...</view>
+    <view wx:elif="{{!messageLoading && !messages.length}}" class="message-state">暂无消息，打个招呼吧</view>
+
+    <view
+      wx:for="{{messages}}"
+      wx:key="idKey"
+      class="message-row {{item.mine ? 'mine' : 'other'}} {{item.auditClass}}"
+      data-id="{{item.id || item.messageId}}"
+      bindlongpress="handleMessageLongPress"
+    >
+      <view wx:if="{{item.messageType === 'SYSTEM_NOTICE'}}" class="system-message">{{item.content || item.messageStatusText || '系统通知'}}</view>
+      <block wx:else>
+        <view class="message-avatar">{{item.mine ? '我' : (item.senderNameSnapshot ? item.senderNameSnapshot.substring(0, 1) : '对')}}</view>
+        <view class="message-body">
+          <view class="sender-name" wx:if="{{!item.mine}}">{{item.senderNameSnapshot || '对方'}}</view>
+          <view class="message-bubble">
+            <view wx:if="{{item.recalled}}" class="recalled-text">消息已撤回</view>
+            <view wx:elif="{{item.deleted}}" class="recalled-text">消息已删除</view>
+            <view wx:elif="{{item.messageType === 'TEXT'}}" class="text-message">{{item.content}}</view>
+            <image
+              wx:elif="{{item.messageType === 'IMAGE'}}"
+              class="image-message"
+              src="{{item.fileUrl}}"
+              mode="widthFix"
+              data-url="{{item.fileUrl}}"
+              bindtap="previewImage"
+            />
+            <view wx:elif="{{item.messageType === 'FILE'}}" class="file-message">
+              <view class="file-title text-ellipsis">{{item.fileName || '文件消息'}}</view>
+              <view class="file-desc">请在支持文件预览的环境查看</view>
+            </view>
+            <view
+              wx:elif="{{item.messageType === 'LOCATION'}}"
+              class="location-message"
+              data-longitude="{{item.longitude}}"
+              data-latitude="{{item.latitude}}"
+              data-name="{{item.locationName}}"
+              bindtap="openLocation"
+            >
+              <view class="location-title">{{item.locationName || '位置消息'}}</view>
+              <view class="location-desc">{{item.longitude}}, {{item.latitude}}</view>
+            </view>
+            <view wx:elif="{{item.messageType === 'ORDER_CARD'}}" class="order-card-message">
+              <view class="order-card-title">订单卡片</view>
+              <view class="order-card-desc">{{item.orderNo || conversation.orderNo || '-'}}</view>
+            </view>
+            <view wx:else class="text-message">{{item.content || item.messageTypeText || '消息'}}</view>
+          </view>
+          <view class="message-meta">
+            <text>{{item.createTimeText}}</text>
+            <text wx:if="{{item.sending}}">发送中</text>
+            <text wx:elif="{{item.sendFailed}}" class="send-failed">发送失败</text>
+            <text wx:elif="{{item.auditStatusText}}">{{item.auditStatusText}}</text>
+          </view>
+          <button
+            wx:if="{{item.sendFailed}}"
+            class="retry-btn"
+            data-client-message-id="{{item.clientMessageId}}"
+            bindtap="retrySend"
+          >
+            重试
+          </button>
+        </view>
+      </block>
+    </view>
+    <view id="bottom-anchor" class="bottom-anchor"></view>
+  </scroll-view>
+
+  <view class="chat-input-bar">
+    <input
+      class="chat-input"
+      value="{{inputContent}}"
+      placeholder="输入消息"
+      confirm-type="send"
+      bindinput="onInput"
+      bindconfirm="handleSend"
+    />
+    <button class="send-btn" loading="{{sending}}" disabled="{{sending || !inputContent}}" bindtap="handleSend">发送</button>
+  </view>
+</view>

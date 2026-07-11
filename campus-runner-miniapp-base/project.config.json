@@ -4,7 +4,7 @@
   "setting": {
     "urlCheck": false,
     "es6": true,
-    "postcss": true,
+    "postcss": true, 
     "minified": true,
     "enhance": true,
     "compileWorklet": false,

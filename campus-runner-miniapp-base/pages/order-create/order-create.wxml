@@ -1,7 +1,7 @@
 <view class="container safe-container">
   <view class="page-header">
     <view class="page-title">发布跑腿订单</view>
-    <view class="page-desc">填写取送信息，提交后到订单详情中完成模拟支付</view>
+    <view class="page-desc">填写取送信息，先由系统计算报价，确认后提交订单</view>
   </view>
 
   <view wx:if="{{loading}}" class="card state-card">正在加载下单信息...</view>
@@ -106,9 +106,9 @@
     </view>
 
     <view class="card form-card">
-      <view class="section-title">费用与时间</view>
+      <view class="section-title">物品与时间</view>
       <view class="form-item">
-        <view class="form-label">物品描述</view>
+        <view class="form-label required">物品描述</view>
         <input
           class="form-input"
           value="{{form.itemDescription}}"
@@ -120,13 +120,13 @@
       </view>
 
       <view class="form-item">
-        <view class="form-label required">跑腿费</view>
+        <view class="form-label">重量 kg</view>
         <input
           class="form-input"
           type="digit"
-          value="{{form.orderAmount}}"
-          data-field="orderAmount"
-          placeholder="请输入跑腿费"
+          value="{{form.weightKg}}"
+          data-field="weightKg"
+          placeholder="请输入重量，默认 1.00"
           cursor-spacing="120"
           bindinput="onInput"
         />
@@ -137,6 +137,119 @@
         <picker mode="time" bindchange="onExpectTimeChange">
           <view class="picker-value">{{form.expectDeliveryTime || '可选，选择今天的期望送达时间'}}</view>
         </picker>
+      </view>
+    </view>
+
+    <view class="card form-card quote-card">
+      <view class="section-title">订单报价</view>
+      <view wx:if="{{quoteDirty && !quoteInfo}}" class="quote-hint">订单信息已变化，请重新计算价格。</view>
+
+      <view wx:if="{{quoteInfo}}" class="quote-result">
+        <view class="quote-top">
+          <view>
+            <view class="quote-label">订单金额</view>
+            <view class="quote-no">{{quoteInfo.quoteNo || '-'}}</view>
+          </view>
+          <view class="quote-amount">{{quoteInfo.totalAmountText}}</view>
+        </view>
+        <view class="quote-meta">
+          <view class="quote-meta-item">
+            <text class="meta-label">预计距离</text>
+            <text class="meta-value">{{quoteInfo.distanceText}}</text>
+          </view>
+          <view class="quote-meta-item">
+            <text class="meta-label">重量</text>
+            <text class="meta-value">{{quoteInfo.weightKgText}}</text>
+          </view>
+          <view class="quote-meta-item">
+            <text class="meta-label">有效期</text>
+            <text class="meta-value">{{quoteInfo.expiresAtText}}</text>
+          </view>
+        </view>
+        <view class="quote-status {{quoteInfo.invalid ? 'invalid' : ''}}">
+          {{quoteInfo.statusName || (quoteInfo.invalid ? '不可用' : '有效')}}
+        </view>
+        <view class="component-list">
+          <view wx:for="{{quoteInfo.components}}" wx:key="id" class="component-item">
+            <view class="component-main">
+              <view class="component-title">{{item.componentTypeName || item.ruleCode || '费用'}}</view>
+              <view class="component-desc">{{item.description || item.ruleCode || '-'}}</view>
+            </view>
+            <view class="component-amount">{{item.amountText}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="quote-actions">
+        <button
+          class="secondary-btn quote-btn"
+          loading="{{quoteLoading}}"
+          disabled="{{quoteLoading || quoteRefreshing || submitting}}"
+          bindtap="handleCreateQuote"
+        >
+          {{quoteLoading ? '计算中...' : (quoteInfo ? '重新计算价格' : '计算价格')}}
+        </button>
+        <button
+          wx:if="{{quoteInfo}}"
+          class="secondary-btn quote-btn"
+          loading="{{quoteRefreshing}}"
+          disabled="{{quoteLoading || quoteRefreshing || submitting}}"
+          bindtap="handleRefreshQuote"
+        >
+          {{quoteRefreshing ? '刷新中...' : '刷新报价'}}
+        </button>
+      </view>
+    </view>
+
+    <view class="card form-card eta-card">
+      <view class="section-title">预计送达</view>
+      <view wx:if="{{etaErrorText}}" class="eta-error">{{etaErrorText}}</view>
+      <view wx:elif="{{etaDirty && !etaInfo}}" class="eta-hint">选择取件地点、送达地点、重量和期望时间后，可估算本单预计送达时间。</view>
+
+      <view wx:if="{{etaInfo}}" class="eta-result">
+        <view class="eta-top">
+          <view>
+            <view class="eta-label">预计总耗时</view>
+            <view class="eta-range">置信区间 {{etaInfo.rangeText}}</view>
+          </view>
+          <view class="eta-minutes">{{etaInfo.estimatedMinutesText}}</view>
+        </view>
+        <view class="eta-meta">
+          <view class="eta-meta-item">
+            <text class="meta-label">取件</text>
+            <text class="meta-value">{{etaInfo.pickupMinutesText}}</text>
+          </view>
+          <view class="eta-meta-item">
+            <text class="meta-label">配送</text>
+            <text class="meta-value">{{etaInfo.deliveryMinutesText}}</text>
+          </view>
+          <view class="eta-meta-item">
+            <text class="meta-label">距离</text>
+            <text class="meta-value">{{etaInfo.distanceText}}</text>
+          </view>
+        </view>
+        <view class="eta-line">
+          <text>预计取件</text>
+          <text>{{etaInfo.predictedPickupAtText}}</text>
+        </view>
+        <view class="eta-line">
+          <text>预计送达</text>
+          <text>{{etaInfo.predictedDeliveryAtText}}</text>
+        </view>
+        <view class="eta-foot">
+          {{etaInfo.modelModeName || etaInfo.modelMode || '-'}} · {{etaInfo.modelVersion || '-'}} · 可信度 {{etaInfo.confidenceText}}
+        </view>
+      </view>
+
+      <view class="quote-actions">
+        <button
+          class="secondary-btn quote-btn"
+          loading="{{etaLoading}}"
+          disabled="{{etaLoading || submitting}}"
+          bindtap="handleEstimateEta"
+        >
+          {{etaLoading ? '估算中...' : (etaInfo ? '重新估算ETA' : '预计送达时间')}}
+        </button>
       </view>
     </view>
 
@@ -156,7 +269,7 @@
 
     <view class="bottom-action-spacer"></view>
     <view class="bottom-action-bar">
-      <button class="primary-btn submit-btn" loading="{{submitting}}" disabled="{{submitting}}" bindtap="handleSubmit">
+      <button class="primary-btn submit-btn" loading="{{submitting}}" disabled="{{submitting || quoteLoading || quoteRefreshing}}" bindtap="handleSubmit">
         {{submitting ? '提交中...' : '提交订单'}}
       </button>
     </view>

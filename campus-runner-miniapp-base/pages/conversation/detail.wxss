@@ -1,0 +1,244 @@
+.conversation-detail-page {
+  min-height: 100vh;
+  padding-bottom: calc(116rpx + env(safe-area-inset-bottom));
+  background-color: #f6f8fb;
+}
+
+.chat-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 18rpx 28rpx;
+  background-color: #ffffff;
+  box-shadow: 0 6rpx 18rpx rgba(31, 35, 41, 0.04);
+}
+
+.chat-title {
+  color: #1f2329;
+  font-size: 31rpx;
+  font-weight: 700;
+}
+
+.chat-sub {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6rpx;
+  color: #86909c;
+  font-size: 23rpx;
+}
+
+.socket-status {
+  color: #1989fa;
+}
+
+.message-scroll {
+  height: calc(100vh - 206rpx - env(safe-area-inset-bottom));
+  padding: 18rpx 24rpx 30rpx;
+}
+
+.error-card {
+  margin: 28rpx;
+}
+
+.older-row {
+  display: flex;
+  justify-content: center;
+  padding: 8rpx 0 18rpx;
+}
+
+.older-btn {
+  width: 220rpx !important;
+  height: 60rpx;
+  line-height: 60rpx;
+  margin: 0 !important;
+  padding: 0;
+  border-radius: 30rpx;
+  color: #1989fa;
+  background-color: #e8f3ff;
+  font-size: 24rpx;
+}
+
+.message-state {
+  padding: 80rpx 0;
+  color: #86909c;
+  font-size: 26rpx;
+  text-align: center;
+}
+
+.message-row {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 28rpx;
+}
+
+.message-row.mine {
+  flex-direction: row-reverse;
+}
+
+.message-avatar {
+  flex-shrink: 0;
+  width: 64rpx;
+  height: 64rpx;
+  line-height: 64rpx;
+  border-radius: 50%;
+  color: #ffffff;
+  background-color: #1989fa;
+  font-size: 24rpx;
+  text-align: center;
+}
+
+.message-row.other .message-avatar {
+  background-color: #07c160;
+}
+
+.message-body {
+  max-width: 560rpx;
+  margin: 0 16rpx;
+}
+
+.sender-name {
+  margin-bottom: 6rpx;
+  color: #86909c;
+  font-size: 22rpx;
+}
+
+.message-bubble {
+  padding: 18rpx 22rpx;
+  border-radius: 18rpx;
+  color: #1f2329;
+  background-color: #ffffff;
+  box-shadow: 0 6rpx 18rpx rgba(31, 35, 41, 0.04);
+}
+
+.mine .message-bubble {
+  color: #ffffff;
+  background-color: #1989fa;
+}
+
+.audit-hidden .message-bubble {
+  opacity: 0.55;
+}
+
+.audit-sensitive .message-bubble {
+  background-color: #fff5e8;
+}
+
+.text-message,
+.recalled-text {
+  font-size: 28rpx;
+  line-height: 42rpx;
+  word-break: break-all;
+}
+
+.recalled-text {
+  color: #86909c;
+}
+
+.mine .recalled-text {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.image-message {
+  width: 320rpx;
+  border-radius: 12rpx;
+}
+
+.file-message,
+.location-message,
+.order-card-message {
+  width: 340rpx;
+}
+
+.file-title,
+.location-title,
+.order-card-title {
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.file-desc,
+.location-desc,
+.order-card-desc {
+  margin-top: 8rpx;
+  font-size: 23rpx;
+  opacity: 0.78;
+}
+
+.system-message {
+  max-width: 560rpx;
+  margin: 0 auto;
+  padding: 10rpx 18rpx;
+  border-radius: 999rpx;
+  color: #86909c;
+  background-color: #ffffff;
+  font-size: 23rpx;
+  text-align: center;
+}
+
+.message-meta {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 8rpx;
+  color: #86909c;
+  font-size: 21rpx;
+}
+
+.mine .message-meta {
+  justify-content: flex-end;
+}
+
+.send-failed {
+  color: #ee0a24;
+}
+
+.retry-btn {
+  width: 112rpx !important;
+  height: 52rpx;
+  line-height: 52rpx;
+  margin: 10rpx 0 0 !important;
+  padding: 0;
+  border-radius: 26rpx;
+  color: #ee0a24;
+  background-color: #fff1f0;
+  font-size: 23rpx;
+}
+
+.bottom-anchor {
+  height: 1rpx;
+}
+
+.chat-input-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+  background-color: #ffffff;
+  box-shadow: 0 -8rpx 24rpx rgba(31, 35, 41, 0.08);
+}
+
+.chat-input {
+  flex: 1;
+  min-width: 0;
+  height: 76rpx;
+  padding: 0 24rpx;
+  border-radius: 38rpx;
+  background-color: #f6f8fb;
+  color: #1f2329;
+  font-size: 28rpx;
+}
+
+.send-btn {
+  width: 132rpx !important;
+  height: 76rpx;
+  line-height: 76rpx;
+  margin-left: 16rpx !important;
+  padding: 0;
+  border-radius: 38rpx;
+  color: #ffffff;
+  background-color: #1989fa;
+  font-size: 28rpx;
+}

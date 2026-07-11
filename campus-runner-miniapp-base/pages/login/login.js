@@ -10,6 +10,7 @@
 
 const authService = require('../../services/auth')
 const storage = require('../../utils/storage')
+const riskDevice = require('../../utils/riskDevice')
 
 Page({
   data: {
@@ -92,6 +93,7 @@ Page({
 
           storage.setToken(loginData.token)
           storage.setUserInfo(loginData)
+          riskDevice.reportRiskDeviceContext('login_success')
 
           wx.showToast({
             title: '登录成功',

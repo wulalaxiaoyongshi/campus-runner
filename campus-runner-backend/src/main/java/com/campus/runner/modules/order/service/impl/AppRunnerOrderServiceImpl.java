@@ -8,6 +8,9 @@ import com.campus.runner.common.auth.StpKit;
 import com.campus.runner.common.error.ErrorCodeEnum;
 import com.campus.runner.common.exception.BusinessException;
 import com.campus.runner.common.result.PageResult;
+import com.campus.runner.modules.dispatch.service.DispatchRecommendationLifecycleService;
+import com.campus.runner.modules.eta.service.EtaFeedbackService;
+import com.campus.runner.modules.eta.service.EtaRecalculateEventService;
 import com.campus.runner.modules.file.entity.FileResource;
 import com.campus.runner.modules.file.mapper.FileResourceMapper;
 import com.campus.runner.modules.idempotent.enums.IdempotentBizTypeEnum;
@@ -84,7 +87,16 @@ public class AppRunnerOrderServiceImpl
 
     private final IdempotentService idempotentService;
     private final ObjectMapper objectMapper;
+    private final EtaRecalculateEventService etaRecalculateEventService;
+    /**
+     * ETA 反馈闭环服务。
+     *
+     * 跑腿员标记送达后，
+     * 回填 eta_prediction.actual_delivery_at 和 absolute_error_minutes。
+     */
+    private final EtaFeedbackService etaFeedbackService;
 
+    private final DispatchRecommendationLifecycleService dispatchRecommendationLifecycleService;
     // =========================================================
     // 查询
     // =========================================================
@@ -568,7 +580,32 @@ public class AppRunnerOrderServiceImpl
                 "跑腿员接单",
                 null
         );
-
+        /*
+         * P07 ETA：
+         * 跑腿员接单成功后，触发订单 ETA 重算。
+         *
+         * 此时 ETA 会从“取件点 -> 送达点”
+         * 升级为“跑腿员当前位置 -> 取件点 -> 送达点”。
+         *
+         * 当前方法有 @Transactional，
+         * 所以 outbox_event 会和订单接单状态同事务提交。
+         */
+        etaRecalculateEventService.publishOrderAcceptedEvent(
+                updatedOrder,
+                runnerId
+        );
+        /*
+         * P08 推荐生命周期：
+         * 跑腿员主动接单成功后：
+         * 1. 当前跑腿员对应的推荐记录改成“已接单”。
+         * 2. 其他跑腿员看到的同一订单推荐改成“已过期”。
+         * 3. 清理该订单候选缓存。
+         * 4. 清理相关跑腿员推荐缓存。
+         */
+        dispatchRecommendationLifecycleService.afterOrderAssigned(
+                updatedOrder.getId(),
+                runnerId
+        );
         return toRunnerOrderActionVO(
                 updatedOrder,
                 "接单成功"
@@ -758,7 +795,17 @@ public class AppRunnerOrderServiceImpl
                 "跑腿员已取件",
                 proofDTO.getProofRemark()
         );
-
+        /*
+         * P07 ETA：
+         * 跑腿员取件成功后，触发 ETA 重算。
+         *
+         * 此时 ETA 不再需要计算取件前耗时，
+         * 主要计算“当前位置 -> 送达点”。
+         */
+        etaRecalculateEventService.publishPickedUpEvent(
+                updatedOrder,
+                runnerId
+        );
         return toRunnerOrderActionVO(
                 updatedOrder,
                 "标记取件成功"
@@ -916,7 +963,19 @@ public class AppRunnerOrderServiceImpl
                 "跑腿员开始配送",
                 null
         );
-
+        /*
+         * P07 ETA：
+         * 开始配送后触发 ETA 重算。
+         *
+         * 当前 EtaTriggerTypeEnum 里没有 START_DELIVERY，
+         * 所以先用 MANUAL 触发。
+         * 消费者会读取订单当前状态 DELIVERING，
+         * 按配送中逻辑重新计算 ETA。
+         */
+        etaRecalculateEventService.publishManualEvent(
+                updatedOrder,
+                runnerId
+        );
         return toRunnerOrderActionVO(
                 updatedOrder,
                 "开始配送成功"
@@ -1106,7 +1165,25 @@ public class AppRunnerOrderServiceImpl
                 "跑腿员已送达",
                 proofDTO.getProofRemark()
         );
-
+        /*
+         * P07 ETA：
+         * 跑腿员标记送达后，回填 ETA 实际送达时间。
+         *
+         * 这里不是触发 ETA 重算。
+         * 因为订单已经送达了，再预测已经没有意义。
+         *
+         * 这里要做的是：
+         * 1. actual_delivery_at = updatedOrder.deliveredTime
+         * 2. absolute_error_minutes = |预测送达时间 - 实际送达时间|
+         * 3. 删除 Redis 最新 ETA 缓存
+         *
+         * 后续 ETA 回测任务会基于这些误差数据统计模型效果。
+         */
+        etaFeedbackService.fillActualDeliveryTime(
+                updatedOrder,
+                updatedOrder.getDeliveredTime(),
+                runnerId
+        );
         /*
          * 这里不进行钱包入账。
          * 钱包入账由用户确认完成或管理员强制完成触发。

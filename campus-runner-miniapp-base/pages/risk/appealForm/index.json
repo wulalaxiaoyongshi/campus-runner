@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "提交风控申诉",
+  "backgroundColor": "#f7f8fa",
+  "usingComponents": {
+    "file-uploader": "/components/file-uploader/index"
+  }
+}

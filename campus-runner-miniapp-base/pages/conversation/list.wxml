@@ -1,0 +1,72 @@
+<view class="container safe-container conversation-list-page">
+  <view class="page-header">
+    <view class="page-title">我的会话</view>
+    <view class="page-desc">订单沟通和平台通知会话</view>
+  </view>
+
+  <view class="search-card">
+    <input
+      class="search-input"
+      value="{{keyword}}"
+      placeholder="搜索订单号或会话内容"
+      confirm-type="search"
+      bindinput="onKeywordInput"
+      bindconfirm="handleSearch"
+    />
+    <button class="search-btn" bindtap="handleSearch">搜索</button>
+    <button class="clear-btn inline-clear" bindtap="handleReset">重置</button>
+  </view>
+
+  <scroll-view class="tabs-scroll" scroll-x>
+    <view class="status-tabs">
+      <view
+        wx:for="{{statusTabs}}"
+        wx:key="value"
+        class="status-tab {{conversationStatus === item.value ? 'active' : ''}}"
+        data-value="{{item.value}}"
+        bindtap="handleStatusChange"
+      >
+        {{item.label}}
+      </view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{loading && !records.length}}" class="card state-card">正在加载会话...</view>
+
+  <view wx:elif="{{loadError && !records.length}}" class="card state-card">
+    <view class="state-title">会话加载失败</view>
+    <view class="state-desc">请检查网络后重试</view>
+    <button class="secondary-btn state-btn" bindtap="handleRetry">重新加载</button>
+  </view>
+
+  <view wx:elif="{{loaded && !records.length}}" class="card state-card">
+    <view class="state-title">暂无会话</view>
+    <view class="state-desc">订单创建会话后会显示在这里</view>
+  </view>
+
+  <block wx:else>
+    <view
+      wx:for="{{records}}"
+      wx:key="idKey"
+      class="conversation-card"
+      data-id="{{item.id || item.conversationId}}"
+      bindtap="goDetail"
+    >
+      <view class="conversation-top">
+        <view class="conversation-main">
+          <view class="conversation-title text-ellipsis">{{item.displayTitle}}</view>
+          <view class="conversation-order text-ellipsis">{{item.orderNo || '无关联订单'}}</view>
+        </view>
+        <view class="status-tag {{item.statusClass}}">{{item.conversationStatusText || item.conversationStatus || '-'}}</view>
+      </view>
+      <view class="message-preview text-clamp-2">{{item.lastMessagePreview || '暂无消息'}}</view>
+      <view class="conversation-meta">
+        <text>{{item.userName || '用户'}}</text>
+        <text>{{item.runnerName || '跑腿员'}}</text>
+        <text>{{item.lastMessageTimeText || item.createTimeText}}</text>
+      </view>
+      <view wx:if="{{item.unreadCountDisplay}}" class="unread-badge">{{item.unreadCountDisplay}}</view>
+    </view>
+    <view class="load-more-text">{{loadingMore ? '加载中...' : (noMore ? '没有更多会话了' : '')}}</view>
+  </block>
+</view>

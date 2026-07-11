@@ -1,7 +1,9 @@
 const auth = require('../../utils/auth')
 const runnerOrderService = require('../../services/runner-order')
+const dispatchService = require('../../services/dispatch')
 const categoryService = require('../../services/category')
 const locationService = require('../../services/location')
+const riskDevice = require('../../utils/riskDevice')
 const { createRequestId } = require('../../utils/request-id')
 const { formatMoney, formatDateTime } = require('../../utils/format')
 const {
@@ -23,6 +25,16 @@ Page({
     total: 0,
     records: [],
     requestSeq: 0,
+
+    recommendLoading: false,
+    recommendError: false,
+    recommendLimit: 10,
+    recommendTotal: 0,
+    recommendFromCache: false,
+    recommendations: [],
+    clickingRecommendationId: null,
+    feedbackingRecommendationId: null,
+    acceptingRecommendationId: null,
 
     categoryList: [],
     categoryRange: ['全部分类'],
@@ -48,17 +60,19 @@ Page({
     if (!auth.requireLogin()) return
 
     this.loadFilterOptions()
+    this.loadRecommendations(false)
     this.refreshList()
   },
 
   onShow() {
     if (this.data.loaded) {
+      this.loadRecommendations(false)
       this.refreshList()
     }
   },
 
   onPullDownRefresh() {
-    this.refreshList().finally(() => {
+    Promise.all([this.loadRecommendations(true), this.refreshList()]).finally(() => {
       wx.stopPullDownRefresh()
     })
   },
@@ -84,6 +98,41 @@ Page({
       })
     } catch (error) {
       console.error('加载筛选项失败：', error)
+    }
+  },
+
+  async loadRecommendations(refresh) {
+    if (this.data.recommendLoading) return
+
+    this.setData({
+      recommendLoading: true,
+      recommendError: false
+    })
+
+    try {
+      const result = await dispatchService.getRunnerRecommendations({
+        limit: this.data.recommendLimit,
+        refresh: !!refresh
+      })
+      const records = Array.isArray(result && result.records) ? result.records : []
+      const recommendations = records.map((item) => this.formatRecommendationItem(item))
+
+      this.setData({
+        recommendTotal: Number((result && result.total) || recommendations.length || 0),
+        recommendFromCache: !!(result && result.fromCache),
+        recommendations
+      })
+
+      this.reportRecommendationViews(recommendations)
+    } catch (error) {
+      console.error('加载智能推荐失败：', error)
+      this.setData({
+        recommendError: true
+      })
+    } finally {
+      this.setData({
+        recommendLoading: false
+      })
     }
   },
 
@@ -191,6 +240,241 @@ Page({
     }
   },
 
+  formatRecommendationItem(item) {
+    return {
+      ...item,
+      runnerIncomeAmountText: formatMoney(item.runnerIncomeAmount),
+      orderAmountText: formatMoney(item.orderAmount),
+      expectDeliveryTimeText: formatDateTime(item.expectDeliveryTime),
+      expireTimeText: formatDateTime(item.expireTime),
+      createTimeText: formatDateTime(item.createTime),
+      distanceText: this.formatDistance(item.distanceMeters),
+      recommendScoreText: this.formatScore(item.recommendScore)
+    }
+  },
+
+  formatDistance(distanceMeters) {
+    const distance = Number(distanceMeters || 0)
+    if (!Number.isFinite(distance) || distance <= 0) return '-'
+    if (distance < 1000) return `${distance.toFixed(0)}米`
+    return `${(distance / 1000).toFixed(2)}km`
+  },
+
+  formatScore(score) {
+    if (score === undefined || score === null || score === '') return '-'
+    const scoreValue = Number(score)
+    return Number.isFinite(scoreValue) ? scoreValue.toFixed(2) : String(score)
+  },
+
+  buildRecommendationRequestId(prefix) {
+    return `${prefix}-${createRequestId()}`
+  },
+
+  reportRecommendationViews(recommendations) {
+    if (!this.viewedRecommendationMap) {
+      this.viewedRecommendationMap = {}
+    }
+
+    recommendations.forEach((item) => {
+      const recommendationId = item.recommendationId
+      if (!recommendationId || this.viewedRecommendationMap[recommendationId]) return
+
+      this.viewedRecommendationMap[recommendationId] = true
+      dispatchService
+        .feedbackRecommendation(recommendationId, {
+          requestId: this.buildRecommendationRequestId('recommend-view'),
+          feedbackType: 'VIEW',
+          feedbackRemark: '跑腿员浏览推荐订单'
+        })
+        .catch((error) => {
+          // VIEW 曝光反馈失败不影响接单大厅使用，静默记录即可。
+          console.warn('推荐曝光反馈失败：', error)
+        })
+    })
+  },
+
+  async submitRecommendationFeedback(recommendationId, feedbackType, feedbackRemark, silent) {
+    if (!recommendationId) return null
+
+    try {
+      return await dispatchService.feedbackRecommendation(recommendationId, {
+        requestId: this.buildRecommendationRequestId(`recommend-${feedbackType.toLowerCase()}`),
+        feedbackType,
+        feedbackRemark
+      })
+    } catch (error) {
+      if (!silent) {
+        throw error
+      }
+      console.warn(`推荐${feedbackType}反馈失败：`, error)
+      return null
+    }
+  },
+
+  removeRecommendation(recommendationId) {
+    this.setData({
+      recommendations: this.data.recommendations.filter((item) => {
+        return String(item.recommendationId) !== String(recommendationId)
+      }),
+      recommendTotal: Math.max(this.data.recommendTotal - 1, 0)
+    })
+  },
+
+  handleRefreshRecommendations() {
+    this.loadRecommendations(true)
+  },
+
+  async handleRecommendationTap(event) {
+    const recommendationId = event.currentTarget.dataset.recommendationId
+    const recommendation = this.data.recommendations.find((item) => {
+      return String(item.recommendationId) === String(recommendationId)
+    })
+
+    if (!recommendation || this.data.clickingRecommendationId) return
+
+    this.setData({
+      clickingRecommendationId: recommendationId
+    })
+
+    try {
+      await this.submitRecommendationFeedback(
+        recommendationId,
+        'CLICK',
+        '跑腿员点击了推荐订单',
+        true
+      )
+      wx.showToast({
+        title: '可点击去接单',
+        icon: 'none'
+      })
+    } finally {
+      this.setData({
+        clickingRecommendationId: null
+      })
+    }
+  },
+
+  handleIgnoreRecommendation(event) {
+    const recommendationId = event.currentTarget.dataset.recommendationId
+    if (!recommendationId || this.data.feedbackingRecommendationId) return
+
+    wx.showModal({
+      title: '减少类似推荐',
+      content: '确认对这类订单不感兴趣吗？',
+      confirmText: '不感兴趣',
+      success: async (result) => {
+        if (!result.confirm) return
+
+        this.setData({
+          feedbackingRecommendationId: recommendationId
+        })
+
+        try {
+          await this.submitRecommendationFeedback(
+            recommendationId,
+            'DISLIKE',
+            '跑腿员点击不感兴趣',
+            false
+          )
+          this.removeRecommendation(recommendationId)
+          wx.showToast({
+            title: '已减少类似推荐',
+            icon: 'success'
+          })
+        } catch (error) {
+          console.error('推荐不感兴趣反馈失败：', error)
+        } finally {
+          this.setData({
+            feedbackingRecommendationId: null
+          })
+        }
+      }
+    })
+  },
+
+  handleAcceptRecommendation(event) {
+    const recommendationId = event.currentTarget.dataset.recommendationId
+    const recommendation = this.data.recommendations.find((item) => {
+      return String(item.recommendationId) === String(recommendationId)
+    })
+
+    if (!recommendation || this.data.acceptingRecommendationId || this.data.acceptingOrderId) return
+
+    riskDevice.reportRiskDeviceContext('before_accept_order')
+
+    wx.showModal({
+      title: '确认接推荐订单',
+      content: 'ACCEPT 仅记录推荐意向，确认后仍会调用正式接单接口。',
+      confirmText: '去接单',
+      success: async (result) => {
+        if (!result.confirm) return
+
+        await this.submitRecommendationAccept(recommendation)
+      }
+    })
+  },
+
+  async submitRecommendationAccept(recommendation) {
+    const orderId = recommendation.orderId
+    const recommendationId = recommendation.recommendationId
+    if (!orderId || !recommendationId) return
+
+    this.setData({
+      acceptingRecommendationId: recommendationId,
+      acceptingOrderId: orderId
+    })
+
+    try {
+      // ACCEPT 是推荐行为反馈，不代表正式接单；正式接单仍调用 acceptOrder。
+      await this.submitRecommendationFeedback(
+        recommendationId,
+        'ACCEPT',
+        '跑腿员点击推荐订单去接单',
+        true
+      )
+
+      const requestId = this.ensureAcceptRequestId(orderId)
+      await runnerOrderService.acceptOrder(orderId, {
+        requestId
+      })
+
+      this.removeRecommendation(recommendationId)
+      this.setData({
+        records: this.data.records.filter((item) => String(item.orderId) !== String(orderId)),
+        total: Math.max(this.data.total - 1, 0)
+      })
+      this.clearAcceptRequestId()
+
+      wx.showToast({
+        title: '接单成功',
+        icon: 'success'
+      })
+
+      await Promise.all([this.loadRecommendations(true), this.refreshList()])
+      wx.showModal({
+        title: '接单成功',
+        content: '是否前往我的接单查看详情？',
+        confirmText: '去查看',
+        cancelText: '留在大厅',
+        success: (result) => {
+          if (result.confirm) {
+            wx.navigateTo({
+              url: '/pages/runner-orders/runner-orders'
+            })
+          }
+        }
+      })
+    } catch (error) {
+      console.error('推荐订单接单失败：', error)
+      await Promise.all([this.loadRecommendations(true), this.refreshList()])
+    } finally {
+      this.setData({
+        acceptingRecommendationId: null,
+        acceptingOrderId: null
+      })
+    }
+  },
+
   onCategoryChange(event) {
     const index = Number(event.detail.value)
     const category = index > 0 ? this.data.categoryList[index - 1] : null
@@ -256,7 +540,7 @@ Page({
       !this.data.acceptRequestId ||
       String(this.data.acceptRequestOrderId) !== String(orderId)
     ) {
-      const requestId = createRequestId()
+      const requestId = `runner-accept-${createRequestId()}`
       this.setData({
         acceptRequestId: requestId,
         acceptRequestOrderId: orderId
@@ -281,6 +565,7 @@ Page({
     if (!order || !order.canAccept || this.data.acceptingOrderId) return
 
     this.ensureAcceptRequestId(orderId)
+    riskDevice.reportRiskDeviceContext('before_accept_order')
 
     wx.showModal({
       title: '确认接单',
@@ -315,6 +600,7 @@ Page({
         total: Math.max(this.data.total - 1, 0)
       })
       this.clearAcceptRequestId()
+      this.loadRecommendations(true)
 
       wx.showModal({
         title: '接单成功',
@@ -331,6 +617,7 @@ Page({
       })
     } catch (error) {
       console.error('接单失败：', error)
+      this.loadRecommendations(true)
       this.refreshList()
     } finally {
       this.setData({
@@ -346,6 +633,7 @@ Page({
   },
 
   handleRetry() {
+    this.loadRecommendations(true)
     this.refreshList()
   }
 })

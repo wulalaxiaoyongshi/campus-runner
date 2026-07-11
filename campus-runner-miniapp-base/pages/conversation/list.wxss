@@ -1,0 +1,113 @@
+.conversation-list-page {
+  padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
+}
+
+.search-card {
+  display: flex;
+  align-items: center;
+  margin-bottom: 18rpx;
+  padding: 16rpx;
+  border-radius: 18rpx;
+  background-color: #ffffff;
+  box-shadow: 0 8rpx 22rpx rgba(31, 35, 41, 0.04);
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  height: 68rpx;
+  padding: 0 20rpx;
+  border-radius: 34rpx;
+  background-color: #f6f8fb;
+  color: #1f2329;
+  font-size: 26rpx;
+}
+
+.search-btn,
+.inline-clear {
+  width: 112rpx !important;
+  height: 68rpx;
+  line-height: 68rpx;
+  margin-left: 12rpx !important;
+  padding: 0;
+  border-radius: 34rpx;
+  font-size: 25rpx;
+}
+
+.search-btn {
+  color: #ffffff;
+  background-color: #1989fa;
+}
+
+.inline-clear {
+  min-height: 68rpx;
+  color: #1989fa;
+  background-color: #e8f3ff;
+}
+
+.tabs-scroll {
+  margin-bottom: 20rpx;
+}
+
+.conversation-card {
+  position: relative;
+  margin-bottom: 20rpx;
+  padding: 26rpx;
+  border-radius: 20rpx;
+  background-color: #ffffff;
+  box-shadow: 0 8rpx 22rpx rgba(31, 35, 41, 0.04);
+}
+
+.conversation-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.conversation-main {
+  min-width: 0;
+  padding-right: 18rpx;
+}
+
+.conversation-title {
+  color: #1f2329;
+  font-size: 31rpx;
+  font-weight: 700;
+}
+
+.conversation-order {
+  margin-top: 6rpx;
+  color: #86909c;
+  font-size: 24rpx;
+}
+
+.message-preview {
+  margin-top: 18rpx;
+  color: #4e5969;
+  font-size: 27rpx;
+  line-height: 40rpx;
+}
+
+.conversation-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18rpx;
+  margin-top: 18rpx;
+  color: #86909c;
+  font-size: 23rpx;
+}
+
+.unread-badge {
+  position: absolute;
+  right: 28rpx;
+  bottom: 26rpx;
+  min-width: 38rpx;
+  height: 38rpx;
+  line-height: 38rpx;
+  padding: 0 10rpx;
+  border-radius: 999rpx;
+  color: #ffffff;
+  background-color: #ee0a24;
+  font-size: 22rpx;
+  text-align: center;
+}

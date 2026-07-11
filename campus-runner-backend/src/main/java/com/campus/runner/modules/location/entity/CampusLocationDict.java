@@ -1,15 +1,11 @@
 package com.campus.runner.modules.location.entity;
 
-import com.baomidou.mybatisplus.annotation.FieldFill;
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableLogic;
-import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
@@ -71,6 +67,26 @@ public class CampusLocationDict implements Serializable {
      * 详细地址描述。
      */
     private String addressDetail;
+    /**
+     * 经度。
+     *
+     * 用途：
+     * 1. 计算取件点到送达点的直线距离。
+     * 2. 后续 ETA、智能派单、附近跑腿员推荐都会用。
+     */
+    private BigDecimal longitude;
+
+    /**
+     * 纬度。
+     */
+    private BigDecimal latitude;
+
+    /**
+     * 地理编码。
+     *
+     * 第一版可以为空，后续做附近地点检索时再使用。
+     */
+    private String geohash;
 
     /**
      * 开放时间。
