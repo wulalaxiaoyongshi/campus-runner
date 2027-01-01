@@ -1,0 +1,36 @@
+<view class="container safe-container ai-service-page">
+  <view class="card create-card">
+    <view class="section-title">AI 客服</view>
+    <view class="section-desc">AI 回答仅供参考，复杂问题可转人工处理。</view>
+    <input
+      class="title-input"
+      value="{{newTitle}}"
+      placeholder="咨询主题，可不填"
+      bindinput="onTitleInput"
+    />
+    <button class="primary-btn" loading="{{creating}}" bindtap="createSession">新建咨询</button>
+  </view>
+
+  <view wx:if="{{loading && sessions.length === 0}}" class="card state-card">正在加载会话...</view>
+  <view wx:elif="{{sessions.length === 0}}" class="card state-card">暂无 AI 客服会话</view>
+
+  <view wx:else class="session-list">
+    <view
+      wx:for="{{sessions}}"
+      wx:key="sessionId"
+      class="card session-card"
+      data-id="{{item.sessionId}}"
+      bindtap="goChat"
+    >
+      <view class="session-top">
+        <view class="session-title text-ellipsis">{{item.titleText}}</view>
+        <view class="status-tag">{{item.statusText}}</view>
+      </view>
+      <view class="session-message">{{item.lastMessageText}}</view>
+      <view class="session-time">{{item.createTimeText}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{loading && sessions.length > 0}}" class="load-more">正在加载...</view>
+  <view wx:elif="{{!hasMore && sessions.length > 0}}" class="load-more">没有更多了</view>
+</view>

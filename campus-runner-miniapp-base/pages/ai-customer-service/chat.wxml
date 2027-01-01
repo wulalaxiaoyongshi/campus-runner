@@ -1,0 +1,111 @@
+<view class="chat-page">
+  <view class="chat-header">
+    <view class="header-main">
+      <view class="chat-title text-ellipsis">{{session.titleText || 'AI 客服咨询'}}</view>
+      <view class="chat-subtitle text-ellipsis">AI 回复仅供参考，复杂问题可转人工处理</view>
+    </view>
+    <view class="header-actions">
+      <button class="header-btn" loading="{{handoffLoading}}" disabled="{{handoffLoading}}" bindtap="handoffToHuman">
+        转人工
+      </button>
+      <button class="header-btn muted" bindtap="closeSession">归档</button>
+    </view>
+  </view>
+
+  <scroll-view
+    class="message-scroll"
+    scroll-y
+    scroll-with-animation
+    scroll-into-view="{{scrollIntoView}}"
+  >
+    <view wx:if="{{hasMore}}" class="older-row">
+      <button class="older-btn" loading="{{loading}}" disabled="{{loading}}" bindtap="loadEarlierMessages">
+        {{loading ? '加载中' : '加载更早消息'}}
+      </button>
+    </view>
+
+    <view wx:elif="{{loading && messages.length === 0}}" class="message-state">
+      正在加载会话消息...
+    </view>
+
+    <view wx:elif="{{!loading && messages.length === 0}}" class="empty-state">
+      <view class="empty-title">开始咨询</view>
+      <view class="empty-desc">描述你的问题，AI 会先给出建议，必要时可转人工处理。</view>
+    </view>
+
+    <view
+      wx:for="{{messages}}"
+      wx:key="messageId"
+      wx:for-index="index"
+      class="message-row {{item.isUser ? 'mine' : 'other'}} {{item.isSystem ? 'system' : ''}}"
+    >
+      <view wx:if="{{item.isSystem}}" class="system-message">{{item.contentText}}</view>
+      <block wx:else>
+        <view class="avatar">{{item.isUser ? '我' : 'AI'}}</view>
+        <view class="message-body">
+          <view class="message-meta">
+            <text>{{item.roleText}}</text>
+            <text>{{item.createTimeText}}</text>
+          </view>
+          <view class="message-bubble">
+            <text>{{item.contentText}}</text>
+          </view>
+
+          <view wx:if="{{item.suggestedQuestions && item.suggestedQuestions.length}}" class="suggestions">
+            <view wx:for="{{item.suggestedQuestions}}" wx:key="*this" class="suggestion">{{item}}</view>
+          </view>
+
+          <view wx:if="{{item.citations && item.citations.length}}" class="fold-row" data-index="{{index}}" bindtap="toggleCitations">
+            引用资料 {{item.citationsExpanded ? '收起' : '展开'}}
+          </view>
+          <view wx:if="{{item.citationsExpanded}}" class="fold-content">
+            <view wx:for="{{item.citations}}" wx:key="index" class="fold-line">
+              {{item.title || item.source || '引用'}} {{item.summary || item.content || ''}}
+            </view>
+          </view>
+
+          <view wx:if="{{item.safeToolCalls && item.safeToolCalls.length}}" class="fold-row" data-index="{{index}}" bindtap="toggleToolCalls">
+            处理依据 {{item.toolCallsExpanded ? '收起' : '展开'}}
+          </view>
+          <view wx:if="{{item.toolCallsExpanded}}" class="fold-content">
+            <view wx:for="{{item.safeToolCalls}}" wx:key="toolName" class="fold-line">
+              {{item.toolName}} · {{item.status}} · {{item.summary}}
+            </view>
+          </view>
+
+          <view wx:if="{{!item.isUser && item.messageId}}" class="feedback-row">
+            <button class="feedback-btn" data-id="{{item.messageId}}" data-helpful="true" bindtap="feedbackMessage">有帮助</button>
+            <button class="feedback-btn" data-id="{{item.messageId}}" data-helpful="false" bindtap="feedbackMessage">没帮助</button>
+          </view>
+        </view>
+      </block>
+    </view>
+
+    <view wx:if="{{streamMessage}}" class="message-row other typing">
+      <view class="avatar">AI</view>
+      <view class="message-body">
+        <view class="message-meta">AI · 回复中</view>
+        <view class="message-bubble">
+          <text>{{streamMessage}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view id="message-bottom" class="bottom-anchor"></view>
+  </scroll-view>
+
+  <view class="input-bar">
+    <textarea
+      class="chat-input"
+      value="{{inputContent}}"
+      maxlength="1000"
+      auto-height
+      cursor-spacing="120"
+      placeholder="输入你的问题"
+      bindinput="onInput"
+    />
+    <button class="send-btn" loading="{{sending}}" disabled="{{sending}}" bindtap="sendMessage">
+      {{sending ? '发送中' : '发送'}}
+    </button>
+  </view>
+</view>

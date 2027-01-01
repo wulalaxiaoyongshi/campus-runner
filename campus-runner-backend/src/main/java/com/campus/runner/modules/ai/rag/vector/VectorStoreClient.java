@@ -12,33 +12,22 @@ public interface VectorStoreClient {
     /**
      * 确保 collection 存在。
      */
-    void ensureCollection(
-            String collection,
-            int vectorSize
-    );
+    void ensureCollection(String collection, int vectorSize);
 
     /**
      * 批量写入向量点。
      */
-    void upsertPoints(
-            String collection,
-            List<VectorPoint> points
-    );
+    void upsertPoints(String collection, List<VectorPoint> points);
 
     /**
      * 向量搜索。
      */
-    List<VectorSearchResult> search(
-            VectorSearchRequest request
-    );
+    List<VectorSearchResult> search(VectorSearchRequest request);
 
     /**
      * 删除指定 point。
      */
-    void deletePoints(
-            String collection,
-            List<String> pointIds
-    );
+    void deletePoints(String collection, List<String> pointIds);
 
     /**
      * provider 名称。

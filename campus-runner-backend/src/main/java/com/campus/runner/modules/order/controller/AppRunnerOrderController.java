@@ -2,6 +2,7 @@ package com.campus.runner.modules.order.controller;
 
 import com.campus.runner.common.result.PageResult;
 import com.campus.runner.common.result.Result;
+import com.campus.runner.modules.order.admission.AcceptAdmission;
 import com.campus.runner.modules.order.dto.RunnerCancelOrderDTO;
 import com.campus.runner.modules.order.dto.RunnerOrderActionDTO;
 import com.campus.runner.modules.order.dto.RunnerOrderPageQueryDTO;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 public class AppRunnerOrderController {
 
     private final AppRunnerOrderService appRunnerOrderService;
+    private final AcceptAdmission admission;
 
     /**
      * 查询我的接单。
@@ -47,12 +49,7 @@ public class AppRunnerOrderController {
             @Valid @RequestBody
             RunnerOrderActionDTO actionDTO) {
 
-        return Result.success(
-                appRunnerOrderService.acceptOrder(
-                        orderId,
-                        actionDTO
-                )
-        );
+        return admission.execute(orderId, () -> appRunnerOrderService.acceptOrder(orderId, actionDTO));
     }
 
     /**

@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+  <hashTree>
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="A0 HTTP05 two eligible runners">
+      <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="Variables">
+        <collectionProp name="Arguments.arguments"/>
+      </elementProp>
+    </TestPlan>
+    <hashTree>
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Two runners, one paid order">
+        <stringProp name="ThreadGroup.on_sample_error">stopthread</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Once">
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+          <stringProp name="LoopController.loops">1</stringProp>
+        </elementProp>
+        <stringProp name="ThreadGroup.num_threads">2</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">0</stringProp>
+      </ThreadGroup>
+      <hashTree>
+        <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="Validate launch inputs (exclude from HTTP results)">
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="script"><![CDATA[
+def order = System.getenv('CAMPUS_PERF_ORDER_ID')
+def owner = System.getenv('CAMPUS_PERF_OWNER_ID')
+def runners = ['A','B'].collect { suffix ->
+    def prefix = 'CAMPUS_PERF_RUNNER_' + suffix
+    [id:System.getenv(prefix + '_ID'), token:System.getenv(prefix + '_TOKEN'),
+     request:System.getenv(prefix + '_REQUEST')]
+}
+def validId = { id -> id && id ==~ /[1-9][0-9]{0,18}/ }
+def valid = runners.every { r ->
+    validId(r.id) && r.id != owner && r.token && r.token ==~ /[!-~]+/ &&
+        r.request && r.request ==~ /[a-zA-Z0-9_-]{8,64}/
+}
+if (System.getenv('CAMPUS_PERF_READY') != 'verified' || !validId(order) ||
+    !validId(owner) || !valid || runners[0].id == runners[1].id ||
+    runners[0].token == runners[1].token || runners[0].request == runners[1].request) {
+    SampleResult.setSuccessful(false)
+    SampleResult.setResponseMessage('Missing verified instance or distinct runner fixtures')
+    SampleResult.setStopThread(true)
+    return
+}
+def runner = runners[ctx.getThreadNum()]
+vars.put('order', order)
+vars.put('runnerId', runner.id)
+vars.put('runnerToken', runner.token)
+vars.put('requestId', runner.request)
+SampleResult.setIgnore()
+          ]]></stringProp>
+        </JSR223Sampler>
+        <hashTree/>
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="HTTP05">
+          <boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+          <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+          <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Parameters">
+            <collectionProp name="Arguments.arguments">
+              <elementProp name="" elementType="HTTPArgument">
+                <boolProp name="HTTPArgument.always_encode">false</boolProp>
+                <stringProp name="Argument.value">{"requestId":"${requestId}"}</stringProp>
+                <stringProp name="Argument.metadata">=</stringProp>
+              </elementProp>
+            </collectionProp>
+          </elementProp>
+          <stringProp name="HTTPSampler.domain">127.0.0.1</stringProp>
+          <stringProp name="HTTPSampler.port">8088</stringProp>
+          <stringProp name="HTTPSampler.protocol">http</stringProp>
+          <stringProp name="HTTPSampler.path">/app-api/v1/runner/orders/${order}/accept</stringProp>
+          <stringProp name="HTTPSampler.method">POST</stringProp>
+          <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+          <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+          <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+          <stringProp name="HTTPSampler.connect_timeout">3000</stringProp>
+          <stringProp name="HTTPSampler.response_timeout">10000</stringProp>
+        </HTTPSamplerProxy>
+        <hashTree>
+          <SyncTimer guiclass="TestBeanGUI" testclass="SyncTimer" testname="Release both HTTP clients together">
+            <intProp name="groupSize">2</intProp>
+            <longProp name="timeoutInMs">5000</longProp>
+          </SyncTimer>
+          <hashTree/>
+          <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="APP authentication">
+            <collectionProp name="HeaderManager.headers">
+              <elementProp name="" elementType="Header">
+                <stringProp name="Header.name">Content-Type</stringProp>
+                <stringProp name="Header.value">application/json</stringProp>
+              </elementProp>
+              <elementProp name="" elementType="Header">
+                <stringProp name="Header.name">Authorization</stringProp>
+                <stringProp name="Header.value">Bearer ${runnerToken}</stringProp>
+              </elementProp>
+            </collectionProp>
+          </HeaderManager>
+          <hashTree/>
+          <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Classify only explicit business conflicts">
+            <stringProp name="scriptLanguage">groovy</stringProp>
+            <stringProp name="script"><![CDATA[
+def outcome = 'error'
+try {
+    def body = new groovy.json.JsonSlurper().parseText(prev.getResponseDataAsString())
+    def data = body.data
+    def dir = System.getenv('A0_EVIDENCE')
+    if (dir) {
+        def safe = [http:prev.getResponseCode(),code:body.code,success:body.success,
+            message:body.message,traceId:body.traceId,orderId:data?.orderId,userId:data?.userId,
+            runnerId:data?.runnerId,orderStatus:data?.orderStatus,payStatus:data?.payStatus,fundStatus:data?.fundStatus]
+        new File(dir,'HTTP05-' + vars.get('runnerId') + '.json').setText(groovy.json.JsonOutput.toJson(safe),'UTF-8')
+    }
+    if (prev.getResponseCode() == '200') {
+        if (body.success == true && body.code == 200 &&
+                data.orderId?.toString() == vars.get('order') &&
+                data.runnerId?.toString() == vars.get('runnerId') &&
+                data.orderStatus == 2 && data.payStatus == 1 && data.fundStatus == 1) {
+            outcome = 'accepted'
+        } else if (body.success == false && body.code == 10001 &&
+                body.message in ['订单已被其他跑腿员接走','订单已被接走或状态已发生变化']) {
+            outcome = 'rejected'
+        }
+    }
+} catch (Exception ignored) {
+    outcome = 'error'
+}
+prev.setSampleLabel('HTTP05-' + outcome + '-' + vars.get('runnerId'))
+if (outcome == 'error') {
+    AssertionResult.setFailure(true)
+    AssertionResult.setFailureMessage('Unexpected HTTP05 response or identity')
+}
+            ]]></stringProp>
+          </JSR223Assertion>
+          <hashTree/>
+        </hashTree>
+      </hashTree>
+    </hashTree>
+  </hashTree>
+</jmeterTestPlan>

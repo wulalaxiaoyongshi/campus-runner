@@ -48,8 +48,7 @@ public class QdrantVectorStoreClient implements VectorStoreClient {
             String collection,
             int vectorSize) {
 
-        String finalCollection =
-                resolveCollection(collection);
+        String finalCollection = resolveCollection(collection);
 
         if (vectorSize <= 0) {
             throw new BusinessException(
@@ -84,10 +83,7 @@ public class QdrantVectorStoreClient implements VectorStoreClient {
             Map<String, Object> vectors =
                     new LinkedHashMap<>();
             vectors.put("size", vectorSize);
-            vectors.put(
-                    "distance",
-                    resolveDistance()
-            );
+            vectors.put("distance", resolveDistance());
 
             Map<String, Object> body =
                     new LinkedHashMap<>();
@@ -122,51 +118,31 @@ public class QdrantVectorStoreClient implements VectorStoreClient {
     }
 
     @Override
-    public void upsertPoints(
-            String collection,
-            List<VectorPoint> points) {
+    public void upsertPoints(String collection, List<VectorPoint> points) {
 
-        String finalCollection =
-                resolveCollection(collection);
+        String finalCollection = resolveCollection(collection);
 
         if (CollectionUtils.isEmpty(points)) {
             return;
         }
 
         try {
-            List<Map<String, Object>> pointList =
-                    new ArrayList<>();
+            List<Map<String, Object>> pointList = new ArrayList<>();
 
             for (VectorPoint point : points) {
                 validatePoint(point);
 
-                Map<String, Object> item =
-                        new LinkedHashMap<>();
+                Map<String, Object> item = new LinkedHashMap<>();
 
-                item.put(
-                        "id",
-                        point.getPointId()
-                );
-                item.put(
-                        "vector",
-                        point.getVector()
-                );
-                item.put(
-                        "payload",
-                        point.getPayload() == null
-                                ? Map.of()
-                                : point.getPayload()
-                );
+                item.put("id", point.getPointId());
+                item.put("vector", point.getVector());
+                item.put("payload", point.getPayload() == null ? Map.of() : point.getPayload());
 
                 pointList.add(item);
             }
 
-            Map<String, Object> body =
-                    new LinkedHashMap<>();
-            body.put(
-                    "points",
-                    pointList
-            );
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("points", pointList);
 
             HttpResponse<String> response =
                     send(
@@ -210,20 +186,15 @@ public class QdrantVectorStoreClient implements VectorStoreClient {
             );
         }
 
-        String finalCollection =
-                resolveCollection(
-                        request.getCollection()
-                );
+        String finalCollection = resolveCollection(request.getCollection());
 
-        int topK =
-                request.getTopK() == null
+        int topK = request.getTopK() == null
                         || request.getTopK() <= 0
                         ? 5
                         : request.getTopK();
 
         try {
-            Map<String, Object> body =
-                    new LinkedHashMap<>();
+            Map<String, Object> body = new LinkedHashMap<>();
 
             body.put(
                     "vector",
@@ -251,9 +222,7 @@ public class QdrantVectorStoreClient implements VectorStoreClient {
 
             if (StringUtils.hasText(request.getFilterJson())) {
                 JsonNode filterNode =
-                        objectMapper.readTree(
-                                request.getFilterJson()
-                        );
+                        objectMapper.readTree(request.getFilterJson());
                 body.put(
                         "filter",
                         filterNode
@@ -285,15 +254,13 @@ public class QdrantVectorStoreClient implements VectorStoreClient {
                             response.body()
                     );
 
-            JsonNode resultNode =
-                    root.path("result");
+            JsonNode resultNode = root.path("result");
 
             if (!resultNode.isArray()) {
                 return List.of();
             }
 
-            List<VectorSearchResult> results =
-                    new ArrayList<>();
+            List<VectorSearchResult> results = new ArrayList<>();
 
             for (JsonNode item : resultNode) {
                 String pointId =
@@ -352,12 +319,8 @@ public class QdrantVectorStoreClient implements VectorStoreClient {
         }
 
         try {
-            Map<String, Object> body =
-                    new LinkedHashMap<>();
-            body.put(
-                    "points",
-                    pointIds
-            );
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("points", pointIds);
 
             HttpResponse<String> response =
                     send(
@@ -403,45 +366,22 @@ public class QdrantVectorStoreClient implements VectorStoreClient {
             HttpRequest.Builder builder =
                     HttpRequest
                             .newBuilder()
-                            .uri(
-                                    URI.create(
-                                            qdrantUrl(path)
-                                    )
-                            )
-                            .timeout(
-                                    Duration.ofSeconds(
-                                            timeoutSeconds()
-                                    )
-                            )
-                            .header(
-                                    "Content-Type",
-                                    "application/json"
-                            );
+                            .uri(URI.create(qdrantUrl(path)))
+                            .timeout(Duration.ofSeconds(timeoutSeconds()))
+                            .header("Content-Type", "application/json");
 
-            String apiKey =
-                    qdrantApiKey();
+            String apiKey = qdrantApiKey();
 
             if (StringUtils.hasText(apiKey)) {
-                builder.header(
-                        "api-key",
-                        apiKey
-                );
+                builder.header("api-key", apiKey);
             }
 
             if ("GET".equalsIgnoreCase(method)) {
                 builder.GET();
             } else if ("PUT".equalsIgnoreCase(method)) {
-                builder.PUT(
-                        HttpRequest.BodyPublishers.ofString(
-                                bodyJson == null ? "" : bodyJson
-                        )
-                );
+                builder.PUT(HttpRequest.BodyPublishers.ofString(bodyJson == null ? "" : bodyJson));
             } else if ("POST".equalsIgnoreCase(method)) {
-                builder.POST(
-                        HttpRequest.BodyPublishers.ofString(
-                                bodyJson == null ? "" : bodyJson
-                        )
-                );
+                builder.POST(HttpRequest.BodyPublishers.ofString(bodyJson == null ? "" : bodyJson));
             } else {
                 throw new BusinessException(
                         ErrorCodeEnum.AI_VECTOR_STORE_FAILED,

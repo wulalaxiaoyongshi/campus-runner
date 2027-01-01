@@ -1,0 +1,16 @@
+# Preserve the pilot's worker and pool budgets when comparing with unprotected A0.
+campus:
+  accept:
+    sentinel: false
+    breaker: false
+    lock: false
+    semaphore: false
+    batch-recommendations: false
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 20
+server:
+  tomcat:
+    threads:
+      max: 200

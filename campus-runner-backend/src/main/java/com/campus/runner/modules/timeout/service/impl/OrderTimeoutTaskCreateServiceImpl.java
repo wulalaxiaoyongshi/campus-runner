@@ -124,58 +124,7 @@ public class OrderTimeoutTaskCreateServiceImpl
             );
         }
 
-        /*
-         * 同一订单 + 同一规则只能有一个超时任务。
-         *
-         * 这里先加锁查询，避免重复创建。
-         * 数据库唯一索引 uk_order_rule_deleted 继续兜底。
-         */
-        OrderTimeoutTask existing =
-                orderTimeoutTaskMapper
-                        .selectByOrderIdAndRuleCodeForUpdate(
-                                order.getId(),
-                                rule.getRuleCode()
-                        );
-
-        if (existing != null
-                && !isDeleted(existing.getDeleted())) {
-
-            return existingResult(
-                    existing,
-                    "订单超时任务已存在，无需重复创建"
-            );
-        }
-
-        try {
-            return createNewTaskAndOutbox(
-                    order,
-                    rule,
-                    command.getOperatorId()
-            );
-        } catch (DuplicateKeyException exception) {
-
-            OrderTimeoutTask concurrentExisting =
-                    orderTimeoutTaskMapper
-                            .selectByOrderIdAndRuleCodeForUpdate(
-                                    order.getId(),
-                                    rule.getRuleCode()
-                            );
-
-            if (concurrentExisting == null
-                    || isDeleted(
-                    concurrentExisting.getDeleted())) {
-
-                throw new BusinessException(
-                        ErrorCodeEnum.SYSTEM_ERROR,
-                        "订单超时任务并发创建失败"
-                );
-            }
-
-            return existingResult(
-                    concurrentExisting,
-                    "订单超时任务已被并发创建"
-            );
-        }
+        return createNewTaskAndOutbox(order, rule, command.getOperatorId());
     }
 
     private OrderTimeoutTaskCreateResultVO createNewTaskAndOutbox(
@@ -269,8 +218,21 @@ public class OrderTimeoutTaskCreateServiceImpl
         task.setUpdateUser(operatorId);
         task.setDeleted(0L);
 
-        int taskRows =
-                orderTimeoutTaskMapper.insert(task);
+        // 直接由唯一键裁决，避免 RR 下对不存在的任务预先锁住插入间隙。
+        int taskRows;
+        try {
+            taskRows = orderTimeoutTaskMapper.insert(task);
+        } catch (DuplicateKeyException exception) {
+            if (!TimeoutDuplicateKey.TASK.matches(exception)) {
+                throw exception;
+            }
+            OrderTimeoutTask existing = orderTimeoutTaskMapper.selectByOrderIdAndRuleCodeForShare(
+                    order.getId(), rule.getRuleCode());
+            if (existing == null || isDeleted(existing.getDeleted())) {
+                throw exception;
+            }
+            return existingResult(existing, "订单超时任务已存在，无需重复创建");
+        }
 
         if (taskRows != 1 || task.getId() == null) {
             throw new BusinessException(

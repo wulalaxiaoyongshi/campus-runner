@@ -29,18 +29,49 @@
     <properties>
         <!-- 你的本地环境是 JDK 21，所以这里统一指定 Java 21 -->
         <java.version>21</java.version>
+        <redisson.version>3.52.0</redisson.version>
+        <sentinel.version>1.8.10</sentinel.version>
         <mybatis-plus.version>3.5.12</mybatis-plus.version>
         <springdoc.version>2.8.14</springdoc.version>
         <mysql.version>8.4.0</mysql.version>
         <hutool.version>5.8.36</hutool.version>
         <rocketmq-spring.version>2.3.6</rocketmq-spring.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <poi.version>5.4.1</poi.version>
+        <openpdf.version>2.0.3</openpdf.version>
     </properties>
 
     <dependencies>
+        <dependency>
+            <groupId>org.redisson</groupId>
+            <artifactId>redisson</artifactId>
+            <version>${redisson.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.alibaba.csp</groupId>
+            <artifactId>sentinel-core</artifactId>
+            <version>${sentinel.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.alibaba.csp</groupId>
+            <artifactId>sentinel-parameter-flow-control</artifactId>
+            <version>${sentinel.version}</version>
+        </dependency>
         <!-- Web 基础能力：Controller、REST API、内置 Tomcat、JSON 序列化 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!--
+    P16 运营数据AI助手：
+    使用 WebClient 调用 DeepSeek 流式接口。
+    项目服务端仍然使用 Spring MVC，不会因为这个依赖自动改成 WebFlux 服务端。
+-->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webflux</artifactId>
         </dependency>
 
         <!-- 参数校验：@NotNull、@NotBlank、@Valid 等 -->
@@ -125,6 +156,26 @@
             <groupId>cn.hutool</groupId>
             <artifactId>hutool-all</artifactId>
             <version>${hutool.version}</version>
+        </dependency>
+
+        <!--
+    P16 运营数据AI助手：PDF导出。
+    当前代码使用 com.lowagie.text 包，因此固定使用 OpenPDF 2.0.x。
+-->
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf</artifactId>
+            <version>${openpdf.version}</version>
+        </dependency>
+
+        <!--
+            P16 运营数据AI助手：XLSX导出。
+            提供 XSSFWorkbook、XSSFSheet、XDDFChart 等类。
+        -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>${poi.version}</version>
         </dependency>
 
         <!-- 测试依赖：后续写 Service 单元测试和接口测试会用到 -->

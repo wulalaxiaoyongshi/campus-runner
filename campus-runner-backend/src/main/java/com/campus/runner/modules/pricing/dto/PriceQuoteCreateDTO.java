@@ -22,6 +22,9 @@ import java.time.LocalDateTime;
 @Data
 public class PriceQuoteCreateDTO {
 
+    /** Internal P15 association; ordinary P06 clients leave it null. */
+    private Long orderDraftId;
+
     /**
      * 客户端幂等请求 ID。
      */

@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+<hashTree>
+<TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="A0 HTTP01-07">
+  <elementProp name="TestPlan.user_defined_variables" elementType="Arguments"><collectionProp name="Arguments.arguments"/></elementProp>
+</TestPlan>
+<hashTree>
+<ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Isolated A0">
+ <stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+ <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController">
+  <boolProp name="LoopController.continue_forever">false</boolProp>
+  <stringProp name="LoopController.loops">-1</stringProp>
+ </elementProp>
+ <stringProp name="ThreadGroup.num_threads">${__P(workers,1)}</stringProp>
+ <stringProp name="ThreadGroup.ramp_time">0</stringProp>
+</ThreadGroup>
+<hashTree>
+<JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="Allocate outside HTTP timing">
+<stringProp name="scriptLanguage">groovy</stringProp><stringProp name="cacheKey">true</stringProp>
+<stringProp name="script"><![CDATA[
+try {
+ def cfg=vars.getObject('cfg')
+ int tid=ctx.getThreadNum()
+ if (!cfg) {
+    assert System.getenv('A0_VERIFIED')=='yes'
+    synchronized(props) {
+        if (!props.get('cfg')) {
+            def plan=new groovy.json.JsonSlurperClassic().parseText(new File(System.getenv('A0_PLAN')).getText('UTF-8'))
+            def authText=System.getenv('A0_TOKENS')
+            if(!authText && plan.govern){
+                authText=(0..<(System.getenv('A0_TOKEN_COUNT') as int)).collect { System.getenv('A0_TOKEN_PART_'+it) }.join('')
+            }
+            plan.auth=new groovy.json.JsonSlurperClassic().parseText(authText)
+            if(!plan.jobs.every { plan.auth[it.user.toString()]?.size() >= 16 }) throw new IllegalStateException()
+            plan.gate=new java.util.concurrent.CyclicBarrier(plan.n as int)
+            plan.seq=new java.util.concurrent.atomic.AtomicInteger()
+            plan.errors=new java.util.concurrent.atomic.AtomicInteger()
+            props.put('cfg',plan)
+        }
+        cfg=props.get('cfg')
+    }
+    vars.putObject('cfg',cfg)
+    cfg.gate.await(25,java.util.concurrent.TimeUnit.SECONDS)
+    synchronized(props) {
+        if (!cfg.start) {
+            cfg.start=System.currentTimeMillis()+200L
+            new File(System.getenv('A0_START')).text=cfg.start.toString()
+        }
+    }
+ }
+ int i
+ boolean writer=cfg.overlay && tid>=16
+ if(writer && vars.get('seqNo')!=null) {
+    SampleResult.setStopThread(true)
+    SampleResult.setIgnore()
+    return
+ }
+ if(writer) i=tid-15
+ else if(cfg.mixed){
+    if(tid==0){
+        i=ctx.getVariables().getIteration()-1
+        if(i>=6)i=cfg.jobs.size()
+    } else i=6+cfg.seq.getAndIncrement()
+ } else i=cfg.burst ? (vars.get('seqNo')==null ? tid : cfg.jobs.size()) : cfg.seq.getAndIncrement()
+ long target=cfg.start + (writer ? cfg.warm+5000L : (cfg.rps ? (long)(i*1000.0d/cfg.rps) : 0L))
+ if(writer && cfg.govern && cfg.jobs[i].kind=='pay'){
+    target=cfg.start+cfg.warm+1000L+4000L*(i-(cfg.jobs.size()-5))
+ }
+ long delay=target-System.currentTimeMillis()
+ if(delay>0) Thread.sleep(delay)
+ long elapsed=System.currentTimeMillis()-cfg.start
+ if ((cfg.finite && i>=cfg.jobs.size()) || (!cfg.finite && elapsed>=cfg.duration) || cfg.errors.get()>=3) {
+    SampleResult.setStopThread(true)
+    SampleResult.setIgnore()
+    return
+ }
+ def job=cfg.jobs[cfg.overlay ? (writer ? i : 0) : (cfg.finite ? (cfg.burst ? tid : i) : (tid % cfg.jobs.size()))]
+ vars.putObject('job',job)
+ vars.put('caseId',job.kind)
+ vars.put('phase',elapsed<cfg.warm ? 'warm':'main')
+ vars.put('seqNo',i.toString())
+ vars.put('planned',target.toString())
+ vars.put('path',job.path)
+ vars.put('method',job.body ? 'POST':'GET')
+ vars.put('payload',job.body ? groovy.json.JsonOutput.toJson(job.body):'')
+ def credential=cfg.auth[job.user.toString()]
+ if (!credential || credential.size()<16) throw new IllegalStateException()
+ vars.put('auth',credential)
+ vars.put('actor',job.user.toString())
+ vars.put('outcome','system')
+ vars.put('oid','')
+ vars.put('biz','')
+ SampleResult.setIgnore()
+} catch(Throwable e) {
+ SampleResult.setSuccessful(false)
+ SampleResult.setResponseMessage(e.class.name)
+ SampleResult.setStopThread(true)
+ SampleResult.setStopTest(true)
+}
+]]></stringProp></JSR223Sampler><hashTree/>
+<HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="${caseId}">
+<boolProp name="HTTPSampler.postBodyRaw">true</boolProp>
+<stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
+<elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments">
+<elementProp name="" elementType="HTTPArgument">
+<boolProp name="HTTPArgument.always_encode">false</boolProp><stringProp name="Argument.value">${payload}</stringProp><stringProp name="Argument.metadata">=</stringProp></elementProp>
+</collectionProp></elementProp>
+<stringProp name="HTTPSampler.domain">127.0.0.1</stringProp>
+<stringProp name="HTTPSampler.port">8088</stringProp><stringProp name="HTTPSampler.protocol">http</stringProp>
+<stringProp name="HTTPSampler.path">/app-api/v1/${path}</stringProp>
+<stringProp name="HTTPSampler.method">${method}</stringProp>
+<boolProp name="HTTPSampler.follow_redirects">false</boolProp><boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+<boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+<stringProp name="HTTPSampler.connect_timeout">3000</stringProp><stringProp name="HTTPSampler.response_timeout">12000</stringProp>
+</HTTPSamplerProxy>
+<hashTree>
+<HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="Sa-Token"><collectionProp name="HeaderManager.headers">
+<elementProp name="" elementType="Header"><stringProp name="Header.name">Content-Type</stringProp><stringProp name="Header.value">application/json</stringProp></elementProp>
+<elementProp name="" elementType="Header"><stringProp name="Header.name">Authorization</stringProp><stringProp name="Header.value">Bearer ${auth}</stringProp></elementProp>
+</collectionProp></HeaderManager><hashTree/>
+<JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Classify business outcome">
+<stringProp name="scriptLanguage">groovy</stringProp><stringProp name="cacheKey">true</stringProp>
+<stringProp name="script"><![CDATA[
+def j=vars.getObject('job')
+def result='system'
+try {
+ if(prev.responseCode=='200'){
+    def b=new groovy.json.JsonSlurper().parseText(prev.responseDataAsString)
+    vars.put('biz',b.code.toString())
+    def d=b.data
+    if(vars.getObject('cfg').govern && j.kind in ['hot','accept'] && b.success==false){
+        result=([48001:'competing',48002:'limited',48003:'busy',48004:'unavailable',48007:'full',48008:'expired'][b.code] ?: 'system')
+    }
+    if(j.kind=='hot' && b.code==10001 && b.success==false && b.message in ['订单已被其他跑腿员接走','订单已被接走或状态已发生变化']) result='reject'
+    if(b.code==200 && b.success==true && d){
+        if(d.orderId) vars.put('oid',d.orderId.toString())
+        if(j.kind=='hall' && d.records instanceof List && d.records.size()>0 && d.records.every{it.orderId}) result='read'
+        if(j.kind=='detail' && d.orderId==j.order && d.userId==j.user && d.orderStatus==0 && d.payStatus==0 && d.fundStatus==0) result='read'
+        if(j.kind in ['create','replay'] && d.userId==j.user && d.orderId && d.orderStatus==0 && d.payStatus==0) result='created'
+        if(j.kind=='pay' && d.orderId==j.order && d.payStatus==1 && d.fundStatus==1 && d.orderStatus==1) result='paid'
+        if(j.kind in ['hot','accept'] && d.orderId==j.order && d.runnerId==j.user && d.orderStatus==2 && d.payStatus==1 && d.fundStatus==1) result='accepted'
+    }
+ }
+} catch(Exception e) { result='system' }
+vars.put('outcome',result)
+if(result=='system') {
+ vars.getObject('cfg').errors.incrementAndGet()
+ AssertionResult.setFailure(true)
+ AssertionResult.setFailureMessage('Unexpected transport or business result')
+}
+]]></stringProp></JSR223Assertion><hashTree/>
+</hashTree></hashTree></hashTree></hashTree></jmeterTestPlan>

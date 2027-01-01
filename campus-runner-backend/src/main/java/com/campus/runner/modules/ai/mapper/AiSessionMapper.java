@@ -5,13 +5,12 @@ import com.campus.runner.modules.ai.entity.AiSession;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
-/**
- * P11 AI 会话 Mapper。
- */
+import java.time.LocalDateTime;
+
 @Mapper
-public interface AiSessionMapper
-        extends BaseMapper<AiSession> {
+public interface AiSessionMapper extends BaseMapper<AiSession> {
 
     @Select("""
         SELECT *
@@ -34,5 +33,38 @@ public interface AiSessionMapper
         """)
     AiSession selectByIdForUpdate(
             @Param("sessionId") Long sessionId
+    );
+
+    @Select("""
+        SELECT *
+        FROM ai_session
+        WHERE id = #{sessionId}
+          AND admin_id = #{adminId}
+          AND scene = #{scene}
+          AND deleted = 0
+        LIMIT 1
+        """)
+    AiSession selectOwnedSession(
+            @Param("sessionId") Long sessionId,
+            @Param("adminId") Long adminId,
+            @Param("scene") String scene
+    );
+
+    @Update("""
+        UPDATE ai_session
+        SET last_message_time = #{lastMessageTime},
+            update_user = #{adminId},
+            update_time = #{lastMessageTime},
+            version = version + 1
+        WHERE id = #{sessionId}
+          AND admin_id = #{adminId}
+          AND scene = #{scene}
+          AND deleted = 0
+        """)
+    int touchLastQuery(
+            @Param("sessionId") Long sessionId,
+            @Param("adminId") Long adminId,
+            @Param("scene") String scene,
+            @Param("lastMessageTime") LocalDateTime lastMessageTime
     );
 }

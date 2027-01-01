@@ -1,0 +1,11 @@
+spring:
+  flyway:
+    enabled: false
+  sql:
+    init:
+      mode: never
+  main:
+    web-application-type: none
+
+transaction-test:
+  maximum-pool-size: 4

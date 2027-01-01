@@ -1,0 +1,17 @@
+SELECT o.id AS order_id, o.order_status, o.pay_status, o.fund_status, o.version,
+       t.id AS task_id, t.task_status, t.version AS task_version, t.retry_count,
+       (SELECT COUNT(*) FROM payment_record p WHERE p.order_id=o.id) AS payments,
+       (SELECT COUNT(*) FROM payment_record p WHERE p.order_id=o.id AND p.user_id=o.user_id AND p.pay_status=1 AND p.pay_amount=o.order_amount AND p.success_key=o.order_no) AS good_payments,
+       (SELECT COUNT(*) FROM order_fund_record f WHERE f.order_id=o.id) AS funds,
+       (SELECT COUNT(*) FROM order_fund_record f WHERE f.order_id=o.id AND f.user_id=o.user_id AND f.runner_id IS NULL AND f.fund_status=1 AND f.frozen_amount=o.order_amount AND f.order_amount=o.order_amount AND f.version=0) AS good_funds,
+       (SELECT COUNT(*) FROM order_status_log l WHERE l.order_id=o.id AND l.event_type=2) AS pay_logs,
+       (SELECT COUNT(*) FROM order_status_log l WHERE l.order_id=o.id AND l.event_type=11) AS close_logs,
+       (SELECT COUNT(*) FROM order_status_log l WHERE l.order_id=o.id AND l.event_type=11 AND l.from_status=0 AND l.to_status=10 AND l.operator_type=4 AND l.operator_id=0) AS system_closes,
+       (SELECT COUNT(*) FROM idempotent_record k WHERE k.biz_id=o.id AND k.idempotent_key LIKE 'APP_ORDER:MOCK_PAY:%') AS pay_keys,
+       (SELECT COUNT(*) FROM mq_consume_record m WHERE m.biz_id=t.id AND m.biz_type='ORDER_TIMEOUT_TASK') AS consumptions,
+       (SELECT COUNT(*) FROM mq_consume_record m WHERE m.biz_id=t.id AND m.biz_type='ORDER_TIMEOUT_TASK' AND m.consume_status=1) AS successful_consumptions,
+       (SELECT COUNT(*) FROM mq_consume_record m WHERE m.biz_id=t.id AND m.biz_type='ORDER_TIMEOUT_TASK' AND m.consume_status=2) AS failed_consumptions,
+       (SELECT COUNT(*) FROM business_alert a WHERE a.biz_id=t.id AND a.source_module='timeout') AS alerts,
+       (SELECT COUNT(*) FROM outbox_event e WHERE e.aggregate_id=o.id AND e.event_type='ETA_ORDER_RECALCULATE') AS eta_events,
+       (SELECT COUNT(*) FROM outbox_event e WHERE e.aggregate_id=t.id AND e.event_type='ORDER_TIMEOUT_CREATED' AND e.id=t.outbox_event_id) AS timeout_events
+FROM campus_order o JOIN order_timeout_task t ON t.order_id=o.id

@@ -1068,6 +1068,46 @@ public final class PermissionCodeConstant {
         public static final String AI_KNOWLEDGE_RETRIEVAL_TEST =
                 "ai-knowledge:retrieval:test";
 
+        /**
+         * P13 AI 客服会话查询。
+         */
+        public static final String AI_CUSTOMER_SERVICE_QUERY =
+                "ai-customer-service:query";
+
+        /**
+         * P13 AI 客服人工处理。
+         */
+        public static final String AI_CUSTOMER_SERVICE_HANDLE =
+                "ai-customer-service:handle";
+
+        /**
+         * P13 AI 客服转派。
+         */
+        public static final String AI_CUSTOMER_SERVICE_TRANSFER =
+                "ai-customer-service:transfer";
+
+        /**
+         * P13 AI 客服分析与未回答问题查询。
+         */
+        public static final String AI_CUSTOMER_SERVICE_ANALYSIS =
+                "ai-customer-service:analysis";
+
+        /** P14 complaint AI-assisted analysis. */
+        public static final String COMPLAINT_AI_ANALYSIS =
+                "complaint:ai-analysis";
+
+        /** P16 operations data AI assistant query permission. */
+        public static final String AI_OPERATIONS_QUERY =
+                "ai-operations:query";
+
+        /** P16 operations data AI assistant execute permission. */
+        public static final String AI_OPERATIONS_EXECUTE =
+                "ai-operations:execute";
+
+        /** P16 operations data AI assistant export permission. */
+        public static final String AI_OPERATIONS_EXPORT =
+                "ai-operations:export";
+
     }
 
     /**

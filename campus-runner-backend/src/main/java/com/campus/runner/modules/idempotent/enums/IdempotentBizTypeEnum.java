@@ -109,7 +109,32 @@ public enum IdempotentBizTypeEnum {
     AI_KNOWLEDGE_DOCUMENT_OFFLINE(114, "下线知识文档"),
     AI_KNOWLEDGE_DOCUMENT_REINDEX(115, "重新切片并建立向量索引"),
     AI_KNOWLEDGE_RETRIEVAL_TEST(116, "测试知识库召回效果"),
-    AI_KNOWLEDGE_INDEX_CONSUME(117, "消费知识库索引任务");
+    AI_KNOWLEDGE_INDEX_CONSUME(117, "消费知识库索引任务"),
+
+    // =========================================================
+    // P13 AI 客服、RAG 与人工接管
+    // =========================================================
+
+    AI_CUSTOMER_CHAT(120, "AI客服普通对话"),
+    AI_CUSTOMER_CHAT_STREAM(121, "AI客服流式对话"),
+    AI_CUSTOMER_HANDOFF(122, "AI客服转人工"),
+    AI_HUMAN_TAKEOVER(123, "人工客服接管"),
+    AI_HUMAN_REPLY(124, "人工客服回复"),
+    AI_HUMAN_TRANSFER(125, "人工客服转派"),
+    AI_HUMAN_CLOSE(126, "人工客服关闭会话"),
+
+    AI_COMPLAINT_DRAFT_ANALYZE(130, "AI整理投诉草稿"),
+    AI_COMPLAINT_ANALYSIS_GENERATE(131, "生成投诉AI分析"),
+    AI_COMPLAINT_ANALYSIS_REGENERATE(132, "重新生成投诉AI分析"),
+
+    AI_ORDER_DRAFT_PARSE(140, "解析自然语言下单"),
+    AI_ORDER_DRAFT_CLARIFY(141, "澄清自然语言下单草稿"),
+    AI_ORDER_DRAFT_QUOTE(142, "智能下单草稿报价"),
+    AI_ORDER_DRAFT_CONFIRM(143, "确认智能下单草稿"),
+
+    AI_OPS_QUERY(150, "Operations AI query"),
+    AI_OPS_STREAM_QUERY(151, "Operations AI streaming query"),
+    AI_OPS_EXPORT(152, "Operations AI export");
     private final Integer code;
     private final String desc;
 }

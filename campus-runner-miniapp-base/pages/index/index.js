@@ -170,6 +170,16 @@ Page({
       url: '/pages/order-create/order-create'
     })
   },
+  goAiOrderCreate() {
+    wx.navigateTo({
+      url: '/pages/ai-order/create'
+    })
+  },
+  goAiCustomerService() {
+    wx.navigateTo({
+      url: '/pages/ai-customer-service/list'
+    })
+  },
   goOrderList() {
     wx.navigateTo({
       url: '/pages/order-list/order-list'

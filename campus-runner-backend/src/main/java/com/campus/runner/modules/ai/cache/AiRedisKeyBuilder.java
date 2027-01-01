@@ -18,9 +18,7 @@ public class AiRedisKeyBuilder {
      * AI:MODEL_CONFIG:{profileCode}
      */
     public String modelConfigKey(String profileCode) {
-        return PREFIX
-                + "MODEL_CONFIG:"
-                + profileCode;
+        return PREFIX + "MODEL_CONFIG:" + profileCode;
     }
 
     /**

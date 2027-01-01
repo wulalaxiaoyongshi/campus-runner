@@ -64,8 +64,7 @@ public class RocketMqDelayMessagePublisher implements DelayMessagePublisher {
             );
         }
 
-        String destination =
-                buildDestination(topic, tag);
+        String destination = buildDestination(topic, tag);
 
         long deliverTimeMillis =
                 deliverTime
@@ -76,10 +75,7 @@ public class RocketMqDelayMessagePublisher implements DelayMessagePublisher {
         Message<String> message =
                 MessageBuilder
                         .withPayload(payloadJson)
-                        .setHeader(
-                                RocketMQHeaders.KEYS,
-                                keys
-                        )
+                        .setHeader(RocketMQHeaders.KEYS, keys)
                         .build();
 
         try {
@@ -92,11 +88,7 @@ public class RocketMqDelayMessagePublisher implements DelayMessagePublisher {
 
             return DelayMessageSendResult.builder()
                     .messageId(sendResult.getMsgId())
-                    .sendStatus(
-                            sendResult.getSendStatus() == null
-                                    ? null
-                                    : sendResult.getSendStatus().name()
-                    )
+                    .sendStatus(sendResult.getSendStatus() == null ? null : sendResult.getSendStatus().name())
                     .topic(topic)
                     .tag(tag)
                     .keys(keys)

@@ -337,20 +337,13 @@ public class AdminAiKnowledgeServiceImpl implements AdminAiKnowledgeService {
                         createDTO.getContentText()
                 );
 
-        validateContentLength(
-                contentText
-        );
+        validateContentLength(contentText);
 
-        LocalDateTime now =
-                LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now();
 
-        int tokenCount =
-                textChunker.estimateTokenCount(
-                        contentText
-                );
+        int tokenCount = textChunker.estimateTokenCount(contentText);
 
-        AiKnowledgeDocument document =
-                new AiKnowledgeDocument();
+        AiKnowledgeDocument document = new AiKnowledgeDocument();
 
         document.setSchoolId(
                 currentAdmin.getSchoolId() == null
@@ -1172,9 +1165,7 @@ public class AdminAiKnowledgeServiceImpl implements AdminAiKnowledgeService {
                 .build();
     }
 
-    // =========================================================
-    // 下一批实现的方法，先保留占位，保证当前类能编译
-    // =========================================================
+
 
     @Override
     public PageResult<AiKnowledgeChunkVO> pageChunks(
@@ -1189,17 +1180,12 @@ public class AdminAiKnowledgeServiceImpl implements AdminAiKnowledgeService {
                 queryDTO
         );
 
-        AiKnowledgeDocument document =
-                getKnowledgeDocumentOrThrow(
-                        documentId
-                );
+        AiKnowledgeDocument document = getKnowledgeDocumentOrThrow(documentId);
 
-        Long versionId =
-                queryDTO.getVersionId();
+        Long versionId = queryDTO.getVersionId();
 
         if (versionId == null) {
-            versionId =
-                    document.getLatestVersionId();
+            versionId = document.getLatestVersionId();
         }
 
         if (versionId == null) {
@@ -1209,10 +1195,7 @@ public class AdminAiKnowledgeServiceImpl implements AdminAiKnowledgeService {
             );
         }
 
-        AiKnowledgeVersion version =
-                aiKnowledgeVersionMapper.selectById(
-                        versionId
-                );
+        AiKnowledgeVersion version = aiKnowledgeVersionMapper.selectById(versionId);
 
         if (version == null
                 || isDeleted(version.getDeleted())
@@ -1291,21 +1274,10 @@ public class AdminAiKnowledgeServiceImpl implements AdminAiKnowledgeService {
             Long documentId,
             AiKnowledgeDocumentPublishDTO publishDTO) {
 
-        AdminUser currentAdmin =
-                getCurrentEnabledAdmin();
-
-        normalizePublishDTO(
-                publishDTO
-        );
-        validatePublishDTO(
-                documentId,
-                publishDTO
-        );
-
-        AiKnowledgeDocument existing =
-                getKnowledgeDocumentOrThrow(
-                        documentId
-                );
+        AdminUser currentAdmin = getCurrentEnabledAdmin();
+        normalizePublishDTO(publishDTO);
+        validatePublishDTO(documentId, publishDTO);
+        AiKnowledgeDocument existing = getKnowledgeDocumentOrThrow(documentId);
 
         String idempotentKey =
                 PUBLISH_KEY_PREFIX
@@ -1357,20 +1329,15 @@ public class AdminAiKnowledgeServiceImpl implements AdminAiKnowledgeService {
             AiKnowledgeDocumentPublishDTO publishDTO,
             AdminUser currentAdmin) {
 
-        AiKnowledgeDocument locked =
-                aiKnowledgeDocumentMapper.selectByIdForUpdate(
-                        documentId
-                );
+        AiKnowledgeDocument locked = aiKnowledgeDocumentMapper.selectByIdForUpdate(documentId);
 
-        if (locked == null
-                || isDeleted(locked.getDeleted())) {
+        if (locked == null || isDeleted(locked.getDeleted())) {
             throw new BusinessException(
                     ErrorCodeEnum.AI_KNOWLEDGE_DOCUMENT_NOT_FOUND
             );
         }
 
-        if (!publishDTO.getVersion()
-                .equals(locked.getVersion())) {
+        if (!publishDTO.getVersion().equals(locked.getVersion())) {
             throw new BusinessException(
                     ErrorCodeEnum.AI_KNOWLEDGE_DOCUMENT_CONCURRENT_CHANGED
             );
@@ -1394,8 +1361,7 @@ public class AdminAiKnowledgeServiceImpl implements AdminAiKnowledgeService {
                         targetVersionId
                 );
 
-        AiIndexJob job =
-                createIndexJobAndOutbox(
+        AiIndexJob job = createIndexJobAndOutbox(
                         locked,
                         targetVersion,
                         AiIndexJobTypeEnum.PUBLISH.getCode(),
@@ -1908,15 +1874,10 @@ public class AdminAiKnowledgeServiceImpl implements AdminAiKnowledgeService {
     public AiKnowledgeRetrievalTestVO retrievalTest(
             AiKnowledgeRetrievalTestDTO testDTO) {
 
-        AdminUser currentAdmin =
-                getCurrentEnabledAdmin();
+        AdminUser currentAdmin = getCurrentEnabledAdmin();
 
-        normalizeRetrievalTestDTO(
-                testDTO
-        );
-        validateRetrievalTestDTO(
-                testDTO
-        );
+        normalizeRetrievalTestDTO(testDTO);
+        validateRetrievalTestDTO(testDTO);
 
         String idempotentKey =
                 RETRIEVAL_TEST_KEY_PREFIX
@@ -1964,60 +1925,34 @@ public class AdminAiKnowledgeServiceImpl implements AdminAiKnowledgeService {
             AiKnowledgeRetrievalTestDTO testDTO,
             AdminUser currentAdmin) {
 
-        long startMillis =
-                System.currentTimeMillis();
+        long startMillis = System.currentTimeMillis();
 
-        String retrievalNo =
-                AiKnowledgeNoGenerator.retrievalNo();
+        String retrievalNo = AiKnowledgeNoGenerator.retrievalNo();
 
-        String traceId =
-                UUID.randomUUID()
-                        .toString();
+        String traceId = UUID.randomUUID().toString();
 
         try {
-            List<Float> queryVector =
-                    embeddingProvider.embed(
-                            testDTO.getQueryText()
-                    );
+            List<Float> queryVector = embeddingProvider.embed(testDTO.getQueryText());
 
             List<VectorSearchResult> searchResults =
                     vectorStoreClient.search(
                             VectorSearchRequest
                                     .builder()
-                                    .collection(
-                                            resolveVectorCollection()
-                                    )
-                                    .queryVector(
-                                            queryVector
-                                    )
-                                    .topK(
-                                            testDTO.getTopK()
-                                    )
-                                    .minScore(
-                                            testDTO.getMinScore()
-                                    )
-                                    .filterJson(
-                                            testDTO.getFiltersJson()
-                                    )
+                                    .collection(resolveVectorCollection())
+                                    .queryVector(queryVector)
+                                    .topK(testDTO.getTopK())
+                                    .minScore(testDTO.getMinScore())
+                                    .filterJson(testDTO.getFiltersJson())
                                     .build()
                     );
 
-            List<AiKnowledgeRetrievalTestVO.HitItem> hits =
-                    buildRetrievalHits(
-                            searchResults
-                    );
+            List<AiKnowledgeRetrievalTestVO.HitItem> hits = buildRetrievalHits(searchResults);
 
-            long durationMs =
-                    System.currentTimeMillis()
-                            - startMillis;
+            long durationMs = System.currentTimeMillis() - startMillis;
 
-            String resultJson =
-                    objectMapper.writeValueAsString(
-                            hits
-                    );
+            String resultJson = objectMapper.writeValueAsString(hits);
 
-            AiRetrievalLog log =
-                    new AiRetrievalLog();
+            AiRetrievalLog log = new AiRetrievalLog();
 
             log.setSchoolId(
                     currentAdmin.getSchoolId() == null
@@ -2088,8 +2023,7 @@ public class AdminAiKnowledgeServiceImpl implements AdminAiKnowledgeService {
             );
             log.setDeleted(NOT_DELETED);
 
-            aiRetrievalLogMapper.insert(
-                    log
+            aiRetrievalLogMapper.insert(log
             );
 
             return AiKnowledgeRetrievalTestVO
@@ -3171,8 +3105,7 @@ public class AdminAiKnowledgeServiceImpl implements AdminAiKnowledgeService {
             );
         }
 
-        AiKnowledgeVersion activeVersion =
-                null;
+        AiKnowledgeVersion activeVersion = null;
 
         if (document.getActiveVersionId() != null) {
             activeVersion =
@@ -3181,8 +3114,7 @@ public class AdminAiKnowledgeServiceImpl implements AdminAiKnowledgeService {
                     );
         }
 
-        AiKnowledgeVersion latestVersion =
-                null;
+        AiKnowledgeVersion latestVersion = null;
 
         if (document.getLatestVersionId() != null) {
             latestVersion =
@@ -3191,8 +3123,7 @@ public class AdminAiKnowledgeServiceImpl implements AdminAiKnowledgeService {
                     );
         }
 
-        AiIndexJob lastJob =
-                null;
+        AiIndexJob lastJob = null;
 
         if (document.getLastIndexJobId() != null) {
             lastJob =

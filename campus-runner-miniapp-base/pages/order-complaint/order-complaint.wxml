@@ -21,6 +21,35 @@
       <view class="order-hint">{{order.statusHint}}</view>
     </view>
 
+    <view class="card form-card ai-card">
+      <view class="section-title">AI 投诉助手</view>
+      <view class="section-desc">AI 仅整理投诉草稿，不会自动提交投诉或执行退款、处罚。</view>
+      <textarea
+        class="content-input ai-input"
+        maxlength="{{contentMaxLength}}"
+        value="{{aiRawContent}}"
+        placeholder="可粘贴原始投诉内容，AI 会整理摘要、问题点和建议文案"
+        bindinput="onAiRawContentInput"
+      />
+      <button class="secondary-btn ai-btn" loading="{{aiAnalyzing}}" bindtap="analyzeComplaintDraft">
+        智能整理投诉
+      </button>
+
+      <view wx:if="{{aiAnalysis}}" class="ai-result">
+        <view class="ai-row"><text class="ai-label">摘要</text><text>{{aiAnalysis.summary || '-'}}</text></view>
+        <view class="ai-row"><text class="ai-label">建议类型</text><text>{{aiAnalysis.suggestedComplaintTypeText || '-'}}</text></view>
+        <view class="ai-row"><text class="ai-label">关键问题</text><text>{{aiAnalysis.keyIssuesText || '-'}}</text></view>
+        <view class="ai-row"><text class="ai-label">时间线</text><text>{{aiAnalysis.timelineText || '-'}}</text></view>
+        <view class="ai-row"><text class="ai-label">缺失证据</text><text>{{aiAnalysis.missingEvidenceText || '-'}}</text></view>
+        <view class="ai-row"><text class="ai-label">风险信号</text><text>{{aiAnalysis.riskSignalsText || '-'}}</text></view>
+        <view class="ai-row"><text class="ai-label">建议动作</text><text>{{aiAnalysis.recommendedActionsText || '-'}}</text></view>
+        <view class="ai-row"><text class="ai-label">置信度</text><text>{{aiAnalysis.confidenceText}}</text></view>
+        <view class="ai-disclaimer">{{aiAnalysis.disclaimer || 'AI 结果可能不准确，请人工核对后再提交。'}}</view>
+        <view class="suggested-text">{{aiAnalysis.suggestedText || '-'}}</view>
+        <button class="secondary-btn ai-btn" bindtap="applyAiSuggestedText">采用建议文案</button>
+      </view>
+    </view>
+
     <view class="card form-card">
       <view class="section-title">投诉类型</view>
       <view class="type-list">

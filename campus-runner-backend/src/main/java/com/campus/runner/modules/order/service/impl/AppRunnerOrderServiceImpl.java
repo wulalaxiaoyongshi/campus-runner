@@ -97,6 +97,8 @@ public class AppRunnerOrderServiceImpl
     private final EtaFeedbackService etaFeedbackService;
 
     private final DispatchRecommendationLifecycleService dispatchRecommendationLifecycleService;
+    @org.springframework.beans.factory.annotation.Value("${campus.accept.batch-recommendations:false}")
+    private boolean batchRecommendations;
     // =========================================================
     // 查询
     // =========================================================
@@ -602,10 +604,11 @@ public class AppRunnerOrderServiceImpl
          * 3. 清理该订单候选缓存。
          * 4. 清理相关跑腿员推荐缓存。
          */
-        dispatchRecommendationLifecycleService.afterOrderAssigned(
-                updatedOrder.getId(),
-                runnerId
-        );
+        if (batchRecommendations) {
+            dispatchRecommendationLifecycleService.afterRunnerAcceptedBatch(updatedOrder.getId(), runnerId);
+        } else {
+            dispatchRecommendationLifecycleService.afterOrderAssigned(updatedOrder.getId(), runnerId);
+        }
         return toRunnerOrderActionVO(
                 updatedOrder,
                 "接单成功"

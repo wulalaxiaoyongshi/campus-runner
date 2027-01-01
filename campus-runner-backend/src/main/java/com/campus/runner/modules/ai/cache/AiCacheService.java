@@ -52,15 +52,9 @@ public class AiCacheService {
             return null;
         }
 
-        String key =
-                keyBuilder.modelConfigKey(
-                        profileCode
-                );
+        String key = keyBuilder.modelConfigKey(profileCode);
 
-        String json =
-                stringRedisTemplate
-                        .opsForValue()
-                        .get(key);
+        String json = stringRedisTemplate.opsForValue().get(key);
 
         return readObject(
                 json,
@@ -385,20 +379,11 @@ public class AiCacheService {
         }
 
         try {
-            String json =
-                    objectMapper.writeValueAsString(
-                            value
-                    );
+            String json = objectMapper.writeValueAsString(value);
 
             stringRedisTemplate
                     .opsForValue()
-                    .set(
-                            key,
-                            json,
-                            Duration.ofSeconds(
-                                    ttlSeconds
-                            )
-                    );
+                    .set(key, json, Duration.ofSeconds(ttlSeconds));
 
         } catch (JsonProcessingException exception) {
             throw new BusinessException(

@@ -31,8 +31,7 @@ public class AiKnowledgeTextChunker {
      */
     public List<AiTextChunk> split(String contentText) {
 
-        String normalized =
-                normalizeContent(contentText);
+        String normalized = normalizeContent(contentText);
 
         if (!StringUtils.hasText(normalized)) {
             throw new BusinessException(
@@ -40,12 +39,7 @@ public class AiKnowledgeTextChunker {
             );
         }
 
-        int maxLength =
-                safeInt(
-                        aiProperties.getKnowledge()
-                                .getMaxDocumentContentLength(),
-                        200000
-                );
+        int maxLength = safeInt(aiProperties.getKnowledge().getMaxDocumentContentLength(), 200000);
 
         if (normalized.length() > maxLength) {
             throw new BusinessException(
@@ -54,26 +48,11 @@ public class AiKnowledgeTextChunker {
             );
         }
 
-        int chunkSize =
-                safeInt(
-                        aiProperties.getKnowledge()
-                                .getChunkSize(),
-                        800
-                );
+        int chunkSize = safeInt(aiProperties.getKnowledge().getChunkSize(), 800);
+        //相邻切片重叠长度
+        int overlap = safeInt(aiProperties.getKnowledge().getChunkOverlap(), 120);
 
-        int overlap =
-                safeInt(
-                        aiProperties.getKnowledge()
-                                .getChunkOverlap(),
-                        120
-                );
-
-        int maxChunkSize =
-                safeInt(
-                        aiProperties.getKnowledge()
-                                .getMaxChunkSize(),
-                        1200
-                );
+        int maxChunkSize = safeInt(aiProperties.getKnowledge().getMaxChunkSize(), 1200);
 
         if (chunkSize <= 0) {
             chunkSize = 800;
@@ -91,43 +70,32 @@ public class AiKnowledgeTextChunker {
             overlap = chunkSize / 4;
         }
 
-        List<AiTextChunk> chunks =
-                new ArrayList<>();
+        List<AiTextChunk> chunks = new ArrayList<>();
 
         int start = 0;
         int chunkNo = 1;
 
         while (start < normalized.length()) {
-            int end =
-                    Math.min(
+            int end = Math.min(
                             start + chunkSize,
                             normalized.length()
                     );
 
-            end =
-                    adjustEndToSentenceBoundary(
+            end = adjustEndToSentenceBoundary(
                             normalized,
                             start,
                             end,
                             maxChunkSize
                     );
 
-            String chunkContent =
-                    normalized
-                            .substring(start, end)
-                            .trim();
+            String chunkContent = normalized.substring(start, end).trim();
 
             if (StringUtils.hasText(chunkContent)) {
-                chunks.add(
-                        AiTextChunk
+                chunks.add(AiTextChunk
                                 .builder()
                                 .chunkNo(chunkNo++)
                                 .content(chunkContent)
-                                .tokenCount(
-                                        estimateTokenCount(
-                                                chunkContent
-                                        )
-                                )
+                                .tokenCount(estimateTokenCount(chunkContent))
                                 .startOffset(start)
                                 .endOffset(end)
                                 .build()
@@ -138,11 +106,7 @@ public class AiKnowledgeTextChunker {
                 break;
             }
 
-            start =
-                    Math.max(
-                            0,
-                            end - overlap
-                    );
+            start = Math.max(0, end - overlap);
         }
 
         return chunks;
@@ -184,8 +148,7 @@ public class AiKnowledgeTextChunker {
         int best = -1;
 
         for (int i = rawEnd; i > start; i--) {
-            char ch =
-                    text.charAt(i - 1);
+            char ch = text.charAt(i - 1);
 
             if (ch == '。'
                     || ch == '！'

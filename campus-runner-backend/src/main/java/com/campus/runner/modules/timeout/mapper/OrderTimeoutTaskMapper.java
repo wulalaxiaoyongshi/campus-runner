@@ -64,7 +64,7 @@ public interface OrderTimeoutTaskMapper
     );
 
     /**
-     * 根据订单 ID + 规则编码加锁查询。
+     * 插入发生业务唯一键冲突后，用共享当前读复用已提交的任务。
      */
     @Select("""
         SELECT
@@ -108,9 +108,9 @@ public interface OrderTimeoutTaskMapper
           AND rule_code = #{ruleCode}
           AND deleted = 0
         LIMIT 1
-        FOR UPDATE
+        FOR SHARE
         """)
-    OrderTimeoutTask selectByOrderIdAndRuleCodeForUpdate(
+    OrderTimeoutTask selectByOrderIdAndRuleCodeForShare(
             @Param("orderId") Long orderId,
             @Param("ruleCode") String ruleCode
     );

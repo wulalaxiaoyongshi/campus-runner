@@ -337,6 +337,16 @@ public enum ErrorCodeEnum implements ErrorCode {
     OCR_REVIEW_LOG_SAVE_FAILED(67812, "OCR复核日志保存失败"),
     OCR_RETRY_LIMIT_EXCEEDED(67813, "OCR任务重试次数已达上限"),
 
+    // P14 intelligent complaint assistant. OpenAPI reserves 67011-67012.
+    AI_COMPLAINT_ORDER_FORBIDDEN(67011, "订单不属于当前用户"),
+    AI_COMPLAINT_TEXT_UNANALYZABLE(67012, "投诉文本无法分析"),
+    AI_COMPLAINT_ANALYSIS_NOT_FOUND(67901, "投诉AI分析不存在"),
+    AI_COMPLAINT_ANALYSIS_PROCESSING(67902, "投诉AI分析正在生成"),
+    AI_COMPLAINT_ANALYSIS_STATUS_INVALID(67903, "投诉AI分析状态异常"),
+    AI_COMPLAINT_MODEL_RESULT_INVALID(67904, "投诉AI分析结果无效"),
+    AI_COMPLAINT_FEEDBACK_INVALID(67905, "投诉AI分析反馈类型不合法"),
+    AI_COMPLAINT_ANALYSIS_CONFLICT(67906, "投诉AI分析并发冲突，请稍后重试"),
+
     // =========================================================
     // P11 AI 模型配置、Prompt 与 Tool Calling 基座：68000 - 68999
     // =========================================================
@@ -401,6 +411,27 @@ public enum ErrorCodeEnum implements ErrorCode {
     AI_RETRIEVAL_QUERY_INVALID(68901, "知识库召回查询参数不合法"),
     AI_RETRIEVAL_FAILED(68902, "知识库召回失败"),
     AI_RETRIEVAL_LOG_SAVE_FAILED(68903, "知识库召回日志保存失败"),
+
+    // =========================================================
+    // P13 AI 客服、RAG、Tool Calling 与人工接管：69000 - 69999
+    // =========================================================
+
+    AI_CUSTOMER_SERVICE_UNAVAILABLE(69001, "AI服务暂不可用"),
+    AI_CUSTOMER_CONTENT_UNSAFE(69002, "内容未通过安全审核"),
+    AI_CUSTOMER_QUOTA_EXHAUSTED(69003, "用户AI配额已用尽"),
+    AI_CUSTOMER_TOOL_FAILED(69004, "工具调用失败，建议转人工"),
+    AI_CUSTOMER_SESSION_NOT_FOUND(69005, "AI客服会话不存在"),
+    AI_CUSTOMER_SESSION_FORBIDDEN(69006, "无权访问该AI客服会话"),
+    AI_CUSTOMER_SESSION_STATUS_NOT_ALLOWED(69007, "AI客服会话状态不允许当前操作"),
+    AI_CUSTOMER_MESSAGE_NOT_FOUND(69008, "AI客服消息不存在"),
+    AI_CUSTOMER_MESSAGE_FORBIDDEN(69009, "无权访问该AI客服消息"),
+    AI_CUSTOMER_FEEDBACK_INVALID(69010, "AI消息反馈不合法"),
+    AI_HUMAN_CONVERSATION_NOT_FOUND(69011, "人工客服会话不存在"),
+    AI_HUMAN_CONVERSATION_STATUS_NOT_ALLOWED(69012, "人工客服会话状态不允许当前操作"),
+    AI_HUMAN_CONVERSATION_CONCURRENT_CHANGED(69013, "人工客服会话已发生变化，请刷新后重试"),
+    AI_HUMAN_CONVERSATION_EXISTS(69014, "已存在未关闭的人工客服会话"),
+    AI_HUMAN_TARGET_ADMIN_INVALID(69015, "目标客服管理员不合法"),
+    AI_CUSTOMER_SSE_CREATE_FAILED(69016, "AI客服流式连接创建失败"),
 
     SYSTEM_ERROR(99999, "系统异常");
 

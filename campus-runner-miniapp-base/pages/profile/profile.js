@@ -154,6 +154,16 @@ Page({
       url: '/pages/conversation/list'
     })
   },
+  goAiCustomerService() {
+    wx.navigateTo({
+      url: '/pages/ai-customer-service/list'
+    })
+  },
+  goAiOrderCreate() {
+    wx.navigateTo({
+      url: '/pages/ai-order/create'
+    })
+  },
   goCredit() {
     wx.navigateTo({
       url: '/pages/credit/index'

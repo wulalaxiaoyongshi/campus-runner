@@ -26,6 +26,38 @@ public class DispatchRecommendationLifecycleServiceImpl
 
     private final DispatchCacheService dispatchCacheService;
 
+    @Override
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void afterRunnerAcceptedBatch(Long orderId, Long runnerId) {
+        List<RunnerOrderRecommendation> rows = recommendationMapper.selectByOrderId(orderId);
+        var expired = new java.util.ArrayList<Long>();
+        var runners = new java.util.LinkedHashSet<Long>();
+        for (var row : rows) {
+            if (row == null || row.getId() == null) continue;
+            if (runnerId.equals(row.getRunnerId())) {
+                updateRecommendationStatus(row, RecommendationStatusEnum.ACCEPTED.getCode(), runnerId);
+            } else if (canExpire(row.getRecommendStatus())) {
+                expired.add(row.getId());
+            }
+            if (row.getRunnerId() != null) runners.add(row.getRunnerId());
+        }
+        for (int i = 0; i < expired.size(); i += 100) {
+            var update = new LambdaUpdateWrapper<RunnerOrderRecommendation>()
+                    .in(RunnerOrderRecommendation::getId, expired.subList(i, Math.min(i + 100, expired.size())))
+                    .eq(RunnerOrderRecommendation::getOrderId, orderId)
+                    .eq(RunnerOrderRecommendation::getDeleted, NOT_DELETED)
+                    .in(RunnerOrderRecommendation::getRecommendStatus,
+                            RecommendationStatusEnum.VALID.getCode(), RecommendationStatusEnum.CLICKED.getCode())
+                    .set(RunnerOrderRecommendation::getRecommendStatus, RecommendationStatusEnum.EXPIRED.getCode())
+                    .set(RunnerOrderRecommendation::getUpdateUser, runnerId)
+                    .setSql("version = version + 1");
+            recommendationMapper.update(null, update);
+        }
+        dispatchCacheService.evictRecommendationPages(runners);
+        dispatchCacheService.evictAllCandidateListByOrder(orderId);
+        dispatchCacheService.evictDispatchLock(orderId);
+    }
+
     /**
      * 订单被接走后：
      *

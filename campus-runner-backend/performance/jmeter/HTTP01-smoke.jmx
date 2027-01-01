@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+  <hashTree>
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="A0 HTTP01 authenticated pending order">
+      <elementProp name="TestPlan.user_defined_variables" elementType="Arguments" guiclass="ArgumentsPanel" testclass="Arguments" testname="Variables">
+        <collectionProp name="Arguments.arguments"/>
+      </elementProp>
+    </TestPlan>
+    <hashTree>
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="One owner, one read">
+        <stringProp name="ThreadGroup.on_sample_error">stoptest</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" testname="Once">
+          <boolProp name="LoopController.continue_forever">false</boolProp>
+          <stringProp name="LoopController.loops">1</stringProp>
+        </elementProp>
+        <stringProp name="ThreadGroup.num_threads">1</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">1</stringProp>
+      </ThreadGroup>
+      <hashTree>
+        <JSR223Sampler guiclass="TestBeanGUI" testclass="JSR223Sampler" testname="Validate launch inputs (exclude from HTTP results)">
+          <stringProp name="scriptLanguage">groovy</stringProp>
+          <stringProp name="script"><![CDATA[
+def order = System.getenv('CAMPUS_PERF_ORDER_ID')
+def owner = System.getenv('CAMPUS_PERF_OWNER_ID')
+def token = System.getenv('CAMPUS_PERF_OWNER_TOKEN')
+if (System.getenv('CAMPUS_PERF_READY') != 'verified' ||
+    !(order ==~ /[1-9][0-9]{0,18}/) || !(owner ==~ /[1-9][0-9]{0,18}/) ||
+    !token || token.any { Character.isWhitespace(it as char) }) {
+    SampleResult.setSuccessful(false)
+    SampleResult.setResponseMessage('Missing verified performance instance or owner fixture')
+    SampleResult.setStopThread(true)
+    return
+}
+vars.put('order', order)
+vars.put('owner', owner)
+vars.put('ownerToken', token)
+SampleResult.setIgnore()
+          ]]></stringProp>
+        </JSR223Sampler>
+        <hashTree/>
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="HTTP01">
+          <elementProp name="HTTPsampler.Arguments" elementType="Arguments" guiclass="HTTPArgumentsPanel" testclass="Arguments" testname="Parameters">
+            <collectionProp name="Arguments.arguments"/>
+          </elementProp>
+          <stringProp name="HTTPSampler.domain">127.0.0.1</stringProp>
+          <stringProp name="HTTPSampler.port">8088</stringProp>
+          <stringProp name="HTTPSampler.protocol">http</stringProp>
+          <stringProp name="HTTPSampler.path">/app-api/v1/orders/${order}</stringProp>
+          <stringProp name="HTTPSampler.method">GET</stringProp>
+          <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+          <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+          <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+          <stringProp name="HTTPSampler.connect_timeout">3000</stringProp>
+          <stringProp name="HTTPSampler.response_timeout">10000</stringProp>
+        </HTTPSamplerProxy>
+        <hashTree>
+          <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="APP authentication">
+            <collectionProp name="HeaderManager.headers">
+              <elementProp name="" elementType="Header">
+                <stringProp name="Header.name">Authorization</stringProp>
+                <stringProp name="Header.value">Bearer ${ownerToken}</stringProp>
+              </elementProp>
+            </collectionProp>
+          </HeaderManager>
+          <hashTree/>
+          <JSR223Assertion guiclass="TestBeanGUI" testclass="JSR223Assertion" testname="Owner and pending state">
+            <stringProp name="scriptLanguage">groovy</stringProp>
+            <stringProp name="script"><![CDATA[
+boolean valid = false
+try {
+    def body = new groovy.json.JsonSlurper().parseText(prev.getResponseDataAsString())
+    def data = body.data
+    def dir = System.getenv('A0_EVIDENCE')
+    if (dir) {
+        def safe = [http:prev.getResponseCode(),code:body.code,success:body.success,
+            message:body.message,traceId:body.traceId,orderId:data?.orderId,userId:data?.userId,
+            runnerId:data?.runnerId,orderStatus:data?.orderStatus,payStatus:data?.payStatus,fundStatus:data?.fundStatus]
+        new File(dir,'HTTP01-' + vars.get('owner') + '.json').setText(groovy.json.JsonOutput.toJson(safe),'UTF-8')
+    }
+    valid = prev.getResponseCode() == '200' && body.success == true && body.code == 200 &&
+        data.orderId?.toString() == vars.get('order') && data.userId?.toString() == vars.get('owner') &&
+        data.orderStatus == 0 && data.payStatus == 0 && data.fundStatus == 0 && data.runnerId == null
+} catch (Exception ignored) {
+    valid = false
+}
+if (!valid) {
+    AssertionResult.setFailure(true)
+    AssertionResult.setFailureMessage('HTTP01 owner, order or pending state mismatch')
+}
+            ]]></stringProp>
+          </JSR223Assertion>
+          <hashTree/>
+        </hashTree>
+      </hashTree>
+    </hashTree>
+  </hashTree>
+</jmeterTestPlan>

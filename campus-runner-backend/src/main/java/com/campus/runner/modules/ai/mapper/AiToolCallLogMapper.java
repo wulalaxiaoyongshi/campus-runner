@@ -6,9 +6,8 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
-/**
- * P11 AI 工具调用日志 Mapper。
- */
+import java.util.List;
+
 @Mapper
 public interface AiToolCallLogMapper
         extends BaseMapper<AiToolCallLog> {
@@ -22,5 +21,16 @@ public interface AiToolCallLogMapper
         """)
     AiToolCallLog selectByToolCallId(
             @Param("toolCallId") String toolCallId
+    );
+
+    @Select("""
+        SELECT *
+        FROM ai_tool_call_log
+        WHERE related_query_id = #{queryId}
+          AND deleted = 0
+        ORDER BY create_time ASC, id ASC
+        """)
+    List<AiToolCallLog> selectByRelatedQueryId(
+            @Param("queryId") Long queryId
     );
 }
