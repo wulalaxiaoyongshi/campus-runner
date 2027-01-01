@@ -14,6 +14,9 @@ public class PriceQuoteVO {
 
     private Long id;
 
+    /** P15/OpenAPI-compatible alias of {@link #id}. */
+    private Long quoteId;
+
     private String quoteNo;
 
     private Long userId;
@@ -39,10 +42,19 @@ public class PriceQuoteVO {
      */
     private BigDecimal baseAmount;
 
+    /** Total before discount components are applied. */
+    private BigDecimal originalAmount;
+
+    /** Absolute value of all discount components. */
+    private BigDecimal discountAmount;
+
     /**
      * 最终金额。
      */
     private BigDecimal totalAmount;
+
+    /** P15 display alias; the payable amount is always the server quote total. */
+    private BigDecimal payableAmount;
 
     /**
      * 币种。
@@ -61,6 +73,9 @@ public class PriceQuoteVO {
      * 定价规则版本快照。
      */
     private String ruleVersion;
+
+    /** P15/OpenAPI-compatible alias of {@link #ruleVersion}. */
+    private String pricingVersion;
 
     /**
      * 过期时间。
@@ -83,4 +98,7 @@ public class PriceQuoteVO {
     private List<PriceQuoteComponentVO> components;
 
     private LocalDateTime createTime;
+
+    /** P15/OpenAPI-compatible alias of {@link #createTime}. */
+    private LocalDateTime generatedAt;
 }

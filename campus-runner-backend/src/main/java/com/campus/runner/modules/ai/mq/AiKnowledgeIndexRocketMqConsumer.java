@@ -33,18 +33,14 @@ import org.springframework.stereotype.Component;
         consumerGroup = "${campus-runner.ai.mq.knowledge-index-consumer-group:ai-knowledge-index-consumer-group}",
         selectorExpression = "${campus-runner.ai.mq.knowledge-index-tag:AI_KNOWLEDGE_INDEX}"
 )
-public class AiKnowledgeIndexRocketMqConsumer
-        implements RocketMQListener<MessageExt> {
+public class AiKnowledgeIndexRocketMqConsumer implements RocketMQListener<MessageExt> {
 
     private final AiKnowledgeIndexConsumeService consumeService;
 
     @Override
     public void onMessage(MessageExt messageExt) {
 
-        AiKnowledgeIndexConsumeResultVO result =
-                consumeService.consume(
-                        messageExt
-                );
+        AiKnowledgeIndexConsumeResultVO result = consumeService.consume(messageExt);
 
         if (Boolean.TRUE.equals(result.getSuccess())) {
             log.info(

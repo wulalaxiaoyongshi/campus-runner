@@ -1,7 +1,9 @@
 package com.campus.runner.modules.ai.support;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -57,22 +59,26 @@ public final class AiKnowledgeNoGenerator {
     }
 
     /**
-     * Qdrant / Memory Vector Point ID。
+     * Qdrant Vector Point ID。
      *
-     * 示例：
-     * knowledge_doc_1_ver_2_chunk_3
+     * Qdrant 只接受无符号整数或 UUID。这里根据文档、版本和切片编号
+     * 生成确定性 UUID，确保同一切片在消息重试时仍然 upsert 到同一个 Point。
      */
     public static String vectorPointId(
             Long documentId,
             Long versionId,
             Integer chunkNo) {
 
-        return "knowledge_doc_"
+        String businessKey = "knowledge_doc_"
                 + documentId
                 + "_ver_"
                 + versionId
                 + "_chunk_"
                 + chunkNo;
+
+        return UUID.nameUUIDFromBytes(
+                businessKey.getBytes(StandardCharsets.UTF_8)
+        ).toString();
     }
 
     private static String build(String prefix) {

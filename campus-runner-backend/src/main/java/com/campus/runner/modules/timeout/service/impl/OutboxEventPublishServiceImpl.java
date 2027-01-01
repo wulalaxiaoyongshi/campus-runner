@@ -15,6 +15,7 @@ import com.campus.runner.modules.timeout.service.OutboxEventPublishService;
 import com.campus.runner.modules.timeout.vo.OutboxPublishResultVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.rocketmq.client.producer.SendStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
@@ -57,8 +58,7 @@ public class OutboxEventPublishServiceImpl
     @Override
     public int publishDueEvents(int limit) {
 
-        int safeLimit =
-                normalizeLimit(limit);
+        int safeLimit = normalizeLimit(limit);
 
         LocalDateTime now =
                 LocalDateTime.now();
@@ -86,8 +86,7 @@ public class OutboxEventPublishServiceImpl
                 OutboxEvent::getId
         );
 
-        Page<OutboxEvent> page =
-                outboxEventMapper.selectPage(
+        Page<OutboxEvent> page = outboxEventMapper.selectPage(
                         new Page<>(1, safeLimit),
                         wrapper
                 );
@@ -103,7 +102,7 @@ public class OutboxEventPublishServiceImpl
         for (Long eventId : eventIds) {
             try {
                 transactionTemplate.executeWithoutResult(status ->
-                        publishOneInTransaction(eventId)
+                        publishOneInTransaction(eventId, true)
                 );
 
                 handledCount++;
@@ -125,15 +124,20 @@ public class OutboxEventPublishServiceImpl
             Long eventId) {
 
         return transactionTemplate.execute(status ->
-                publishOneInTransaction(eventId)
+                publishOneInTransaction(eventId, false)
         );
     }
 
     private OutboxPublishResultVO publishOneInTransaction(
-            Long eventId) {
+            Long eventId, boolean fromScan) {
 
-        OutboxEvent event =
-                getRequiredEventForUpdate(eventId);
+        OutboxEvent event = getRequiredEventForUpdate(eventId);
+
+        // A consumer or another publisher may have rescheduled this candidate since the scan.
+        if (fromScan && event.getNextRetryTime() != null
+                && event.getNextRetryTime().isAfter(LocalDateTime.now())) {
+            return toPublishResult(event, "事件尚未到达下次投递时间");
+        }
 
         if (OutboxEventStatusEnum.PUBLISHED
                 .getCode()
@@ -190,15 +194,10 @@ public class OutboxEventPublishServiceImpl
                             event.getScheduledTime()
                     );
 
-            markPublished(
-                    event,
-                    sendResult
-            );
+            requirePublishConfirmation(sendResult);
+            markPublished(event, sendResult);
 
-            OutboxEvent updated =
-                    outboxEventMapper.selectById(
-                            event.getId()
-                    );
+            OutboxEvent updated = outboxEventMapper.selectById(event.getId());
 
             return toPublishResult(
                     updated,
@@ -209,7 +208,8 @@ public class OutboxEventPublishServiceImpl
 
             markPublishFailed(
                     event,
-                    exception.getMessage()
+                    StringUtils.hasText(exception.getMessage())
+                            ? exception.getMessage() : exception.getClass().getSimpleName()
             );
 
             OutboxEvent updated =
@@ -221,6 +221,20 @@ public class OutboxEventPublishServiceImpl
                     updated,
                     "Outbox事件发布失败，等待重试"
             );
+        }
+    }
+
+    private void requirePublishConfirmation(DelayMessageSendResult result) {
+        if (result == null) {
+            throw new IllegalStateException("RocketMQ returned no SendResult");
+        }
+        String status = result.getSendStatus();
+        String messageId = result.getMessageId();
+        // The confirmation column is VARCHAR(128). Keep uncertain receipts in fail_reason.
+        if (!SendStatus.SEND_OK.name().equals(status)
+                || !StringUtils.hasText(messageId) || messageId.length() > 128) {
+            throw new IllegalStateException("RocketMQ publish unconfirmed: sendStatus="
+                    + truncate(status, 64) + ", messageId=" + truncate(messageId, 128));
         }
     }
 

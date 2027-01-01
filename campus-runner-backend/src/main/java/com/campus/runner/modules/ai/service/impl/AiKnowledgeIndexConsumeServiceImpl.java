@@ -108,8 +108,7 @@ public class AiKnowledgeIndexConsumeServiceImpl
                     exception.getMessage()
             );
 
-            return buildFailedResult(
-                    message,
+            return buildFailedResult(message,
                     exception.getMessage()
             );
         } catch (Exception exception) {

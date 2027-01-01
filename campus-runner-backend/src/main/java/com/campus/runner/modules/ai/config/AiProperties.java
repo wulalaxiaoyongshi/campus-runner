@@ -25,6 +25,14 @@ public class AiProperties {
 
     private Mq mq = new Mq();
 
+    private CustomerService customerService = new CustomerService();
+
+    private ComplaintAnalysis complaintAnalysis = new ComplaintAnalysis();
+
+    private OrderDraft orderDraft = new OrderDraft();
+
+    private Operations operations = new Operations();
+
     @Data
     public static class Cache {
 
@@ -274,5 +282,93 @@ public class AiProperties {
         private String knowledgeIndexConsumerGroup = "ai-knowledge-index-consumer-group";
 
         private Integer maxPublishRetryCount = 5;
+    }
+
+    @Data
+    public static class CustomerService {
+
+        private Boolean enabled = true;
+
+        private String modelProfileCode = "customer_service";
+
+        private Integer memoryMessageLimit = 20;
+
+        private Long memoryTtlSeconds = 1800L;
+
+        private Integer ragTopK = 5;
+
+        private BigDecimal ragMinScore = new BigDecimal("0.35");
+
+        private Integer maxToolRounds = 1;
+
+        private Integer maxSuggestedQuestions = 3;
+
+        private Integer chatTimeoutSeconds = 60;
+
+        private Integer streamTimeoutSeconds = 120;
+
+        private Integer sseHeartbeatSeconds = 15;
+
+        private Integer maxFileCount = 4;
+
+        private Integer maxContentLength = 4000;
+    }
+
+    @Data
+    public static class ComplaintAnalysis {
+
+        private Boolean enabled = true;
+        private String modelProfileCode = "complaint_analysis";
+        private Integer timeoutSeconds = 60;
+        private Integer maxInputLength = 4000;
+        private Integer maxEvidenceFiles = 9;
+        private Integer maxChatMessages = 50;
+        private Integer maxTimelineItems = 100;
+        private Integer maxKeyIssues = 20;
+        private Integer maxMissingEvidence = 20;
+        private Integer maxRiskSignals = 20;
+        private Integer maxRecommendedActions = 10;
+        private Integer ragTopK = 5;
+        private BigDecimal ragMinScore = new BigDecimal("0.35");
+        private Integer processingTimeoutSeconds = 180;
+        private String disclaimer = "AI 分析仅供辅助，不代表最终处理结论。";
+    }
+
+    @Data
+    public static class OrderDraft {
+        private Boolean enabled = true;
+        private String modelProfileCode = "order_draft";
+        private String promptScene = "ORDER_DRAFT";
+        private Integer draftExpireMinutes = 30;
+        private Integer maxClarificationRounds = 10;
+        private Integer maxCandidates = 5;
+        private Integer maxTextLength = 2000;
+        private Integer maxAnswerLength = 1000;
+        private Integer minDeliveryLeadMinutes = 10;
+        private Integer maxReservationDays = 7;
+    }
+
+    @Data
+    public static class Operations {
+        private Boolean enabled = true;
+        private String modelProfileCode = "ops_assistant";
+        private Integer defaultTimeRangeDays = 7;
+        private Integer maxTimeRangeDays = 90;
+        private Integer maxQuestionLength = 2000;
+        private Integer maxMetricsPerQuery = 5;
+        private Integer maxDimensionsPerQuery = 3;
+        private Integer maxFiltersPerQuery = 10;
+        private Integer maxSeriesCount = 20;
+        private Integer maxPointsPerSeries = 500;
+        private Integer maxToolRounds = 3;
+        private Integer planTimeoutSeconds = 30;
+        private Integer analysisTimeoutSeconds = 60;
+        private Integer streamTimeoutSeconds = 120;
+        private Integer sseHeartbeatSeconds = 15;
+        private Integer maxConcurrentStreamsPerAdmin = 2;
+        private Integer maxExportRows = 100000;
+        private Integer exportFileExpireDays = 7;
+        private Integer resultPreviewLength = 200;
+        private Integer maxFeedbackCommentLength = 1000;
     }
 }

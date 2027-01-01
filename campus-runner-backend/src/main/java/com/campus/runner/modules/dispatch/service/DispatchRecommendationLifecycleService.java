@@ -8,6 +8,9 @@ package com.campus.runner.modules.dispatch.service;
  */
 public interface DispatchRecommendationLifecycleService {
 
+    /** Bounded bulk path exclusively for an active runner accept transaction. */
+    void afterRunnerAcceptedBatch(Long orderId, Long runnerId);
+
     /**
      * 订单已经被某个跑腿员接走。
      *

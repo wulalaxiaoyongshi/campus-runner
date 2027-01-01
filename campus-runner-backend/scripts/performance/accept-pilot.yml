@@ -1,0 +1,26 @@
+# Explicit external pilot override only. Never loaded by ordinary startup.
+campus:
+  accept:
+    sentinel: true
+    qps: 150
+    inflight: 128
+    user-rate: 2
+    order-rate: 0
+    breaker: true
+    slow-ms: 300
+    lock: true
+    timeout-ms: 600
+    lease-ms: 30000
+    semaphore: true
+    permits: 8
+    max-waiters: 92
+    wait-ms: 8000
+    batch-recommendations: true
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 20
+server:
+  tomcat:
+    threads:
+      max: 200

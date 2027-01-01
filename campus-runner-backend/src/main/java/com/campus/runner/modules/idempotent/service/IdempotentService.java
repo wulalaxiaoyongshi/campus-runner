@@ -95,7 +95,7 @@ public class IdempotentService {
             Class<T> responseType) {
 
         IdempotentRecord existing =
-                idempotentRecordMapper.selectByKeyForUpdate(
+                idempotentRecordMapper.selectByKeyForShare(
                         idempotentKey
                 );
 

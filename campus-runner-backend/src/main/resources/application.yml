@@ -458,7 +458,7 @@ campus-runner:
         endpoint: http://192.168.89.128:6333
         api-key-ref: ""
         collection: campus_runner_knowledge
-        vector-size: 1524
+        vector-size: 1024
         distance: Cosine
         timeout-seconds: 30
     mq:
@@ -467,6 +467,45 @@ campus-runner:
       knowledge-index-consumer-group: ai-knowledge-index-consumer-group
       max-publish-retry-count: 5
 
+    complaint-analysis:
+      enabled: true
+      model-profile-code: complaint_analysis
+      timeout-seconds: 60
+      max-input-length: 4000
+      max-evidence-files: 9
+      max-chat-messages: 50
+      max-timeline-items: 100
+      max-key-issues: 20
+      max-missing-evidence: 20
+      max-risk-signals: 20
+      max-recommended-actions: 10
+      rag-top-k: 5
+      rag-min-score: 0.35
+      processing-timeout-seconds: 180
+      disclaimer: AI 分析仅供辅助，不代表最终处理结论。
+
+    order-draft:
+      enabled: true
+      model-profile-code: order_draft
+      prompt-scene: ORDER_DRAFT
+      draft-expire-minutes: 30
+      max-clarification-rounds: 10
+      max-candidates: 5
+      max-text-length: 2000
+      max-answer-length: 1000
+      min-delivery-lead-minutes: 10
+      max-reservation-days: 7
+
+    operations:
+      stream:
+        timeout-seconds: 180
+        heartbeat-seconds: 15
+        core-pool-size: 4
+        max-pool-size: 12
+        queue-capacity: 100
+        connect-timeout-millis: 5000
+        response-timeout-seconds: 180
+        max-buffer-bytes: 1048576
 
 sa-token:
   # token 名称。前端请求头用 Authorization。
@@ -495,4 +534,3 @@ sa-token:
   token-prefix: Bearer
   # 是否打印 Sa-Token 操作日志，开发环境可以打开。
   is-log: true
-

@@ -5,6 +5,8 @@ import com.campus.runner.modules.timeout.entity.OutboxEvent;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
+import java.time.LocalDateTime;
 
 /**
  * Outbox 事件 Mapper。
@@ -12,11 +14,21 @@ import org.apache.ibatis.annotations.Select;
 @Mapper
 public interface OutboxEventMapper extends BaseMapper<OutboxEvent> {
 
+    /** 同一个任务的提前投递沿用已绑定事件和 MQ keys。保留上一次发送凭据和失败计数。 */
+    @Update("""
+        UPDATE outbox_event
+        SET event_status = IF(event_status = 1, 0, event_status),
+            next_retry_time = GREATEST(COALESCE(next_retry_time, #{due}), #{due}),
+            scheduled_time = #{due}, version = version + 1, update_time = NOW(3)
+        WHERE id = #{id} AND aggregate_type = 'ORDER_TIMEOUT_TASK' AND aggregate_id = #{taskId}
+          AND event_type IN ('ORDER_TIMEOUT_CREATED','ORDER_TIMEOUT_REPUBLISH')
+          AND event_status IN (0,1,2) AND deleted = 0
+        """)
+    int deferTimeoutDelivery(@Param("id") Long id, @Param("taskId") Long taskId,
+                             @Param("due") LocalDateTime due);
+
     /**
-     * 根据 eventKey 加锁查询。
-     *
-     * 使用场景：
-     * 创建 Outbox 事件时防止重复创建。
+     * 事件业务键冲突时只读复用，避免旧快照和共享锁升级。
      */
     @Select("""
         SELECT
@@ -51,9 +63,9 @@ public interface OutboxEventMapper extends BaseMapper<OutboxEvent> {
         WHERE event_key = #{eventKey}
           AND deleted = 0
         LIMIT 1
-        FOR UPDATE
+        FOR SHARE
         """)
-    OutboxEvent selectByEventKeyForUpdate(
+    OutboxEvent selectByEventKeyForShare(
             @Param("eventKey") String eventKey
     );
 

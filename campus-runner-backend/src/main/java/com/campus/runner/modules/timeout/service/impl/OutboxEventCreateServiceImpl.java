@@ -28,8 +28,7 @@ import java.time.LocalDateTime;
  */
 @Service
 @RequiredArgsConstructor
-public class OutboxEventCreateServiceImpl
-        implements OutboxEventCreateService {
+public class OutboxEventCreateServiceImpl implements OutboxEventCreateService {
 
     private static final Long DEFAULT_SCHOOL_ID = 1L;
 
@@ -56,67 +55,26 @@ public class OutboxEventCreateServiceImpl
     private final ObjectMapper objectMapper;
 
     @Override
-    @Transactional(
-            propagation = Propagation.MANDATORY,
-            rollbackFor = Exception.class
-    )
-    public OutboxEvent createOrGetEvent(
-            OutboxEventCreateCommand command) {
+    @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
+    public OutboxEvent createOrGetEvent(OutboxEventCreateCommand command) {
 
         normalizeCommand(command);
         validateCommand(command);
 
-        OutboxEvent existing =
-                outboxEventMapper
-                        .selectByEventKeyForUpdate(
-                                command.getEventKey()
-                        );
-
-        if (existing != null
-                && !isDeleted(existing.getDeleted())) {
-
-            return existing;
-        }
-
-        try {
-            return createNewEvent(command);
-        } catch (DuplicateKeyException exception) {
-
-            OutboxEvent concurrentExisting =
-                    outboxEventMapper
-                            .selectByEventKeyForUpdate(
-                                    command.getEventKey()
-                            );
-
-            if (concurrentExisting == null
-                    || isDeleted(
-                    concurrentExisting.getDeleted())) {
-
-                throw new BusinessException(
-                        ErrorCodeEnum.SYSTEM_ERROR,
-                        "Outbox事件并发创建失败"
-                );
-            }
-
-            return concurrentExisting;
-        }
+        return createNewEvent(command);
     }
 
     private OutboxEvent createNewEvent(
             OutboxEventCreateCommand command) {
 
-        LocalDateTime now =
-                LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now();
 
-        OutboxEvent event =
-                new OutboxEvent();
+        OutboxEvent event = new OutboxEvent();
 
         event.setSchoolId(command.getSchoolId());
         event.setCampusId(command.getCampusId());
 
-        event.setEventNo(
-                timeoutNoGenerator.outboxEventNo()
-        );
+        event.setEventNo(timeoutNoGenerator.outboxEventNo());
 
         event.setEventKey(command.getEventKey());
         event.setEventType(command.getEventType());
@@ -129,13 +87,9 @@ public class OutboxEventCreateServiceImpl
         event.setMqTag(command.getMqTag());
         event.setMqKeys(command.getMqKeys());
 
-        event.setEventPayload(
-                serializePayload(command.getPayload())
-        );
+        event.setEventPayload(serializePayload(command.getPayload()));
 
-        event.setEventStatus(
-                OutboxEventStatusEnum.WAITING.getCode()
-        );
+        event.setEventStatus(OutboxEventStatusEnum.WAITING.getCode());
 
         event.setScheduledTime(command.getScheduledTime());
         event.setPublishedTime(null);
@@ -155,8 +109,20 @@ public class OutboxEventCreateServiceImpl
         event.setUpdateUser(command.getOperatorId());
         event.setDeleted(0L);
 
-        int rows =
-                outboxEventMapper.insert(event);
+        // 先插入，避免不同事件键在 RR 下锁住同一个空隙。重复键只读，不重置发布状态。
+        int rows;
+        try {
+            rows = outboxEventMapper.insert(event);
+        } catch (DuplicateKeyException exception) {
+            if (!TimeoutDuplicateKey.EVENT.matches(exception)) {
+                throw exception;
+            }
+            OutboxEvent existing = outboxEventMapper.selectByEventKeyForShare(command.getEventKey());
+            if (existing == null || isDeleted(existing.getDeleted())) {
+                throw exception;
+            }
+            return existing;
+        }
 
         if (rows != 1 || event.getId() == null) {
             throw new BusinessException(

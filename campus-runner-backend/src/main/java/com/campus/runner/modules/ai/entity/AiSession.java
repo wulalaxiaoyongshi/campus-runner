@@ -13,11 +13,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
- * P11 AI 会话基础实体。
- *
- * 对应表：ai_session
- *
- * 当前 P11 只建基础表，后续 P13-P16 会复用。
+ * P11-P16 共用的 AI 会话基础实体。
  */
 @Data
 @TableName("ai_session")
@@ -30,46 +26,23 @@ public class AiSession implements Serializable {
     private Long id;
 
     private Long schoolId;
-
     private Long campusId;
-
     private String sessionNo;
-
     private Long userId;
-
     private Long adminId;
-
-    /**
-     * AI 场景。
-     */
     private String scene;
-
     private Long relatedOrderId;
 
     /**
-     * 会话状态：1进行中，2已关闭，3已归档。
+     * 1进行中，2已关闭，3已归档。
      */
     private Integer sessionStatus;
 
     private String title;
-
-    /**
-     * 使用的模型配置编码。
-     */
     private String modelProfile;
-
-    /**
-     * 人工接管状态：0未接管，1等待人工，2人工处理中，3已关闭。
-     */
     private Integer humanStatus;
-
     private Long lastMessageId;
-
     private LocalDateTime lastMessageTime;
-
-    /**
-     * 乐观锁版本号。
-     */
     private Integer version;
 
     @TableField(fill = FieldFill.INSERT)

@@ -1,0 +1,52 @@
+server:
+  address: 127.0.0.1
+  port: 8088
+  shutdown: graceful
+  tomcat.mbeanregistry.enabled: true
+spring:
+  datasource:
+    url: jdbc:mysql://127.0.0.1:13307/${a0.schema:campus_runner_perf}?sslMode=DISABLED&allowPublicKeyRetrieval=true&connectionTimeZone=%2B08:00&forceConnectionTimeZoneToSession=true&characterEncoding=UTF-8
+    username: campus_perf
+    password: ${A0_DB}
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      connection-timeout: 30000
+  data.redis:
+    host: 127.0.0.1
+    port: 16380
+    username: campus_perf
+    password: ${A0_CACHE}
+    database: ${a0.redisdb:0}
+  flyway.enabled: false
+  sql.init.mode: never
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+management.endpoints.web.exposure.include: health,prometheus
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.campus.runner.modules.*.entity
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-not-delete-value: 0
+      logic-delete-value: UNIX_TIMESTAMP()
+  configuration.map-underscore-to-camel-case: true
+sa-token:
+  token-name: Authorization
+  token-prefix: Bearer
+  timeout: 604800
+  active-timeout: 7200
+  is-concurrent: false
+  is-share: false
+  is-read-cookie: false
+  is-read-header: true
+  is-read-body: false
+  is-log: false
+springdoc.api-docs.enabled: false
+springdoc.swagger-ui.enabled: false
+logging.level.root: WARN

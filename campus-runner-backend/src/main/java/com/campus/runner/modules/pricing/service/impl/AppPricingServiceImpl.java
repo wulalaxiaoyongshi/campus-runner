@@ -45,6 +45,7 @@ import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 
 /**
@@ -168,6 +169,7 @@ public class AppPricingServiceImpl implements AppPricingService {
                         user,
                         userId,
                         createDTO.getRequestId(),
+                        createDTO.getOrderDraftId(),
                         calculation,
                         PriceQuoteStatusEnum.VALID.getCode()
                 );
@@ -342,6 +344,7 @@ public class AppPricingServiceImpl implements AppPricingService {
                         user,
                         userId,
                         requestId,
+                        oldQuote.getOrderDraftId(),
                         calculation,
                         PriceQuoteStatusEnum.VALID.getCode()
                 );
@@ -470,6 +473,7 @@ public class AppPricingServiceImpl implements AppPricingService {
             SysUser user,
             Long operatorId,
             String requestId,
+            Long orderDraftId,
             QuoteCalculation calculation,
             Integer status) {
 
@@ -501,7 +505,7 @@ public class AppPricingServiceImpl implements AppPricingService {
                 user.getId()
         );
 
-        quote.setOrderDraftId(null);
+        quote.setOrderDraftId(orderDraftId);
 
         quote.setCategoryId(
                 calculation.category()
@@ -1029,6 +1033,10 @@ public class AppPricingServiceImpl implements AppPricingService {
                 quote.getId()
         );
 
+        vo.setQuoteId(
+                quote.getId()
+        );
+
         vo.setQuoteNo(
                 quote.getQuoteNo()
         );
@@ -1061,7 +1069,27 @@ public class AppPricingServiceImpl implements AppPricingService {
                 quote.getBaseAmount()
         );
 
+        BigDecimal discountAmount = components.stream()
+                .map(PriceQuoteComponent::getAmount)
+                .filter(Objects::nonNull)
+                .filter(amount -> amount.compareTo(BigDecimal.ZERO) < 0)
+                .map(BigDecimal::abs)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
+
+        vo.setDiscountAmount(
+                discountAmount
+        );
+
+        vo.setOriginalAmount(
+                quote.getTotalAmount().add(discountAmount).setScale(2, RoundingMode.HALF_UP)
+        );
+
         vo.setTotalAmount(
+                quote.getTotalAmount()
+        );
+
+        vo.setPayableAmount(
                 quote.getTotalAmount()
         );
 
@@ -1088,6 +1116,10 @@ public class AppPricingServiceImpl implements AppPricingService {
                 quote.getRuleVersion()
         );
 
+        vo.setPricingVersion(
+                quote.getRuleVersion()
+        );
+
         vo.setExpiresAt(
                 quote.getExpiresAt()
         );
@@ -1101,6 +1133,10 @@ public class AppPricingServiceImpl implements AppPricingService {
         );
 
         vo.setCreateTime(
+                quote.getCreateTime()
+        );
+
+        vo.setGeneratedAt(
                 quote.getCreateTime()
         );
 
@@ -1308,6 +1344,7 @@ public class AppPricingServiceImpl implements AppPricingService {
         params.put("operationType", operationType);
         params.put("userId", userId);
         params.put("requestId", createDTO.getRequestId());
+        params.put("orderDraftId", createDTO.getOrderDraftId());
         params.put("categoryId", createDTO.getCategoryId());
         params.put("pickupLocationId", createDTO.getPickupLocationId());
         params.put("deliveryLocationId", createDTO.getDeliveryLocationId());

@@ -34,10 +34,7 @@ public class OllamaEmbeddingProvider implements EmbeddingProvider {
 
     private final ObjectMapper objectMapper;
 
-    private final HttpClient httpClient =
-            HttpClient.newBuilder()
-                    .connectTimeout(Duration.ofSeconds(10))
-                    .build();
+    private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     @Override
     public List<Float> embed(String text) {
@@ -49,10 +46,7 @@ public class OllamaEmbeddingProvider implements EmbeddingProvider {
             );
         }
 
-        List<List<Float>> vectors =
-                embedBatch(
-                        List.of(text)
-                );
+        List<List<Float>> vectors = embedBatch(List.of(text));
 
         if (vectors.isEmpty()) {
             throw new BusinessException(
@@ -72,7 +66,7 @@ public class OllamaEmbeddingProvider implements EmbeddingProvider {
         }
 
         List<String> normalizedTexts =
-                texts.stream()
+                        texts.stream()
                         .filter(StringUtils::hasText)
                         .map(String::trim)
                         .toList();
@@ -82,49 +76,25 @@ public class OllamaEmbeddingProvider implements EmbeddingProvider {
         }
 
         try {
-            Map<String, Object> body =
-                    new LinkedHashMap<>();
+            Map<String, Object> body = new LinkedHashMap<>();
 
-            body.put(
-                    "model",
-                    model()
-            );
+            body.put("model", model());
 
             /*
              * Ollama /api/embed 支持 input 为字符串或字符串数组。
              * 这里统一使用数组，方便批量索引知识切片。
              */
-            body.put(
-                    "input",
-                    normalizedTexts
-            );
+            body.put("input", normalizedTexts);
 
-            String requestJson =
-                    objectMapper.writeValueAsString(
-                            body
-                    );
+            String requestJson = objectMapper.writeValueAsString(body);
 
             HttpRequest request =
                     HttpRequest
                             .newBuilder()
-                            .uri(
-                                    URI.create(
-                                            ollamaUrl()
-                                    )
-                            )
-                            .timeout(
-                                    Duration.ofSeconds(
-                                            timeoutSeconds()
-                                    )
-                            )
-                            .header(
-                                    "Content-Type",
-                                    "application/json"
-                            )
-                            .POST(
-                                    HttpRequest.BodyPublishers
-                                            .ofString(requestJson)
-                            )
+                            .uri(URI.create(ollamaUrl()))
+                            .timeout(Duration.ofSeconds(timeoutSeconds()))
+                            .header("Content-Type", "application/json")
+                            .POST(HttpRequest.BodyPublishers.ofString(requestJson))
                             .build();
 
             HttpResponse<String> response =
@@ -218,8 +188,7 @@ public class OllamaEmbeddingProvider implements EmbeddingProvider {
     @Override
     public String model() {
 
-        String model =
-                aiProperties
+        String model = aiProperties
                         .getKnowledge()
                         .getOllama()
                         .getEmbeddingModel();

@@ -67,8 +67,8 @@ public interface IdempotentRecordMapper
     /**
      * 使用当前读查询幂等记录。
      *
-     * FOR UPDATE 可以避免 MySQL 可重复读快照看不到
-     * 另一个事务刚刚提交的幂等记录。
+     * 重复请求只校验并回放响应。共享锁定读可见并发提交的记录，
+     * 同键读者可以同时持锁，无需将重复键检查取得的 S 锁升级为 X 锁。
      */
     @Select("""
         SELECT
@@ -90,9 +90,9 @@ public interface IdempotentRecordMapper
         WHERE idempotent_key = #{idempotentKey}
           AND deleted = 0
         LIMIT 1
-        FOR UPDATE
+        FOR SHARE
         """)
-    IdempotentRecord selectByKeyForUpdate(
+    IdempotentRecord selectByKeyForShare(
             @Param("idempotentKey") String idempotentKey
     );
 
@@ -100,7 +100,7 @@ public interface IdempotentRecordMapper
      * 将幂等请求标记为处理成功，并保存响应结果。
      */
     @Update("""
-        UPDATE idempotent_record
+        UPDATE idempotent_record FORCE INDEX (uk_idempotent_key)
         SET process_status = 1,
             response_body = #{responseBody},
             update_user = #{operatorId},

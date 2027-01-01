@@ -21,6 +21,7 @@ import com.campus.runner.modules.timeout.enums.OrderTimeoutActionEnum;
 import com.campus.runner.modules.timeout.enums.OrderTimeoutTaskStatusEnum;
 import com.campus.runner.modules.timeout.mapper.MqConsumeRecordMapper;
 import com.campus.runner.modules.timeout.mapper.OrderTimeoutTaskMapper;
+import com.campus.runner.modules.timeout.mapper.OutboxEventMapper;
 import com.campus.runner.modules.timeout.mq.OrderTimeoutMessage;
 import com.campus.runner.modules.timeout.service.OrderTimeoutConsumeService;
 import com.campus.runner.modules.timeout.vo.OrderTimeoutConsumeResultVO;
@@ -117,6 +118,7 @@ public class OrderTimeoutConsumeServiceImpl
     private final MqConsumeRecordMapper mqConsumeRecordMapper;
 
     private final OrderTimeoutTaskMapper orderTimeoutTaskMapper;
+    private final OutboxEventMapper outboxEventMapper;
 
     private final CampusOrderMapper campusOrderMapper;
 
@@ -179,15 +181,19 @@ public class OrderTimeoutConsumeServiceImpl
                 );
 
         try {
-            return transactionTemplate.execute(status ->
-                    doConsumeInTransaction(
-                            messageExt,
-                            message,
-                            consumeKey,
-                            consumeTime
-                    )
-            );
-        } catch (Exception exception) {
+            return transactionTemplate.execute(status -> {
+                try {
+                    return doConsumeInTransaction(messageExt, message, consumeKey, consumeTime);
+                } catch (DeferralUnavailable failure) {
+                    throw failure;
+                } catch (RuntimeException failure) {
+                    throw new ConsumptionFailure(failure);
+                }
+            });
+        } catch (ConsumptionFailure rolledBack) {
+            // Only compensate a failed callback after rollback. A transaction manager
+            // failure (including uncertain commit) must escape to the listener.
+            RuntimeException exception = rolledBack.failure;
 
             log.error(
                     "订单超时消息消费失败，consumeKey={}, messageId={}, body={}",
@@ -237,7 +243,7 @@ public class OrderTimeoutConsumeServiceImpl
      * 正常消费事务。
      *
      * 事务内包含：
-     * 1. 消费幂等记录；
+     * 1. 锁定业务任务，提前消息持久化延后投递，其余消息检查消费幂等记录；
      * 2. 任务状态抢占；
      * 3. 订单状态二次校验；
      * 4. 条件关闭订单；
@@ -265,11 +271,20 @@ public class OrderTimeoutConsumeServiceImpl
         String messageKeys =
                 messageExt.getKeys();
 
+        OrderTimeoutTask task = getRequiredTaskForUpdate(message.getTaskId());
+        boolean finished = OrderTimeoutTaskStatusEnum.isFinished(task.getTaskStatus());
+        if (!finished && task.getTimeoutTime() != null
+                && task.getTimeoutTime().isAfter(LocalDateTime.now().plusSeconds(3))) {
+            deferDelivery(task);
+            return buildResult(true, true, false, task, null, consumeKey, messageId,
+                    messageKeys, consumeTime, "未到超时时间，已持久化到期投递安排");
+        }
+
         /*
-         * 1. 创建消费幂等记录。
+         * 创建或检查消费幂等记录。
          *
          * 如果 consumeKey 已存在：
-         * - SUCCESS：说明已经处理成功，直接跳过。
+         * - SUCCESS：通常直接跳过。兼容旧版本提前 ACK 后仍 WAITING 的同一任务。
          * - FAILED：允许再次进入处理。
          * - PROCESSING：理论上很少见，直接跳过避免并发重复处理。
          */
@@ -293,10 +308,14 @@ public class OrderTimeoutConsumeServiceImpl
                                     consumeKey
                             );
 
+            boolean legacyWaitingTask = existing != null
+                    && task.getId().equals(existing.getBizId())
+                    && OrderTimeoutTaskStatusEnum.WAITING.getCode().equals(task.getTaskStatus());
             if (existing != null
                     && MqConsumeStatusEnum.SUCCESS
                     .getCode()
-                    .equals(existing.getConsumeStatus())) {
+                    .equals(existing.getConsumeStatus())
+                    && !legacyWaitingTask) {
 
                 return OrderTimeoutConsumeResultVO.builder()
                         .success(true)
@@ -337,18 +356,9 @@ public class OrderTimeoutConsumeServiceImpl
         }
 
         /*
-         * 2. 查询并锁定超时任务。
+         * 任务已终态，直接跳过并标记消费成功。
          */
-        OrderTimeoutTask task =
-                getRequiredTaskForUpdate(
-                        message.getTaskId()
-                );
-
-        /*
-         * 3. 任务已终态，直接跳过并标记消费成功。
-         */
-        if (OrderTimeoutTaskStatusEnum.isFinished(
-                task.getTaskStatus())) {
+        if (finished) {
 
             mqConsumeRecordMapper.markSuccess(
                     consumeKey
@@ -369,33 +379,7 @@ public class OrderTimeoutConsumeServiceImpl
         }
 
         /*
-         * 4. 极端情况下如果消息提前投递，任务保持 WAITING。
-         * 后续补偿扫描会再次发布。
-         */
-        if (task.getTimeoutTime() != null
-                && task.getTimeoutTime()
-                .isAfter(LocalDateTime.now().plusSeconds(3))) {
-
-            mqConsumeRecordMapper.markSuccess(
-                    consumeKey
-            );
-
-            return buildResult(
-                    true,
-                    true,
-                    false,
-                    task,
-                    null,
-                    consumeKey,
-                    messageId,
-                    messageKeys,
-                    consumeTime,
-                    "未到超时时间，本次消费跳过"
-            );
-        }
-
-        /*
-         * 5. 抢占任务：WAITING / FAILED -> PROCESSING。
+         * 抢占任务：WAITING / FAILED -> PROCESSING。
          */
         task =
                 acquireTaskProcessing(task);
@@ -660,11 +644,6 @@ public class OrderTimeoutConsumeServiceImpl
                     "订单状态并发变化，超时关闭跳过"
             );
 
-            CampusOrder latestOrder =
-                    campusOrderMapper.selectById(
-                            order.getId()
-                    );
-
             OrderTimeoutTask updated =
                     orderTimeoutTaskMapper.selectById(
                             task.getId()
@@ -675,7 +654,7 @@ public class OrderTimeoutConsumeServiceImpl
                     true,
                     false,
                     updated,
-                    latestOrder,
+                    null,
                     consumeKey,
                     messageId,
                     messageKeys,
@@ -729,6 +708,32 @@ public class OrderTimeoutConsumeServiceImpl
                 consumeTime,
                 "订单超时自动关闭成功"
         );
+    }
+
+    private void deferDelivery(OrderTimeoutTask task) {
+        try {
+            int updated = outboxEventMapper.deferTimeoutDelivery(
+                    task.getOutboxEventId(), task.getId(), task.getTimeoutTime());
+            if (updated != 1) {
+                throw new IllegalStateException("超时任务没有可重新投递的关联事件");
+            }
+        } catch (RuntimeException failure) {
+            throw new DeferralUnavailable(task.getId(), failure);
+        }
+    }
+
+    private static final class DeferralUnavailable extends RuntimeException {
+        DeferralUnavailable(Long taskId, RuntimeException cause) {
+            super("无法持久化超时任务的到期投递安排，taskId=" + taskId, cause);
+        }
+    }
+
+    private static final class ConsumptionFailure extends RuntimeException {
+        private final RuntimeException failure;
+        ConsumptionFailure(RuntimeException failure) {
+            super(failure);
+            this.failure = failure;
+        }
     }
 
     private OrderTimeoutTask acquireTaskProcessing(
@@ -1224,6 +1229,11 @@ public class OrderTimeoutConsumeServiceImpl
         try {
             transactionTemplate.executeWithoutResult(status -> {
 
+                // 与正常消费相同，先锁任务再写消费记录。
+                if (message != null && message.getTaskId() != null) {
+                    markTaskFailedForRetry(message.getTaskId(), exception.getMessage());
+                }
+
                 mqConsumeRecordMapper.tryInsertProcessing(
                         properties.getConsumerGroup(),
                         topic,
@@ -1244,14 +1254,6 @@ public class OrderTimeoutConsumeServiceImpl
                         )
                 );
 
-                if (message != null
-                        && message.getTaskId() != null) {
-
-                    markTaskFailedForRetry(
-                            message.getTaskId(),
-                            exception.getMessage()
-                    );
-                }
             });
         } catch (Exception recordException) {
             log.error(

@@ -37,6 +37,22 @@ public class DispatchCacheService {
 
     private final DispatchProperties dispatchProperties;
 
+    // AppDispatchServiceImpl normalizes the only list cache writer to limits 1..50.
+    // Bound multi-key DEL commands and avoid a key-space search per recommendation.
+    public void evictRecommendationPages(Set<Long> runners) {
+        var keys = new java.util.ArrayList<String>(1000);
+        for (Long id : runners) {
+            for (int limit = 1; limit <= 50; limit++) {
+                keys.add(keyBuilder.recommendationKey(id, limit));
+            }
+            if (keys.size() == 1000) {
+                redisTemplate.delete(keys);
+                keys.clear();
+            }
+        }
+        if (!keys.isEmpty()) redisTemplate.delete(keys);
+    }
+
     /**
      * 获取派单配置缓存。
      */
