@@ -27,6 +27,7 @@ function request(options) {
   const token = storage.getToken()
   const needToken = options.needToken !== false
   const silent = !!options.silent
+  const customHeaders = Object.assign({}, options.header || {}, options.headers || {})
 
   return new Promise((resolve, reject) => {
     wx.request({
@@ -34,10 +35,13 @@ function request(options) {
       method: options.method || 'GET',
       data: options.data || {},
       timeout: 10000,
-      header: {
-        'Content-Type': 'application/json',
-        Authorization: needToken && token ? 'Bearer ' + token : ''
-      },
+      header: Object.assign(
+        {
+          'Content-Type': 'application/json',
+          Authorization: needToken && token ? 'Bearer ' + token : ''
+        },
+        customHeaders
+      ),
 
       success(res) {
         const httpStatus = res.statusCode

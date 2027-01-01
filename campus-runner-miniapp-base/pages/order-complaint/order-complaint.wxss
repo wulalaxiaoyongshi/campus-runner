@@ -152,6 +152,59 @@
   width: 100% !important;
 }
 
+.ai-card {
+  border: 1rpx solid #dbeafe;
+}
+
+.ai-input {
+  min-height: 180rpx;
+}
+
+.ai-btn {
+  width: 100% !important;
+  margin-top: 18rpx !important;
+}
+
+.ai-result {
+  margin-top: 20rpx;
+  padding: 18rpx;
+  background: #f7f8fa;
+  border-radius: 16rpx;
+}
+
+.ai-row {
+  display: flex;
+  gap: 14rpx;
+  padding: 10rpx 0;
+  color: #4b5563;
+  font-size: 25rpx;
+  line-height: 1.5;
+}
+
+.ai-label {
+  flex-shrink: 0;
+  width: 132rpx;
+  color: #111827;
+  font-weight: 700;
+}
+
+.ai-disclaimer,
+.suggested-text {
+  margin-top: 14rpx;
+  padding: 14rpx;
+  color: #8a5a00;
+  background: #fff7e6;
+  border-radius: 12rpx;
+  font-size: 24rpx;
+  line-height: 1.5;
+}
+
+.suggested-text {
+  color: #1f2937;
+  background: #ffffff;
+  white-space: pre-wrap;
+}
+
 button::after {
   border: none;
 }

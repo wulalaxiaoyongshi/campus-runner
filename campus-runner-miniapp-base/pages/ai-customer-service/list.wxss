@@ -1,0 +1,77 @@
+.ai-service-page {
+  padding-bottom: 32rpx;
+}
+
+.create-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.section-title {
+  color: #1f2937;
+  font-size: 34rpx;
+  font-weight: 700;
+}
+
+.section-desc {
+  color: #6b7280;
+  font-size: 26rpx;
+  line-height: 1.5;
+}
+
+.title-input {
+  height: 76rpx;
+  padding: 0 20rpx;
+  background: #f7f8fa;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+}
+
+.session-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.session-card {
+  margin-top: 0;
+}
+
+.session-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.session-title {
+  min-width: 0;
+  color: #111827;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.status-tag {
+  flex-shrink: 0;
+  padding: 6rpx 14rpx;
+  color: #1989fa;
+  background: #e8f3ff;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+}
+
+.session-message {
+  margin-top: 12rpx;
+  color: #4b5563;
+  font-size: 26rpx;
+  line-height: 1.5;
+}
+
+.session-time,
+.load-more {
+  margin-top: 12rpx;
+  color: #9ca3af;
+  font-size: 24rpx;
+  text-align: center;
+}

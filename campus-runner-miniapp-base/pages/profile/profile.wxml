@@ -64,6 +64,20 @@
         </view>
         <view class="menu-arrow">›</view>
       </view>
+      <view class="menu-item" bindtap="goAiCustomerService">
+        <view>
+          <view class="menu-title">AI 客服</view>
+          <view class="menu-desc">智能问答、AI 回复反馈和转人工</view>
+        </view>
+        <view class="menu-arrow">›</view>
+      </view>
+      <view class="menu-item" bindtap="goAiOrderCreate">
+        <view>
+          <view class="menu-title">智能下单</view>
+          <view class="menu-desc">用自然语言生成订单草稿和报价</view>
+        </view>
+        <view class="menu-arrow">›</view>
+      </view>
       <view class="menu-item" bindtap="goCredit">
         <view>
           <view class="menu-title">我的信用</view>

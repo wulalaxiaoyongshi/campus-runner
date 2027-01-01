@@ -4,6 +4,7 @@
 
 const auth = require('../../utils/auth')
 const orderService = require('../../services/order')
+const aiComplaintService = require('../../services/ai-complaint')
 const { createRequestId } = require('../../utils/request-id')
 const { FILE_BIZ_TYPE } = require('../../constants/file')
 const { COMPLAINT_TYPE_OPTIONS, getComplaintTypeText } = require('../../constants/complaint')
@@ -43,7 +44,11 @@ Page({
     contentMinLength: CONTENT_MIN_LENGTH,
     contentMaxLength: CONTENT_MAX_LENGTH,
     maxEvidenceCount: MAX_EVIDENCE_COUNT,
-    complaintRequestId: ''
+    complaintRequestId: '',
+
+    aiRawContent: '',
+    aiAnalyzing: false,
+    aiAnalysis: null
   },
 
   onLoad(options) {
@@ -154,6 +159,95 @@ Page({
   onComplaintContentInput(event) {
     this.setData({
       complaintContent: event.detail.value || '',
+      complaintRequestId: ''
+    })
+  },
+
+  onAiRawContentInput(event) {
+    this.setData({
+      aiRawContent: event.detail.value || ''
+    })
+  },
+
+  formatAiAnalysis(analysis) {
+    if (!analysis) return null
+
+    return {
+      ...analysis,
+      keyIssuesText: (analysis.keyIssues || []).join('、'),
+      missingEvidenceText: (analysis.missingEvidence || []).join('、'),
+      riskSignalsText: (analysis.riskSignals || []).join('、'),
+      recommendedActionsText: (analysis.recommendedActions || []).join('、'),
+      suggestedComplaintTypeText:
+        getComplaintTypeText(analysis.suggestedComplaintType) || analysis.suggestedComplaintType || '-',
+      timelineText: (analysis.timeline || [])
+        .map(function (item) {
+          if (!item) return ''
+          const time = item.occurredAt || item.time || ''
+          const title = item.title || item.event || item.eventType || ''
+          const content = item.content || item.summary || ''
+          return [time, title, content].filter(Boolean).join(' ')
+        })
+        .filter(Boolean)
+        .join('\n'),
+      confidenceText:
+        analysis.confidence === undefined || analysis.confidence === null
+          ? '-'
+          : `${Math.round(Number(analysis.confidence) * 100)}%`
+    }
+  },
+
+  async analyzeComplaintDraft() {
+    const rawContent = (this.data.aiRawContent || this.data.complaintContent || '').trim()
+
+    if (rawContent.length < CONTENT_MIN_LENGTH) {
+      wx.showToast({
+        title: '请先输入投诉原始内容',
+        icon: 'none'
+      })
+      return
+    }
+
+    this.setData({
+      aiAnalyzing: true
+    })
+
+    try {
+      const analysis = await aiComplaintService.analyzeComplaintDraft({
+        requestId: createRequestId(),
+        orderId: this.data.orderId,
+        complaintText: rawContent,
+        evidenceFileIds: this.data.evidenceFileIds
+      })
+
+      this.setData({
+        aiAnalysis: this.formatAiAnalysis(analysis)
+      })
+    } catch (error) {
+      wx.showToast({
+        title: 'AI 整理失败，可继续普通投诉',
+        icon: 'none'
+      })
+    } finally {
+      this.setData({
+        aiAnalyzing: false
+      })
+    }
+  },
+
+  applyAiSuggestedText() {
+    const analysis = this.data.aiAnalysis
+
+    if (!analysis || !analysis.suggestedText) {
+      wx.showToast({
+        title: '暂无建议文案',
+        icon: 'none'
+      })
+      return
+    }
+
+    this.setData({
+      complaintContent: analysis.suggestedText,
       complaintRequestId: ''
     })
   },
