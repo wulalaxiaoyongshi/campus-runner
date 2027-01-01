@@ -101,3 +101,37 @@ export type AdminComplaintHandleVO = {
   handleResult?: string
   handleAction?: string
 }
+
+export type AiRequestIdBody = {
+  requestId: string
+}
+
+export type AiComplaintTimelineItemVO = {
+  eventType?: string
+  title?: string
+  content?: string
+  operator?: Record<string, unknown>
+  occurredAt?: string
+}
+
+export type AiComplaintAnalysisVO = {
+  analysisId: number
+  orderId?: number
+  complaintId?: number
+  summary?: string
+  suggestedComplaintType?: number
+  keyIssues?: string[]
+  timeline?: AiComplaintTimelineItemVO[]
+  missingEvidence?: string[]
+  riskSignals?: string[]
+  recommendedActions?: string[]
+  suggestedText?: string
+  confidence?: number
+  disclaimer?: string
+  createTime?: string
+}
+
+export type AiComplaintAnalysisFeedbackRequest = {
+  feedbackType: 'ACCURATE' | 'PARTIALLY_ACCURATE' | 'INACCURATE' | 'UNSAFE'
+  comment?: string
+}

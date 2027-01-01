@@ -90,7 +90,7 @@ export const constantRouterMap: AppRouteRecordRaw[] = [
  * 3. route.name 不能和其他路由重复。
  * 4. component 路径必须和 src/views/AdminUser/index.vue 完全一致。
  */
-export const asyncRouterMap: AppRouteRecordRaw[] = [
+const legacyAsyncRouterMap: AppRouteRecordRaw[] = [
   {
     path: '/dashboard',
     component: Layout,
@@ -551,10 +551,34 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
         'ai:tool:query',
         'ai:tool-call-log:query',
         'ai-knowledge:manage',
-        'ai-knowledge:document:query'
+        'ai-knowledge:document:query',
+        'ai-customer-service:query',
+        'ai-customer-service:analysis',
+        'ai-operations:query',
+        'ai-operations:execute'
       ]
     },
     children: [
+      {
+        path: 'customer-service',
+        name: 'AdminAiCustomerService',
+        component: () => import('@/views/AdminAi/CustomerService.vue'),
+        meta: {
+          title: 'AI 客服工作台',
+          icon: 'ep:service',
+          permission: ['ai-customer-service:query', 'ai-customer-service:analysis']
+        }
+      },
+      {
+        path: 'operations',
+        name: 'AdminAiOperations',
+        component: () => import('@/views/AdminAi/Operations.vue'),
+        meta: {
+          title: '运营 AI 助手',
+          icon: 'ep:data-analysis',
+          permission: ['ai-operations:query', 'ai-operations:execute']
+        }
+      },
       {
         path: 'knowledge',
         name: 'AdminAiKnowledge',
@@ -677,6 +701,293 @@ export const asyncRouterMap: AppRouteRecordRaw[] = [
           permission: 'platform-income:list'
         }
       }
+    ]
+  }
+]
+
+const findLegacyRoute = (
+  name: string,
+  routes: AppRouteRecordRaw[] = legacyAsyncRouterMap
+): AppRouteRecordRaw | undefined => {
+  for (const route of routes) {
+    if (route.name === name) {
+      return route
+    }
+
+    if (route.children?.length) {
+      const child = findLegacyRoute(name, route.children)
+      if (child) {
+        return child
+      }
+    }
+  }
+}
+
+const getLegacyRoute = (name: string): AppRouteRecordRaw => {
+  const route = findLegacyRoute(name)
+  if (route) {
+    return route
+  }
+  throw new Error(`Legacy route not found: ${name}`)
+}
+
+const reuseRoute = (
+  name: string,
+  overrides: Partial<AppRouteRecordRaw> = {}
+): AppRouteRecordRaw => {
+  const source = getLegacyRoute(name)
+  const { meta: overrideMeta, ...restOverrides } = overrides
+
+  return {
+    ...source,
+    ...restOverrides,
+    meta: {
+      ...(source.meta || {}),
+      ...(overrideMeta || {})
+    }
+  } as AppRouteRecordRaw
+}
+
+export const asyncRouterMap: AppRouteRecordRaw[] = [
+  {
+    path: '/dashboard',
+    component: Layout,
+    redirect: '/dashboard/overview',
+    name: 'Dashboard',
+    meta: {
+      title: '工作台',
+      icon: 'ep:odometer',
+      permission: 'dashboard:view'
+    },
+    children: [reuseRoute('AdminDashboardOverview')]
+  },
+  {
+    path: '/order-manage',
+    component: Layout,
+    redirect: '/order-manage/orders',
+    name: 'OrderFulfillment',
+    meta: {
+      title: '订单履约',
+      icon: 'ep:tickets',
+      alwaysShow: true
+    },
+    children: [
+      reuseRoute('AdminOrderManage'),
+      reuseRoute('AdminDispatchManage'),
+      reuseRoute('AdminOrderTimeoutManage', {
+        path: 'order-timeout',
+        alias: '/order-timeout',
+        meta: {
+          title: '订单超时',
+          icon: 'ep:timer'
+        }
+      }),
+      reuseRoute('AdminEtaManage', {
+        path: 'eta',
+        alias: '/eta/manage',
+        meta: {
+          title: 'ETA 配送预测',
+          icon: 'ep:timer'
+        }
+      }),
+      reuseRoute('RealtimeConversationManage', {
+        path: 'realtime-conversations',
+        alias: '/realtime/conversations',
+        meta: {
+          title: '实时会话监管',
+          icon: 'ep:chat-line-round'
+        }
+      })
+    ]
+  },
+  {
+    path: '/service-review',
+    component: Layout,
+    redirect: '/service-review/after-sales',
+    name: 'ServiceReviewManage',
+    meta: {
+      title: '售后与评价',
+      icon: 'ep:service',
+      alwaysShow: true
+    },
+    children: [
+      reuseRoute('AdminAfterSalesManage', {
+        path: 'after-sales',
+        alias: '/order-manage/after-sales'
+      }),
+      reuseRoute('AdminComplaintManage', {
+        path: 'complaints',
+        alias: '/order-manage/complaints'
+      }),
+      reuseRoute('AdminCancelRequestManage', {
+        path: 'cancel-requests',
+        alias: '/order-manage/cancel-requests'
+      }),
+      reuseRoute('AdminReviewCreditManage', {
+        path: 'review-credit',
+        alias: '/review-credit',
+        meta: {
+          title: '评价与信用管理',
+          icon: 'ep:star'
+        }
+      })
+    ]
+  },
+  {
+    path: '/user-runner',
+    component: Layout,
+    redirect: '/user-runner/app-users',
+    name: 'UserRunnerManage',
+    meta: {
+      title: '用户与跑腿员',
+      icon: 'ep:user',
+      alwaysShow: true
+    },
+    children: [
+      reuseRoute('AdminUser', {
+        path: 'app-users',
+        alias: '/user-manage/app-users'
+      }),
+      reuseRoute('AdminRunnerApplicationManage', {
+        path: 'runner-applications',
+        alias: '/system-manage/applications'
+      }),
+      reuseRoute('AdminRunnerManage', {
+        path: 'runners',
+        alias: '/system-manage/runners'
+      })
+    ]
+  },
+  {
+    path: '/campus-config',
+    component: Layout,
+    redirect: '/campus-config/organization',
+    name: 'CampusConfigManage',
+    meta: {
+      title: '校园基础配置',
+      icon: 'ep:office-building',
+      alwaysShow: true
+    },
+    children: [
+      reuseRoute('AdminOrganizationManage', {
+        path: 'organization',
+        alias: '/system-manage/organization'
+      }),
+      reuseRoute('AdminCategoryManage', {
+        path: 'categories',
+        alias: '/system-manage/categories',
+        meta: {
+          title: '服务分类'
+        }
+      }),
+      reuseRoute('AdminLocationManage', {
+        path: 'locations',
+        alias: '/system-manage/locations'
+      }),
+      reuseRoute('AdminNoticeManage', {
+        path: 'notices',
+        alias: '/system-manage/notices'
+      })
+    ]
+  },
+  {
+    path: '/finance-manage',
+    component: Layout,
+    redirect: '/finance-manage/payment-records',
+    name: 'FinanceManage',
+    meta: {
+      title: '财务结算',
+      icon: 'ep:money',
+      alwaysShow: true
+    },
+    children: [
+      reuseRoute('AdminWalletManage'),
+      reuseRoute('AdminWalletFlowManage'),
+      reuseRoute('AdminWithdrawManage'),
+      reuseRoute('AdminPaymentRecordManage'),
+      reuseRoute('AdminRefundRecordManage'),
+      reuseRoute('AdminOrderFundManage'),
+      reuseRoute('AdminPlatformIncomeManage')
+    ]
+  },
+  {
+    path: '/strategy-risk',
+    component: Layout,
+    redirect: '/strategy-risk/pricing-rules',
+    name: 'StrategyRiskManage',
+    meta: {
+      title: '策略与风控',
+      icon: 'ep:operation',
+      alwaysShow: true
+    },
+    children: [
+      reuseRoute('AdminPricingRuleManage', {
+        path: 'pricing-rules',
+        alias: '/pricing/rules',
+        meta: {
+          title: '智能定价',
+          icon: 'ep:price-tag'
+        }
+      }),
+      reuseRoute('AdminRiskManage', {
+        path: 'risk',
+        alias: '/risk/manage',
+        meta: {
+          title: '风控管理',
+          icon: 'ep:warning-filled'
+        }
+      })
+    ]
+  },
+  {
+    path: '/ai',
+    component: Layout,
+    redirect: '/ai/customer-service',
+    name: 'AiManage',
+    meta: {
+      title: 'AI 能力中心',
+      icon: 'ep:cpu',
+      alwaysShow: true
+    },
+    children: [
+      reuseRoute('AdminAiCustomerService'),
+      reuseRoute('AdminAiOperations'),
+      reuseRoute('AdminAiKnowledge'),
+      reuseRoute('AdminOcrManage', {
+        path: 'ocr-jobs',
+        alias: '/ocr/jobs',
+        meta: {
+          title: 'OCR 任务管理',
+          icon: 'ep:document-copy'
+        }
+      }),
+      reuseRoute('AdminAiModelConfig'),
+      reuseRoute('AdminAiTools'),
+      reuseRoute('AdminAiToolCallLogs')
+    ]
+  },
+  {
+    path: '/system-manage',
+    component: Layout,
+    redirect: '/system-manage/monitor',
+    name: 'SystemManage',
+    meta: {
+      title: '系统运维',
+      icon: 'ep:setting',
+      alwaysShow: true
+    },
+    children: [
+      reuseRoute('AdminMonitorAlertManage', {
+        path: 'monitor',
+        alias: '/monitor'
+      }),
+      reuseRoute('AdminFileManage'),
+      reuseRoute('RbacAdminManage'),
+      reuseRoute('RbacRoleManage'),
+      reuseRoute('AdminSystemConfigManage'),
+      reuseRoute('AdminAuditLogManage'),
+      reuseRoute('AdminLoginLogManage'),
+      reuseRoute('AdminIdempotentRecordManage')
     ]
   }
 ]

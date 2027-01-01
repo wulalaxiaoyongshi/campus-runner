@@ -14,7 +14,6 @@ import type {
   RiskEventVO,
   RiskOperationVO,
   RiskRuleCreateRequest,
-  RiskRuleDeleteRequest,
   RiskRulePageQueryParams,
   RiskRuleUpdateRequest,
   RiskRuleVO,
@@ -126,13 +125,9 @@ export const updateRiskRule = (
   })
 }
 
-export const deleteRiskRule = (
-  ruleId: number,
-  data: RiskRuleDeleteRequest
-): Promise<IResponse<RiskOperationVO>> => {
+export const deleteRiskRule = (ruleId: number): Promise<IResponse<boolean>> => {
   return request.delete({
-    url: `/risk/rules/${ruleId}`,
-    data
+    url: `/risk/rules/${ruleId}`
   })
 }
 

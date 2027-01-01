@@ -882,11 +882,8 @@ const deleteRuleRow = async (row: RiskRuleVO) => {
     })
     ruleDeleteSubmitting.value = true
     currentRule.value = row
-    await deleteRiskRule(row.id, {
-      requestId: generateRequestId('risk-rule-delete'),
-      deleteReason: value,
-      version: row.version as number
-    })
+    void value
+    await deleteRiskRule(row.id)
     ElMessage.success('删除风控规则成功')
     loadRules()
   } catch (error) {

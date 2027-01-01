@@ -3,9 +3,13 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import {
+  feedbackComplaintAiAnalysis,
+  generateComplaintAiAnalysis,
   getAdminComplaintDetailApi,
   getAdminComplaintPageApi,
-  handleAdminComplaintApi
+  getComplaintAiAnalysis,
+  handleAdminComplaintApi,
+  regenerateComplaintAiAnalysis
 } from '@/api/adminComplaint'
 import type {
   AdminComplaintDetailVO,
@@ -13,6 +17,7 @@ import type {
   AdminComplaintHandleRequest,
   AdminComplaintPageQueryParams,
   AdminComplaintPageVO,
+  AiComplaintAnalysisVO,
   ComplaintEvidenceVO
 } from '@/api/adminComplaint/types'
 import type { AdminFileVO } from '@/api/adminFile/types'
@@ -52,6 +57,9 @@ const currentComplaintId = ref<number | null>(null)
 const currentComplaint = ref<AdminComplaintDetailVO | null>(null)
 const handleTarget = ref<AdminComplaintPageVO | AdminComplaintDetailVO | null>(null)
 const previewFile = ref<AdminFileVO | null>(null)
+const aiAnalysis = ref<AiComplaintAnalysisVO | null>(null)
+const aiAnalysisLoading = ref(false)
+const aiAnalysisSubmitting = ref(false)
 const createTimeRange = ref<[string, string] | []>([])
 const handleFormRef = ref<FormInstance>()
 
@@ -176,6 +184,71 @@ const loadComplaintDetail = async (complaintId = currentComplaintId.value) => {
   }
 }
 
+const loadComplaintAiAnalysis = async (complaintId = currentComplaintId.value) => {
+  if (!complaintId || !hasPermission('complaint:ai-analysis')) return
+
+  aiAnalysisLoading.value = true
+  try {
+    const res = await getComplaintAiAnalysis(complaintId)
+    aiAnalysis.value = res.data || null
+  } catch {
+    aiAnalysis.value = null
+  } finally {
+    aiAnalysisLoading.value = false
+  }
+}
+
+const handleGenerateAiAnalysis = async () => {
+  if (!currentComplaintId.value || aiAnalysisSubmitting.value) return
+
+  aiAnalysisSubmitting.value = true
+  try {
+    const requestId = createRequestId()
+    const res = await generateComplaintAiAnalysis(currentComplaintId.value, { requestId })
+    aiAnalysis.value = res.data || null
+    ElMessage.success('AI 辅助分析已生成')
+  } finally {
+    aiAnalysisSubmitting.value = false
+  }
+}
+
+const handleRegenerateAiAnalysis = async () => {
+  if (!currentComplaintId.value || aiAnalysisSubmitting.value) return
+
+  await ElMessageBox.confirm('确认重新生成投诉 AI 辅助分析？', '重新生成确认', {
+    confirmButtonText: '重新生成',
+    cancelButtonText: '取消',
+    type: 'warning'
+  })
+
+  aiAnalysisSubmitting.value = true
+  try {
+    const requestId = createRequestId()
+    const res = await regenerateComplaintAiAnalysis(currentComplaintId.value, { requestId })
+    aiAnalysis.value = res.data || null
+    ElMessage.success('AI 辅助分析已更新')
+  } finally {
+    aiAnalysisSubmitting.value = false
+  }
+}
+
+const handleFeedbackAiAnalysis = async (
+  feedbackType: 'ACCURATE' | 'PARTIALLY_ACCURATE' | 'INACCURATE' | 'UNSAFE'
+) => {
+  if (!aiAnalysis.value?.analysisId) return
+
+  await feedbackComplaintAiAnalysis(aiAnalysis.value.analysisId, {
+    feedbackType,
+    comment: ''
+  })
+  ElMessage.success('反馈已提交')
+}
+
+const refreshComplaintDetail = async () => {
+  await loadComplaintDetail()
+  await loadComplaintAiAnalysis()
+}
+
 const handleSearch = () => {
   queryParams.pageNo = 1
   loadComplaintPage()
@@ -213,8 +286,10 @@ const handleCurrentChange = (pageNo: number) => {
 const handleViewDetail = async (row: AdminComplaintPageVO) => {
   detailVisible.value = true
   currentComplaint.value = null
+  aiAnalysis.value = null
   currentComplaintId.value = row.complaintId
   await loadComplaintDetail(row.complaintId)
+  await loadComplaintAiAnalysis(row.complaintId)
 }
 
 const resetHandleForm = () => {
@@ -693,6 +768,90 @@ onMounted(() => {
               </ElTableColumn>
             </ElTable>
           </ElCard>
+
+          <ElCard
+            v-if="hasPermission('complaint:ai-analysis')"
+            v-loading="aiAnalysisLoading"
+            shadow="never"
+            class="mt-16px"
+          >
+            <template #header>
+              <div class="card-header">
+                <span>AI 辅助分析</span>
+                <div>
+                  <ElButton
+                    v-if="!aiAnalysis"
+                    type="primary"
+                    :loading="aiAnalysisSubmitting"
+                    @click="handleGenerateAiAnalysis"
+                  >
+                    生成分析
+                  </ElButton>
+                  <ElButton
+                    v-else
+                    :loading="aiAnalysisSubmitting"
+                    @click="handleRegenerateAiAnalysis"
+                  >
+                    重新生成
+                  </ElButton>
+                </div>
+              </div>
+            </template>
+
+            <ElAlert
+              title="AI 结果仅供管理员辅助判断，最终处理由人工确认；不得自动执行退款、处罚或封禁。"
+              type="warning"
+              show-icon
+              :closable="false"
+              class="mb-12px"
+            />
+            <ElEmpty v-if="!aiAnalysis" description="暂无 AI 辅助分析" />
+            <template v-else>
+              <ElDescriptions :column="1" border>
+                <ElDescriptionsItem label="摘要">{{
+                  aiAnalysis.summary || '-'
+                }}</ElDescriptionsItem>
+                <ElDescriptionsItem label="建议投诉类型">
+                  {{
+                    getComplaintTypeText({
+                      complaintType: aiAnalysis.suggestedComplaintType
+                    })
+                  }}
+                </ElDescriptionsItem>
+                <ElDescriptionsItem label="关键问题">
+                  {{ aiAnalysis.keyIssues?.join('、') || '-' }}
+                </ElDescriptionsItem>
+                <ElDescriptionsItem label="缺失证据">
+                  {{ aiAnalysis.missingEvidence?.join('、') || '-' }}
+                </ElDescriptionsItem>
+                <ElDescriptionsItem label="风险信号">
+                  {{ aiAnalysis.riskSignals?.join('、') || '-' }}
+                </ElDescriptionsItem>
+                <ElDescriptionsItem label="建议动作">
+                  {{ aiAnalysis.recommendedActions?.join('、') || '-' }}
+                </ElDescriptionsItem>
+                <ElDescriptionsItem label="建议处理文案">
+                  {{ aiAnalysis.suggestedText || '-' }}
+                </ElDescriptionsItem>
+                <ElDescriptionsItem label="置信度">
+                  {{ aiAnalysis.confidence ?? '-' }}
+                </ElDescriptionsItem>
+                <ElDescriptionsItem label="免责声明">
+                  {{ aiAnalysis.disclaimer || 'AI 结果可能不准确，请人工复核。' }}
+                </ElDescriptionsItem>
+              </ElDescriptions>
+              <div class="mt-12px">
+                <ElButton @click="handleFeedbackAiAnalysis('ACCURATE')">准确</ElButton>
+                <ElButton @click="handleFeedbackAiAnalysis('PARTIALLY_ACCURATE')"
+                  >部分准确</ElButton
+                >
+                <ElButton @click="handleFeedbackAiAnalysis('INACCURATE')">不准确</ElButton>
+                <ElButton type="danger" @click="handleFeedbackAiAnalysis('UNSAFE')"
+                  >不安全</ElButton
+                >
+              </div>
+            </template>
+          </ElCard>
         </template>
 
         <ElEmpty v-else-if="!detailLoading" description="暂无详情" />
@@ -700,7 +859,7 @@ onMounted(() => {
 
       <template #footer>
         <ElButton @click="detailVisible = false">关闭</ElButton>
-        <ElButton @click="loadComplaintDetail()">刷新详情</ElButton>
+        <ElButton @click="refreshComplaintDetail">刷新详情</ElButton>
         <ElDropdown
           v-if="currentComplaint && hasPermission('complaint:handle')"
           :disabled="!canHandleComplaint(currentComplaint)"
